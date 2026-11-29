@@ -22,6 +22,22 @@ function fixture(state=initialState({phase:'move',dice:[3,3],matchLength:0})) {
 }
 const count=(f,d)=>f.calls.filter(c=>c.depth===d).length;
 
+test('repeat quick readings and two-ply grades reuse scores without sharing editable moves',()=>{
+  const f=fixture();
+  for (const preset of ['quick','deep']) {
+    const first=f.engine.analyze(f.state,preset);
+    const expected=structuredClone(first.candidates);
+    const submitted=expected.at(-1).steps;
+    const before=f.calls.length;
+    first.candidates[0].steps[0].to='off';
+    first.candidates[0].probabilities[0]=99;
+    const grade=f.engine.analyze(f.state,preset,'checker',submitted);
+    assert.equal(f.calls.length,before);
+    assert.deepEqual(grade.candidates,expected);
+    assert.deepEqual(grade.actual,expected.at(-1));
+  }
+});
+
 test('an unlisted Research move adds only its own four-ply evaluation, retaining the full comparison',()=>{
   const f=fixture(),hint=f.engine.analyze(f.state,'research');
   const others=f.turns.filter(t=>!hint.candidates.some(c=>c.key===t.key));

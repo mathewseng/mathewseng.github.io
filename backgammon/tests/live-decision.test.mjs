@@ -100,7 +100,16 @@ test('adaptive worker yields between depths and stops after 3 when play needs it
   const depths=[];let ready=false;
   const r=await runAdaptiveAsync({analyze(s,preset){depths.push(PRESETS[preset].plies);return {status:'complete',type:'checker',settings:PRESETS[preset],candidates:[{key:'a',equity:.2},{key:'b',equity:.199}]};}},
     source(),'checker',null,()=>{},()=>ready,async()=>{ready=true;});
-  assert.deepEqual(depths,[0,1,2,3]);assert.equal(r.budget.reason,'ready-to-play');
+  assert.deepEqual(depths,[0,2,3]);assert.equal(r.budget.reason,'ready-to-play');
+});
+
+test('a live cube response goes from the quick reading directly to the independent three-ply decision',async()=>{
+  const state=initialState({phase:'double',pending:{type:'double',by:0}});
+  const r=await runAdaptiveAsync({analyze(s,preset){
+    return {status:'complete',type:'cube',settings:PRESETS[preset],action:'take'};
+  }},state,'cube',null,()=>{},()=>true,async()=>{});
+  assert.deepEqual(r.budget.levels.map(level=>level.plies),[0,3]);
+  assert.equal(r.action,'take');
 });
 
 test('a failure during optional work preserves a live completed three-ply answer',async()=>{

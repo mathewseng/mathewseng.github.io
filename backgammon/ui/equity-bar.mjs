@@ -257,11 +257,8 @@ export class EquityBar {
       );
       return;
     }
-    // Display quality is independent of the configured playing/review depth.
-    // Reuse the deepest available reading, including another preset or a book.
-    const prepared = auto ? engine.peek(state, {preset:null, submitted}) : null;
-    const ready = equityReading(state, result || prepared, {beforeDecision});
-    if (ready && result) {
+    const ready = equityReading(state, result, {beforeDecision});
+    if (ready) {
       if (this.key || this.engine.worker) this.stop();
       this.paint("ready", ready);
       return;
@@ -278,7 +275,9 @@ export class EquityBar {
     }
     const key = positionKey(state) + JSON.stringify([submitted, beforeDecision]);
     if (this.key === key && this.observedEngine === engine) {
-      if (ready || this.reading) this.paint("ready", ready || this.reading);
+      // The subscription already delivered any deeper reading. Draft taps
+      // and animation updates can repaint it without copying every candidate.
+      if (this.reading) this.paint("ready", this.reading);
       return;
     }
     this.stop({release: engine !== this.engine});
@@ -290,7 +289,6 @@ export class EquityBar {
     // Only retire work owned solely by this display. A real hint or bot caller
     // joining the same quick request makes it non-display work in EngineClient.
     this.cancelPreview = () => engine.cancelWhere(job => job.displayOnly && engine.normalizedPosition(job.state) === position);
-    this.paint(ready ? 'ready' : 'loading', ready, 'Evaluating the current decision');
     const publish = result => {
       if (!current()) return;
       const reading = equityReading(state, result, {beforeDecision});
@@ -301,6 +299,8 @@ export class EquityBar {
       }
     };
     this.unsubscribe = engine.subscribeReading(state, publish, {submitted});
+    // Subscribing delivers the best cached reading synchronously, if available.
+    if (!this.reading) this.paint('loading', null, 'Evaluating the current decision');
     const request = (attempt = 0) => {
       if (!current() || this.reading) return;
       engine.analyze(state, {preset:'quick', submitted, useBook:false, priority:0, displayOnly:true})

@@ -57,7 +57,7 @@ test('illegal doubling is skipped exactly, forced continuations need no speculat
   const forced=initialState({phase:'move',dice:[6,5],points,off:[14,14]});
   assert.equal(continuations({state:forced,turns:0,weight:1},null)[0].state.phase,'over');
 });
-function harness({mode='computer',limits={...PRETHINK,nodes:2},deferred=false}={}) {
+function harness({mode='computer',limits={...PRETHINK,nodes:2},deferred=false,speculate=true}={}) {
   const game={id:'preparation',started:true,state:source(),config:{...localConfig({mode}),mode}};
   const view={game,enabled:true,idle:true,submitted:null},calls=[],cancelled=[];
   let settle;
@@ -68,10 +68,35 @@ function harness({mode='computer',limits={...PRETHINK,nodes:2},deferred=false}={
     if(options.submitted)result.actual={...legalTurns(state).find(t=>t.key===boardKey(commitTurn(state,options.submitted))),equity:.25};
     return result;
   }};
-  const p=new Prethink({engine,view:()=>view,limits});
+  const p=new Prethink({engine,view:()=>view,limits,speculate});
   const tick=async()=>{p.update();clearTimeout(p.timer);await p.run();clearTimeout(p.timer);};
   return{p,view,calls,cancelled,tick,resolve:()=>settle?.()};
 }
+test('touch-first play prepares the current position, actual draft and chosen bot move only',async()=>{
+  const h=harness({speculate:false});
+  try {
+    const move=h.view.game.state;
+    h.view.game.state=initialState();
+    let starts=0;
+    h.p.engine.start=async()=>{starts++;};
+    await h.tick();
+    assert.equal(starts,0,'opening the table does not initialize a speculative WASM worker');
+    h.view.game.state=move;
+    await h.tick();
+    h.view.submitted=legalTurns(h.view.game.state).at(-1).steps;
+    await h.tick();
+    for(let i=0;i<3;i++) await h.tick();
+    assert.deepEqual(h.calls.map(c=>c.priority),[-5,-4]);
+    assert.deepEqual(h.p.scope.queue,[]);
+    const action={type:'move',steps:h.view.submitted};
+    h.view.game.config.humanSide=1;
+    h.p.prepareAfter(h.view.game.state,action);
+    await new Promise(resolve=>setTimeout(resolve,0));
+    assert.equal(h.calls.length,3);
+    assert.deepEqual(h.calls[2].state,transition(h.view.game.state,action));
+    assert.ok(h.calls.every(c=>c.readyOnly));
+  } finally {h.p.pause();}
+});
 test('prepare current decision, then actual draft before bounded future work at lower priority',async()=>{
   const h=harness();
   try {

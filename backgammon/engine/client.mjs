@@ -88,7 +88,7 @@ export class EngineClient {
             this.rememberReading(job, data.result);
             this.rememberDecision(job, data.result);
             try {
-              for (const listener of job.evaluationListeners) listener(structuredClone(data.result));
+              for (const listener of job.evaluationListeners) listener(data.result);
             } catch (e) {
               this.fail(e);
               return;
@@ -161,7 +161,7 @@ export class EngineClient {
       rollout = null,
       useBook = true,
       onProgress = () => {},
-      onEvaluation = () => {},
+      onEvaluation,
       onUnlisted = () => {},
       readyOnly = false,
       displayOnly = false,
@@ -212,8 +212,8 @@ export class EngineClient {
     // Dice order changes presentation, not the decision. Share both orders of
     // each of the 21 rolls, but tag every result with its caller's exact state.
     if (kind === "checker" && !rollout) state = { ...state, dice: [...state.dice].sort((a, b) => b - a) };
-    const evaluationListener = onEvaluation;
-    onEvaluation = result => evaluationListener({ ...structuredClone(result), positionKey: callerKey });
+    const notifyEvaluation = onEvaluation && (result =>
+      onEvaluation({ ...structuredClone(result), positionKey: callerKey }));
     const forCaller = promise => promise.then(source => {
       const result = { ...structuredClone(source), positionKey: callerKey };
       if (!(sharedChecker && submittedKey)) return result;
@@ -242,7 +242,7 @@ export class EngineClient {
       this.cache.delete(key);
       if (!preferBook || result.book) {
         this.cache.set(key, result);
-        return forCaller(Promise.resolve({ ...structuredClone(result), cached: true }));
+        return forCaller(Promise.resolve({ ...result, cached: true }));
       }
     }
     const hint = this.cache.get(keyFor(null));
@@ -259,9 +259,9 @@ export class EngineClient {
           this.worker.postMessage({type:'finish-ready', id:existing.id});
       }
       existing.progressListeners.add(onProgress);
-      existing.evaluationListeners.add(onEvaluation);
+      if (notifyEvaluation) existing.evaluationListeners.add(notifyEvaluation);
       existing.unlistedListeners.add(onUnlisted);
-      if (existing.completed) onEvaluation(existing.completed);
+      if (existing.completed) notifyEvaluation?.(existing.completed);
       existing.priority = Math.max(existing.priority, priority);
       this.queue.sort((a, b) => b.priority - a.priority || a.id - b.id);
       if (this.active && existing !== this.active && existing.priority > this.active.priority) {
@@ -290,7 +290,7 @@ export class EngineClient {
       hintKey: keyFor(null),
       submittedKey,
       progressListeners: new Set([onProgress]),
-      evaluationListeners: new Set([onEvaluation]),
+      evaluationListeners: new Set(notifyEvaluation ? [notifyEvaluation] : []),
       unlistedListeners: new Set([onUnlisted]),
       readyOnly,
       displayOnly,

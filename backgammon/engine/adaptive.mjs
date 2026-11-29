@@ -12,10 +12,14 @@ export const ADAPTIVE_ROOT = Object.freeze({ plies: 0, minimum: 16, maximum: 24,
 
 // Publish whole evaluations, always completing at least three plies. Deeper
 // stages are gated by estimated cost/stability, not an elapsed-time cutoff.
-function* searchRequests(state, submitted, now = () => performance.now()) {
+function* searchRequests(state, submitted, now = () => performance.now(), readyOnly = () => false) {
   const start = now(), levels = [], evaluations = [];
   let result;
   for (const preset of ADAPTIVE_SEARCH.presets) {
+    // On a live decision the 1-ply winner is already inside the 0-ply
+    // shortlist used at 2 ply. Cube searches have no shortlist at all.
+    // Keep the instant reading and the exact search that chooses the action.
+    if (readyOnly() && (preset === 'standard' || (preset === 'deep' && state.phase !== 'move'))) continue;
     const previous = evaluations.at(-1), began = now();
     const evaluation = yield { preset, options: {
       automatic: true,
@@ -67,7 +71,7 @@ export function runAdaptive(evaluator, state, kind, submitted, publish, now) {
 // at the minimum depth without reloading the WASM instance and its warm cache.
 export async function runAdaptiveAsync(evaluator, state, kind, submitted, publish,
   readyOnly = () => false, yieldStage = () => new Promise(resolve => setTimeout(resolve, 0))) {
-  const requests = searchRequests(state, submitted);
+  const requests = searchRequests(state, submitted, undefined, readyOnly);
   let step = requests.next(), result;
   while (!step.done) {
     const {preset, options} = step.value;

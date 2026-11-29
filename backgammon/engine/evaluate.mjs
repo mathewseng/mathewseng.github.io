@@ -24,6 +24,7 @@ export function createEvaluator(module) {
   // candidate set. Deeper presets reuse it without mixing depths in rankings.
   let screeningCache = null;
   let quickCache = null;
+  let checkerRoot = null;
   // One exact context per depth, at most 32 independent scores each. Keep
   // completed finalists when grading another legal move outside the hint list;
   // a native transposition cache need not retain a whole deep result.
@@ -248,17 +249,24 @@ export function createEvaluator(module) {
       }
       if (s.phase !== "move")
         throw new Error("Checker analysis requires rolled dice.");
-      const turns = legalTurns(s);
       const submittedKey = submitted ? boardKey(commitTurn(s, submitted)) : null;
+      // Every depth scores boards from the same legal roll. Keep just the
+      // encoded positions and paths for the most recent checker decision.
+      if (checkerRoot?.key !== base.positionKey) {
+        const moves = legalTurns(s).map(({key, steps, state}) => ({
+          key, steps, notation: notation(steps, s.turn),
+          after: toXGID({ ...state, dice: [], phase: "roll" }),
+        }));
+        checkerRoot = {key: base.positionKey, moves, byKey: new Map(moves.map(move => [move.key, move]))};
+      }
+      const {moves: turns, byKey} = checkerRoot;
       const scoreTurns = function* (choices, plies) {
         const scores = [];
         yield {phase:'checker',plies,completed:0,total:choices.length};
         for (const turn of choices) {
-          // Preserve the original player, cube and match context in after-XGID.
-          const after = { ...turn.state, dice: [], phase: "roll" };
-          const value = call(score, [xgid, toXGID(after), plies, beavers]);
+          const value = call(score, [xgid, turn.after, plies, beavers]);
           yield {phase: 'checker',plies,completed:scores.length+1,total:choices.length};
-          scores.push({...value, steps:turn.steps, key:turn.key, notation:notation(turn.steps, s.turn)});
+          scores.push({...value, steps:turn.steps.map(step => ({...step})), key:turn.key, notation:turn.notation});
         }
         return scores.sort((a,b) => b.equity-a.equity);
       };
@@ -278,13 +286,19 @@ export function createEvaluator(module) {
             excluded: quick.filter(c => !keys.has(c.key)) };
       }
       const rootKey = JSON.stringify(rootTurns.map(t => t.key));
-      let candidates = settings.plies > 2 && screeningCache?.key === base.positionKey && screeningCache.rootKey === rootKey
-        ? structuredClone(screeningCache.candidates)
-        : yield* scoreTurns(rootTurns, Math.min(2, settings.plies));
-      if (settings.plies === 0)
-        quickCache = { key: base.positionKey, candidates: structuredClone(candidates) };
-      if (settings.plies >= 2)
-        screeningCache = { key: base.positionKey, rootKey, candidates: structuredClone(candidates) };
+      const depth = Math.min(2, settings.plies);
+      const cached = depth === 0 ? quickCache : depth === 2 ? screeningCache : null;
+      let candidates;
+      if (cached?.key === base.positionKey && cached.rootKey === rootKey) {
+        candidates = structuredClone(cached.candidates);
+      } else {
+        candidates = yield* scoreTurns(rootTurns, depth);
+        if (depth === 0 || depth === 2) {
+          const entry = { key: base.positionKey, rootKey, candidates: structuredClone(candidates) };
+          if (depth === 0) quickCache = entry;
+          else screeningCache = entry;
+        }
+      }
       if (settings.plies > 2) {
         const original = candidates;
         const inFilter = (c, i, filter) => i < 2 ||
@@ -301,9 +315,7 @@ export function createEvaluator(module) {
           for (const c of choices) {
             const cached = cache.rows.get(c.key);
             if (cached) { scores.push({ ...c, ...structuredClone(cached) }); continue; }
-            const turn = turns.find(t => t.key === c.key);
-            const scored = scoreChecker([xgid,
-              toXGID({ ...turn.state, dice: [], phase: "roll" }), plies, beavers], pruning);
+            const scored = scoreChecker([xgid, byKey.get(c.key).after, plies, beavers], pruning);
             // Cache only native numbers. Legal paths and notation always come
             // from this request's independently validated complete turn set.
             cache.rows.set(c.key, structuredClone(scored));
@@ -362,8 +374,7 @@ export function createEvaluator(module) {
       }
       let actual = null;
       if (submitted) {
-        const key = boardKey(commitTurn(s, submitted));
-        actual = candidates.find((c) => c.key === key);
+        actual = candidates.find((c) => c.key === submittedKey);
         if (!actual)
           throw new Error(
             "Submitted result missing from complete legal move set.",
@@ -382,7 +393,7 @@ export function createEvaluator(module) {
     },
     shutdown() {
       finalistCaches.clear();
-      screeningCache = quickCache = null;
+      checkerRoot = screeningCache = quickCache = null;
       module.cwrap("shutdown", "number", [])();
     },
   };

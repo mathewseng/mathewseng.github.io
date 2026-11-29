@@ -4,6 +4,15 @@ import { createEvaluator } from "./evaluate.mjs";
 import { runRollout } from "./rollout.mjs";
 import { runAdaptiveAsync } from "./adaptive.mjs";
 let evaluator, activeBackend, current;
+// Yield to incoming cancel/finish-ready messages between native calls. A
+// posted task avoids the minimum delay browsers apply to nested timers.
+const checkpoints = new MessageChannel();
+function yieldToMessages() {
+  return new Promise(resolve => {
+    checkpoints.port1.onmessage = resolve;
+    checkpoints.port2.postMessage(null);
+  });
+}
 async function init() {
   const start = performance.now();
   const asset = async (name) => {
@@ -115,7 +124,7 @@ self.onmessage = async ({ data }) => {
       // Batch cheap native calls; expensive candidates and cube branches yield
       // individually so a superseded search can release its warm engine.
       if (performance.now() - yieldedAt >= 8) {
-        await new Promise(resolve => setTimeout(resolve, 0));
+        await yieldToMessages();
         yieldedAt = performance.now();
       }
       if (job.cancelled) throw new DOMException("Analysis cancelled.", "AbortError");

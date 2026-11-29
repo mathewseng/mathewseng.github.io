@@ -623,6 +623,9 @@ draft.beforeChange = () => {
 draft.shortcutsEnabled = true;
 const prethink = new Prethink({
   engine: analysis.engine,
+  // On touch-first devices, prepare actual decisions without predicting
+  // alternative moves and future rolls that the game may never reach.
+  speculate: !matchMedia("(pointer: coarse)").matches,
   view: () => ({ game,
     enabled: config.mode === "computer" && readSettings().analysisAhead && !document.hidden && !leaving,
     idle: !committing && !botBusy && !assistanceJob,
@@ -909,7 +912,15 @@ addEventListener("visibilitychange", () => {
     autoReview.pause();
     prethink.pause();
     analysis.engine.cancelWhere(job => job.priority < 0);
-  } else { advanceOpening(); if (!autoPlay()) advanceAcceptedCube(); scheduleBarAutoRoll(); scheduleRaceAutoPlay(); prethink.update(); autoReview.update(); }
+    if (botBusy) {
+      epoch++;
+      clearTimeout(botSlowTimer);
+      botBusy = botSlow = false;
+      analysis.cancel({releaseWorker:false});
+    }
+  } else if (!leaving) {
+    render();
+  }
 });
 addEventListener("pageshow", (e) => {
   if (e.persisted) {
@@ -3410,6 +3421,8 @@ async function computerTurn() {
   const s = state();
   if (
     config.mode !== "computer" ||
+    document.hidden ||
+    leaving ||
     !game?.started ||
     committing ||
     botBusy ||
@@ -3450,6 +3463,9 @@ async function computerTurn() {
   }, 1000);
   actions();
   try {
+    // Count search time toward the presentation pause. A slow search should
+    // play as soon as the board is ready, while a book hit keeps its pacing.
+    const pacing = reducedMotion() ? Promise.resolve() : presentationPause(s.phase === "move" ? 650 : 300);
     let action,
       evaluation = null;
     if (s.phase === "resign") {
@@ -3495,11 +3511,14 @@ async function computerTurn() {
         };
     }
     // The answer is in; the staged pause below is not a slow search.
+    if (token !== epoch || key !== positionKey(state())) return;
     clearTimeout(botSlowTimer);
-    prethink.prepareAfter(s,action.type === 'roll'
-      ? {...action,dice:await futureLocalRoll(game) || cryptoDice()} : action);
+    const predicted = action.type === 'roll'
+      ? {...action,dice:await futureLocalRoll(game) || cryptoDice()} : action;
+    if (token !== epoch || key !== positionKey(state())) return;
+    prethink.prepareAfter(s,predicted);
     if (!reducedMotion()) {
-      await presentationPause(s.phase === "move" ? 650 : 300);
+      await pacing;
       await ui.board.waitForPresentation();
     }
     if (token !== epoch || key !== positionKey(state())) return;

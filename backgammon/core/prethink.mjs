@@ -66,8 +66,8 @@ export function continuations(node, result, rolls = chanceRolls()) {
 // at once. Actual decisions outrank speculation; a changed position discards
 // old plans, while an already-promoted foreground job is never cancelled here.
 export class Prethink {
-  constructor({engine, view, changed = () => {}, now = () => performance.now(), limits = PRETHINK}) {
-    Object.assign(this,{engine,view,changed,now,limits});
+  constructor({engine, view, changed = () => {}, now = () => performance.now(), limits = PRETHINK, speculate = true}) {
+    Object.assign(this,{engine,view,changed,now,limits,speculate});
     this.scope = null; this.timer = null; this.job = null;
   }
   get busy() { return !!this.job; }
@@ -98,11 +98,11 @@ export class Prethink {
       const preset=decisionPlayer(node.state)===model.config.humanSide
         ? model.config.reviewStrength||'auto' : model.config.strength||'auto';
       const skip = node.state.phase === 'move' ? forcedTurn(node.state) : node.state.phase === 'roll' && !canDouble(node.state);
-      const deepen = !skip && preset === 'auto' && node.state.phase === 'move' && !plan.deepened;
+      const deepen = this.speculate && !skip && preset === 'auto' && node.state.phase === 'move' && !plan.deepened;
       if (deepen) plan.deepened = true;
       const priority = remaining === 3 && humanCube(node.state,model) ? NEXT_CUBE_PRIORITY : -20;
       const result=skip ? null : await this.engine.analyze(node.state,{preset:planningPreset(node.state,preset,priority),priority,readyOnly:!deepen});
-      if (this.plan !== plan) return;
+      if (!this.speculate || this.plan !== plan) return;
       const dice=node.state.phase === 'roll' && !blockedBarRoll(node.state)
         ? await futureLocalRoll(model,node.rolls || 0,node.state.turn) : null;
       const children=continuations(node,result,dice ? [{dice,weight:1}] : chanceRolls());
@@ -123,9 +123,9 @@ export class Prethink {
   update() {
     clearTimeout(this.timer);
     const view = this.view(), model = view?.game;
-    // Published openings need no WASM, but the next cube decision will. Warm
-    // this same worker during opening/playback instead of loading it at Roll.
-    if (view?.enabled && model?.started && model.config?.mode === 'computer' &&
+    // Desktop lookahead warms the worker during playback. Touch-first play
+    // can serve a published opening before it needs to initialize GNUbg.
+    if (this.speculate && view?.enabled && model?.started && model.config?.mode === 'computer' &&
         ['opening','roll','double','move'].includes(model.state.phase) && this.warmGame !== model.id) {
       this.warmGame = model.id;
       this.engine.start?.().catch(()=>{});
@@ -199,12 +199,13 @@ export class Prethink {
       if (deepenFuture) scope.deepened = true;
       const result = forced || cubeUnavailable ? {skipped:true} : await this.engine.analyze(node.state, {
         preset:planningPreset(node.state,preset,priority), priority, submitted:priority === -4 ? submitted : null,
-        readyOnly: priority !== -5 && !deepenFuture,
+        readyOnly: !this.speculate || (priority !== -5 && !deepenFuture),
       });
       if (this.scope !== scope || this.job !== job) return;
       if (jobKey === 'root') scope.root=result;
       scope.done.add(jobKey);
       if (priority === -20) scope.nodes++;
+      if (!this.speculate) return;
       // Favor the actual completed draft over hypothetical best moves. Keep
       // its next cube decision and predetermined roll in the same exact-context
       // cache that foreground play uses. Peeking never consumes a roll.
