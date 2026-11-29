@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later. Scope is /backgammon/ only. */
 // Release URL is generated with the manifest; keep the registration URL stable.
-importScripts("./offline-manifest.js?v=302a057560fb67fe");
+importScripts("./offline-manifest.js?v=c131557c520fb3b6");
 const PREFIX = "backgammon-assets-",
   CACHE = PREFIX + self.BG_CACHE_VERSION;
 async function sha256(buffer) {
@@ -10,33 +10,40 @@ async function sha256(buffer) {
 // Releases are frequent and change few files. Copy every file an earlier
 // release saved whose bytes still match this manifest, so an update downloads
 // only what changed and keeps the engine and opening book ready to use.
-async function reuseSaved(cache) {
+async function reuseSaved(cache, onReused) {
   const digests = {...self.BG_SHELL_DIGESTS, ...self.BG_ENGINE_DIGESTS, ...self.BG_BOOK_DIGESTS},
-    reused = new Set();
+    reused = new Set(), entries = [];
   for (const name of await caches.keys()) {
     if (!name.startsWith(PREFIX) || name === CACHE) continue;
     const earlier = await caches.open(name);
     for (const request of await earlier.keys()) {
       const path = new URL(request.url, location.origin).pathname;
-      if (!digests[path] || reused.has(path)) continue;
+      if (digests[path]) entries.push({earlier, request, path});
+    }
+  }
+  let next = 0;
+  await Promise.all(Array.from({ length: 8 }, async () => {
+    while (next < entries.length) {
+      const {earlier, request, path} = entries[next++];
+      if (reused.has(path)) continue;
       const saved = await earlier.match(request);
       const body = saved?.ok && await saved.arrayBuffer();
-      if (!body || await sha256(body) !== digests[path]) continue;
+      if (!body || await sha256(body) !== digests[path] || reused.has(path)) continue;
+      reused.add(path);
       await cache.put(path, new Response(body, {
         status: saved.status, statusText: saved.statusText, headers: saved.headers,
       }));
-      reused.add(path);
+      onReused(path);
     }
-  }
+  }));
   return reused;
 }
 async function cacheShell() {
   const cache = await caches.open(CACHE),
+    shell = new Set(self.BG_SHELL),
     responses = new Map();
-  const reused = await reuseSaved(cache).catch(() => new Set());
-  const missing = self.BG_SHELL.filter((path) => !reused.has(path));
   let next = 0,
-    completed = self.BG_SHELL.length - missing.length;
+    completed = 0;
   async function progress() {
     const data = {type:"BACKGAMMON_DOWNLOAD", completed, total:self.BG_SHELL.length};
     const clients = await self.clients.matchAll({
@@ -53,6 +60,13 @@ async function cacheShell() {
   // WebKit can defer client enumeration during navigation. Progress delivery
   // must never block the installation it describes.
   progress().catch(() => {});
+  const reused = await reuseSaved(cache, (path) => {
+    if (!shell.has(path)) return;
+    completed++;
+    progress().catch(() => {});
+  }).catch(() => new Set());
+  const missing = self.BG_SHELL.filter((path) => !reused.has(path));
+  completed = self.BG_SHELL.length - missing.length;
   await Promise.all(
     Array.from({ length: 6 }, async () => {
       while (next < missing.length) {
@@ -132,6 +146,14 @@ self.addEventListener("message", (event) => {
     else
       event.waitUntil(Promise.all([...self.BG_SHELL, ...self.BG_ENGINE].map(path => caches.match(path, {cacheName: CACHE})))
         .then(saved => reply(saved.every(Boolean)), () => reply(false)));
+    return;
+  }
+  // A page that just started the engine asks to keep it. On a first visit that
+  // page isn't controlled, so nothing it downloaded has been saved here yet.
+  if (event.data?.type === "BACKGAMMON_SAVE_ENGINE") {
+    const url = event.source?.url && new URL(event.source.url);
+    if (url?.origin === location.origin && url.pathname.startsWith("/backgammon/"))
+      event.waitUntil(warmEngine().catch(() => {}));
     return;
   }
   if (event.data?.type === "BACKGAMMON_VERSION" && event.ports?.[0]) {
@@ -223,65 +245,32 @@ self.addEventListener("message", (event) => {
     ),
   );
 });
-let warming;
-async function warmEngine() {
-  if (!warming)
-    warming = caches
-      .open(CACHE)
-      .then(async (cache) => {
-        const saved = await Promise.all(
-          self.BG_ENGINE.map((path) => cache.match(path)),
-        );
-        if (saved.every(Boolean)) return cache;
-        const responses = await Promise.all(
-          self.BG_ENGINE.map(async (path) => {
-            const response = await fetch(path, { cache: "no-store", signal: AbortSignal.timeout(180000) });
-            if (!response.ok)
-              throw new Error(`Engine asset unavailable: ${path}`);
-            const digest = await crypto.subtle.digest(
-              "SHA-256",
-              await response.clone().arrayBuffer(),
-            );
-            const hex = [...new Uint8Array(digest)]
-              .map((n) => n.toString(16).padStart(2, "0"))
-              .join("");
-            if (hex !== self.BG_ENGINE_DIGESTS[path])
-              throw new Error(
-                "Engine update detected. Close Backgammon tabs and reopen to update safely.",
-              );
-            return response;
-          }),
-        );
-        // Validate every asset before publishing any of the new engine triplet.
-        await Promise.all(
-          responses.map((response, i) =>
-            cache.put(self.BG_ENGINE[i], response),
-          ),
-        );
-        return cache;
-      })
-      .finally(() => {
-        warming = null;
-      });
-  return warming;
-}
-const bookDownloads = new Map();
-async function bookFile(key) {
+// Every engine and book file is checked against this release's digest before it
+// is saved or served, so files can be used one by one as they arrive: GNUbg
+// never waits for an engine it isn't running. `no-cache` revalidates, so bytes
+// the browser already holds (a first visit's) are not downloaded again.
+const downloads = new Map();
+async function verifiedFile(key, digests, problem) {
   const cache = await caches.open(CACHE), saved = await cache.match(key);
   if (saved) return saved;
-  if (!bookDownloads.has(key)) bookDownloads.set(key, (async () => {
+  if (!downloads.has(key)) downloads.set(key, (async () => {
     try {
-      const response = await fetch(key, { cache: "no-store" });
-      if (!response.ok) throw new Error("Opening book unavailable.");
-      const digest = await crypto.subtle.digest("SHA-256", await response.clone().arrayBuffer());
-      const hex = [...new Uint8Array(digest)].map(n => n.toString(16).padStart(2, "0")).join("");
-      if (hex !== self.BG_BOOK_DIGESTS[key]) throw new Error("Opening book update pending.");
-      await cache.put(key, response.clone());
-      return response;
-    } finally { bookDownloads.delete(key); }
+      for (const mode of ["no-cache", "reload"]) {
+        const response = await fetch(key, { cache: mode, signal: AbortSignal.timeout(180000) });
+        if (!response.ok) throw new Error(`File unavailable: ${key}`);
+        if (await sha256(await response.clone().arrayBuffer()) !== digests[key]) continue;
+        await cache.put(key, response.clone());
+        return response;
+      }
+      throw new Error(problem);
+    } finally { downloads.delete(key); }
   })());
-  return (await bookDownloads.get(key)).clone();
+  return (await downloads.get(key)).clone();
 }
+const engineFile = (key) => verifiedFile(key, self.BG_ENGINE_DIGESTS,
+  "Engine update detected. Close Backgammon tabs and reopen to update safely.");
+const bookFile = (key) => verifiedFile(key, self.BG_BOOK_DIGESTS, "Opening book update pending.");
+const warmEngine = () => Promise.all(self.BG_ENGINE.map(engineFile));
 function fromRelease(response) {
   // CacheStorage owns offline reuse. A second, browser-managed response cache
   // can otherwise bypass this worker and mix old module imports with a new
@@ -315,8 +304,7 @@ self.addEventListener("fetch", (event) => {
   }
   if (self.BG_ENGINE.includes(key)) {
     event.respondWith(
-      warmEngine()
-        .then((cache) => cache.match(key))
+      engineFile(key)
         .then(fromRelease)
         .catch((error) => new Response(error.message, { status: 503 })),
     );

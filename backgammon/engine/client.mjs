@@ -75,6 +75,10 @@ export class EngineClient {
             `${this.engineName} ready · ${(data.elapsedMs / 1000).toFixed(2)} s startup`,
           );
           resolveReady();
+          // Keep the engine for the next visit (see sw.js).
+          globalThis.navigator?.serviceWorker?.ready
+            ?.then(({ active }) => active?.postMessage({ type: "BACKGAMMON_SAVE_ENGINE" }))
+            .catch(() => {});
         } else if (data.id === 0 && data.type === "error")
           this.fail(new Error(data.message));
         else if (this.active && data.id === this.active.id) {
@@ -138,7 +142,8 @@ export class EngineClient {
               "Engine loading timed out. Check your connection and retry.",
             ),
           ),
-        45000,
+        // The first visit downloads about 8 MB; a slow connection is not a failure.
+        180000,
       );
       this.worker.postMessage({ id: 0, type: "init" });
     } catch (error) {
@@ -300,6 +305,7 @@ export class EngineClient {
       return job.promise;
     }
     this.queue.push(job);
+    if (tryBook) this.wake?.();
     this.queue.sort((a, b) => b.priority - a.priority || a.id - b.id);
     if (this.active && priority > this.active.priority) {
       if (reuseHintKey === this.active.key || this.sharesPreview(this.active, job)) {
@@ -470,7 +476,9 @@ export class EngineClient {
     this.pumping = true;
     let generation = this.generation;
     try {
-      const pending = this.queue[0];
+      // A stored answer never waits for the engine. While the engine is still
+      // downloading or starting, look up book positions ahead of live work.
+      const pending = (!this.ready && this.queue.find(job => job.tryBook && !job.bookMissed)) || this.queue[0];
       const hint = this.cache.get(pending.hintKey);
       if (pending.submittedKey && hint?.status === "complete" && hint.type === "checker" &&
           !hint.candidates.some(c => c.key === pending.submittedKey))
@@ -479,12 +487,12 @@ export class EngineClient {
       // before starting or messaging a worker, including concurrent callers.
       const reused = this.reuseGrade(pending.reuseHintKey, pending.preset, pending.submittedKey, pending.readyOnly);
       if (reused) {
-        this.queue.shift();
+        this.queue.splice(this.queue.indexOf(pending), 1);
         pending.resolve({ ...reused, requestId: pending.id });
         return;
       }
-      if (pending.tryBook) {
-        this.queue.shift(); this.active = pending;
+      if (pending.tryBook && !pending.bookMissed) {
+        this.queue.splice(this.queue.indexOf(pending), 1); this.active = pending;
         const cancelled = new Promise(resolve => { pending.cancelBook = () => resolve(null); });
         const result = await Promise.race([cancelled, this.book.lookup(pending.state, { ...pending, onUnlisted: () => {
           if (this.active === pending) for (const listener of pending.unlistedListeners) listener();
@@ -503,12 +511,17 @@ export class EngineClient {
           this.onStatus("ready", `Opening book · ${result.method === "reference" ? "XG published reference" : result.method === "rollout" ? `${result.settings.trials} rollout trials` : `${result.settings.plies} ply`} · ready`);
           return;
         }
-        this.active = null; this.queue.unshift(pending);
+        this.active = null; pending.bookMissed = true;
+        this.queue.push(pending);
+        this.queue.sort((a, b) => b.priority - a.priority || a.id - b.id);
+        if (this.queue[0] !== pending || !this.ready && this.queue.some(job => job.tryBook && !job.bookMissed)) return;
       }
       const ready = this.start();
       generation = this.generation;
-      await ready;
-      if (generation !== this.generation) return;
+      // Wake for a new book position instead of holding it until the engine is up.
+      await Promise.race([ready, new Promise(resolve => { this.wake = resolve; })]);
+      this.wake = null;
+      if (generation !== this.generation || !this.ready) return;
       if (!this.queue.length) return;
       // A higher-priority request may have been queued while the worker
       // started. Re-pump so it gets its own reuse and opening-book checks
@@ -580,11 +593,19 @@ export class EngineClient {
   }
   cancelActive(message = "Analysis cancelled.", reuse = true) {
     clearTimeout(this.jobTimeout);
-    clearTimeout(this.initTimeout);
     const job = this.active;
+    if (job?.cancelBook && reuse) {
+      // The lookup never used the engine: keep one that is still starting.
+      job.cancelBook();
+      job.reject(new DOMException(message, "AbortError"));
+      this.active = null;
+      if (!this.initializing) this.onStatus("idle", message);
+      return;
+    }
+    clearTimeout(this.initTimeout);
     if (job?.cancelBook) {
       job.cancelBook();
-      if (!reuse) this.releaseWorker();
+      this.releaseWorker();
     }
     else if (reuse) this.retireWorker(job);
     else this.releaseWorker();

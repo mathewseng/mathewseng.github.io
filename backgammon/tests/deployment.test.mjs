@@ -104,7 +104,7 @@ test("assembled site publishes the exact Backgammon solver exception and all eng
           'importScripts("./offline-manifest.js?v=generated");',
         ),
       );
-    for (const file of [...manifest.self.BG_SHELL, ...manifest.self.BG_ENGINE, ...Object.keys(manifest.self.BG_BOOK_DIGESTS)]
+    for (const file of [...new Set([...manifest.self.BG_SHELL, ...manifest.self.BG_ENGINE, ...Object.keys(manifest.self.BG_BOOK_DIGESTS)])]
       .filter((file) => file.startsWith("/backgammon/"))
       .sort()) {
       const source = readFileSync(join(site, file));
@@ -123,7 +123,7 @@ test("assembled site publishes the exact Backgammon solver exception and all eng
           `${file} invalidates the browser's stylesheet cache`,
         );
     }
-    for (const file of ["tokens.css", "app.css", "hub.css", "hub-art.css", "hub.js", "peer-room.js", "icons.svg", "tabs.js", "sheet.js", "card-drag.js", "keycap.js"])
+    for (const file of ["tokens.css", "app.css", "hub.css", "hub-art.css", "hub.js", "peer-room.js", "vendor/peerjs-1.5.2.min.js", "icons.svg", "tabs.js", "sheet.js", "card-drag.js", "keycap.js"])
       releaseHash.update(file).update(readFileSync(join(site, "shared", file)));
     assert.equal(
       releaseHash.digest("hex").slice(0, 16),
@@ -157,7 +157,8 @@ test("assembled site publishes the exact Backgammon solver exception and all eng
     }
     for (const [file, digest] of Object.entries(manifest.self.BG_BOOK_DIGESTS)) {
       assert.equal(digest, createHash("sha256").update(readFileSync(join(site, file))).digest("hex"));
-      assert.ok(!manifest.self.BG_SHELL.includes(file), "book is not downloaded on hub installation");
+      assert.equal(manifest.self.BG_SHELL.includes(file), file.endsWith("/opening-book-data/xg/index.json"),
+        "only the opening lookup table is downloaded on hub installation");
     }
     for (const file of manifest.self.BG_ENGINE) {
       assert.equal(

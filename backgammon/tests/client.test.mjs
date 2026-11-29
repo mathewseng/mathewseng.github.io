@@ -730,3 +730,38 @@ test("a book-eligible request queued during worker startup still uses the openin
     client.destroy();
   }
 });
+test("a stored opening answer never waits for an engine that is still loading", async () => {
+  const worker = new WorkerMock();
+  worker.postMessage = m => worker.messages.push(m); // Never becomes ready.
+  const rules = {cube:true, jacoby:true, automaticDoubles:0, immediateRedoubles:-1};
+  const opening = initialState({phase:'move', dice:[3,1], matchLength:0, rules});
+  const answer = {type:'checker', status:'complete', method:'reference', settings:{plies:null}, candidates:[{key:'best'}], book:{}};
+  const lookups = [];
+  const book = {eligible:(s,{kind}) => kind === 'checker', mayHave:() => true, hasEntry:() => false,
+    lookup:async s => { lookups.push(s.dice.join('')); return s.dice[0] === 3 ? structuredClone(answer) : null; }};
+  const client = new EngineClient({workerFactory:() => worker, openingBook:book});
+  const swallow = promise => { promise.catch(() => {}); return promise; };
+  try {
+    // A higher-priority cube search and an unlisted position are both stuck
+    // behind the download; the opening still answers, and only once each.
+    swallow(client.analyze({...opening, phase:'roll', dice:[]}, {preset:'auto', priority:30}));
+    await wait();
+    swallow(client.analyze({...opening, dice:[6,5]}, {preset:'auto', priority:20}));
+    await wait();
+    assert.equal((await client.analyze(opening, {preset:'auto', priority:5})).method, 'reference');
+    assert.deepEqual(lookups, ['65', '31']);
+    assert.equal(worker.terminated, false, 'the engine keeps loading');
+    assert.equal(worker.messages.length, 1, 'one init, no search');
+    // Cancelling a lookup in progress must not abandon the loading engine.
+    book.lookup = () => new Promise(() => {});
+    const stuck = swallow(client.analyze({...opening, dice:[4,2]}, {preset:'auto', priority:-5}));
+    await wait();
+    client.cancelWhere(job => job.priority < 0);
+    await assert.rejects(stuck, {name:'AbortError'});
+    assert.equal(worker.terminated, false);
+    worker.reply({id:0, type:'ready', elapsedMs:1});
+    await wait();
+    assert.equal(worker.messages.filter(m => m.type === 'analyze').length, 1, 'live work starts once ready');
+    assert.equal(worker.messages.at(-1).kind, 'cube', 'highest priority first');
+  } finally { client.destroy(); }
+});

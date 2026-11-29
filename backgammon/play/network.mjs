@@ -37,11 +37,20 @@ export class Online {
     this.pending = false;
     this.localCheckpoint = null;
   }
+  // Loaded when the online form opens, so Create room only has to connect.
+  prepare() {
+    return (this.libraries ||= Promise.all([
+      window.Peer || script("/shared/vendor/peerjs-1.5.2.min.js"),
+      window.PeerRoom || script("/shared/peer-room.js"),
+    ]).catch((error) => {
+      this.libraries = null;
+      throw error;
+    }));
+  }
   async init() {
     if (this.room) return;
-    if (!window.Peer)
-      await script("https://unpkg.com/peerjs@1.5.2/dist/peerjs.min.js");
-    if (!window.PeerRoom) await script("/shared/peer-room.js");
+    await this.prepare();
+    if (this.room) return;
     this.room = new window.PeerRoom({
       namespace: "backgammon-v1",
       maxPlayers: 2,

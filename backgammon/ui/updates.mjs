@@ -303,7 +303,9 @@ export function startUpdates({ onStatus = () => {} } = {}) {
           )?.[1];
           publishedUpdate =
             !!installed && !!published && installed !== published;
-          if (publishedUpdate) screen("Downloading the latest app…");
+          if (publishedUpdate && gate) screen("Downloading the latest app…");
+          // Already the published release: open now, refresh the worker behind it.
+          if (installed && installed === published) finish();
         }
         if (publishedUpdate && await reloadIfInstalled(published)) return;
         await bounded(registration.update(), 10000);
@@ -358,7 +360,7 @@ export function startUpdates({ onStatus = () => {} } = {}) {
         status("offline", "Update check timed out. Saved tools are available.");
         finish();
       }
-    }, 8000);
+    }, 3000);
     check(true);
   });
   return started;

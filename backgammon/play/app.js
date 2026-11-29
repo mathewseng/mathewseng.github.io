@@ -1600,6 +1600,7 @@ function setupFields() {
       ),
     );
   if (config.mode === "online") {
+    online.prepare().catch(() => {});
     fields.append(
       field(
         "Your name",
@@ -2200,7 +2201,7 @@ function renderActions() {
     return;
   }
   if (botBusy && botSlow) {
-    $("message").textContent = "GNUbg is evaluating…";
+    $("message").textContent = analysis.engine.ready ? "GNUbg is evaluating…" : "Loading GNUbg…";
     a.append(
       button("Pause", () => {
         analysis.cancel();

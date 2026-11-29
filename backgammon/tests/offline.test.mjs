@@ -122,12 +122,14 @@ function harness() {
   };
 }
 
-test("offline engine caching verifies and stores one complete matching triplet", async () => {
+test("an engine file is verified, saved and served without waiting for the others", async () => {
   const h = harness();
   const response = await h.request();
   assert.equal(response.status, 200);
   assert.equal(response.headers.get("Cache-Control"), "no-store");
-  assert.equal(h.saved.size, 3);
+  assert.deepEqual([...h.saved.keys()], [h.paths[0]]);
+  assert.equal(h.fetches(), 1);
+  for (const path of h.paths) await h.request(path);
   assert.equal(h.fetches(), 3);
   h.offline();
   for (const path of h.paths)
@@ -138,10 +140,26 @@ test("offline engine caching verifies and stores one complete matching triplet",
 test("engine cache is rechecked after a previous download when a browser evicts a file", async () => {
   const h = harness();
   assert.equal((await h.request()).status, 200);
-  h.saved.delete(h.paths[1]);
+  h.saved.delete(h.paths[0]);
   assert.equal((await h.request()).status, 200);
+  assert.equal(h.fetches(), 2);
+});
+
+test("a page that started the engine can have it saved for the next visit, without extra downloads", async () => {
+  const h = harness(), wait = [];
+  const save = (url) => h.handlers.message({ data: { type: "BACKGAMMON_SAVE_ENGINE" },
+    source: { id: "page", url }, waitUntil: (promise) => wait.push(promise) });
+  save("https://other.example/backgammon/play/");
+  save("https://site.example/poker/");
+  assert.equal(wait.length, 0);
+  save("https://site.example/backgammon/play/");
+  save("https://site.example/backgammon/play/");
+  await Promise.all(wait);
   assert.equal(h.saved.size, 3);
-  assert.equal(h.fetches(), 6);
+  assert.equal(h.fetches(), 3, "concurrent requests share each download");
+  assert.equal(h.activated(), 0);
+  h.offline();
+  for (const path of h.paths) assert.equal((await h.request(path)).status, 200);
 });
 
 test("app responses prevent a second HTTP cache bypassing the active offline release", async () => {
@@ -324,13 +342,13 @@ test("an incompatible engine update is rejected without caching partial assets a
     path = h.paths[2],
     expected = h.self.BG_ENGINE_DIGESTS[path];
   h.self.BG_ENGINE_DIGESTS[path] = "wrong-version";
-  const response = await h.request();
+  const response = await h.request(path);
   assert.equal(response.status, 503);
   assert.match(await response.text(), /update detected/);
   assert.equal(h.saved.size, 0);
   h.self.BG_ENGINE_DIGESTS[path] = expected;
-  assert.equal((await h.request()).status, 200);
-  assert.equal(h.saved.size, 3);
+  assert.equal((await h.request(path)).status, 200);
+  assert.equal(h.saved.size, 1);
 });
 
 test("service-worker activation leaves other families and the current cache intact", async () => {
