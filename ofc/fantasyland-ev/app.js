@@ -6,7 +6,7 @@
   const CACHE_SCHEMA_VERSION = 3;
   const SETTINGS_KEY = "ofcFantasylandEv.settings.v3";
   const SECTION_KEY = "ofcFantasylandEv.section";
-  const SECTION_IDS = ["overview", "repeat", "matrix", "rules"];
+  const SECTION_IDS = ["overview", "cribbage", "repeat", "matrix", "rules"];
   // Hashes and saved sections from before the Royalty EV, Repeat and Foul tabs
   // merged into the overview: they still deep-link to the overview with the
   // matching metric selected. "charts" is the folded report page's chart tab.
@@ -157,6 +157,8 @@
       alerts: document.querySelector("#alerts"),
       status: document.querySelector("#ev-status"),
       jokerLegend: document.querySelector("#joker-legend"),
+      dataset: document.querySelector("#dataset-meta"),
+      variantControls: document.querySelector(".ev-controls"),
       datasetSamples: document.querySelector("#dataset-samples"),
       datasetDate: document.querySelector("#dataset-date"),
       variantSummary: document.querySelector("#variant-summary"),
@@ -263,6 +265,12 @@
       storageKey: SECTION_KEY,
       onChange: (id) => {
         state.section = id;
+        els.variantControls.hidden = id === "cribbage";
+        els.dataset.hidden = id === "cribbage";
+        if (id === "cribbage" && Core) {
+          const lookup = document.getElementById("cribbage-lookup");
+          if (!lookup.firstChild) lookup.appendChild(Core.createCribbageLookup(document));
+        }
         if (els.jokerLegend) els.jokerLegend.hidden = !JOKER_LEGEND_SECTIONS.has(id);
         fitRepeatSourceLabels();
         centerDistributionModes();
@@ -1093,6 +1101,7 @@
     if (!els.rulesContent) return;
     const active = Core.normalizeVariant(value);
     const article = Core.createRulesArticle(document, active, {
+      cribbageLookupHref: "#cribbage",
       repeatExtra: JACKS_PLUS_REPEAT_VARIANTS.has(active) && state.settings.topRepeatJacksPlus
         ? ["JJJ+ option: top trips below jacks do not count as a repeat."]
         : [],

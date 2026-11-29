@@ -745,17 +745,21 @@ body:has(> .ofc-shell) {
   border-bottom: 1px solid var(--line);
 }
 
+.cribbage-hand-row--ranks {
+  grid-template-columns: 1fr;
+}
+
 .cribbage-hand-pattern {
   font-family: var(--font-mono);
   font-size: var(--t-sm);
   font-weight: 600;
 }
 
-.cribbage-hand-reference [hidden] {
+.cribbage-hand-reference-body [hidden] {
   display: none;
 }
 
-.rules-article .cribbage-hand-chips {
+.cribbage-hand-reference-body .cribbage-hand-chips {
   display: flex;
   flex-wrap: wrap;
   gap: 2px 14px;
@@ -763,11 +767,11 @@ body:has(> .ofc-shell) {
   list-style: none;
 }
 
-.rules-article .cribbage-hand-chips li {
+.cribbage-hand-reference-body .cribbage-hand-chips li {
   font-size: var(--t-sm);
 }
 
-.rules-article .cribbage-hand-chips li small {
+.cribbage-hand-reference-body .cribbage-hand-chips li small {
   margin-left: 4px;
   color: var(--muted);
   font-family: var(--font-sans);
@@ -871,8 +875,9 @@ body:has(> .ofc-shell) {
 .cribbage-hand-options {
   display: flex;
   flex-wrap: wrap;
+  align-items: end;
   gap: 4px 18px;
-  padding-bottom: 8px;
+  padding: 8px 0;
   font-size: var(--t-sm);
 }
 
@@ -881,6 +886,14 @@ body:has(> .ofc-shell) {
   align-items: center;
   gap: 6px;
   cursor: pointer;
+}
+
+.cribbage-hand-options .field {
+  align-items: flex-start;
+}
+
+.cribbage-hand-options label:has(input) {
+  min-height: 44px;
 }
 
 .cribbage-hand-options input {
@@ -923,6 +936,10 @@ body:has(> .ofc-shell) {
 
   .royalty-groups {
     grid-template-columns: 1fr;
+  }
+
+  .cribbage-hand-options .field {
+    width: 100%;
   }
 
   .cribbage-hand-row {

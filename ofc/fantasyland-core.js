@@ -329,29 +329,73 @@
     return 0;
   }
 
-  // Flush/nobs pairs a rank combination can take, found by trying each
-  // suiting once up to relabelling the suits (no two equal ranks share one).
-  function cribbageSuitBonuses(values) {
-    const found = new Set();
-    const suits = [];
-    const assign = (index, highest) => {
-      if (index === 5) {
-        const counts = [0, 0, 0, 0];
-        suits.forEach((suit) => { counts[suit] += 1; });
-        const longest = Math.max(...counts);
-        const flush = longest === 5 ? 5 : longest === 4 ? 4 : 0;
-        const nobs = values.filter((value, card) => value === 11 && counts[suits[card]] > 1).length;
-        found.add(`${flush}|${nobs}`);
-        return;
+  // A partition represents one five-card suit layout up to renaming suits.
+  // Build these once. Held cards occupy the prefix, so its longest suit
+  // describes the draw and the whole layout describes the eventual bonus.
+  const cribbageSuitLayouts = [];
+  function buildSuitLayouts(suits, counts) {
+    if (suits.length === 5) {
+      const longest = Math.max(...counts);
+      cribbageSuitLayouts.push({ suits, counts, flush: longest >= 4 ? longest : 0 });
+      return;
+    }
+    for (let suit = 0; suit < Math.min(4, counts.length + 1); suit += 1) {
+      const next = counts.slice();
+      next[suit] = (next[suit] || 0) + 1;
+      buildSuitLayouts(suits.concat(suit), next);
+    }
+  }
+  buildSuitLayouts([], []);
+
+  function cribbageLookupSuits(held = [], { flush = true, nobs = true, suitCount = 0 } = {}) {
+    const possibleCounts = new Set();
+    const layouts = cribbageSuitLayouts.filter(({ suits }) => {
+      const counts = [0, 0, 0, 0];
+      for (let i = 0; i < held.length; i += 1) {
+        counts[suits[i]] += 1;
+        for (let j = 0; j < i; j += 1) {
+          const same = suits[i] === suits[j];
+          if (same && held[i].value === held[j].value) return false;
+          if (held[i].suit && held[j].suit && same !== (held[i].suit === held[j].suit)) return false;
+        }
       }
-      for (let suit = 0; suit <= Math.min(3, highest + 1); suit += 1) {
-        if (values.some((value, card) => card < index && value === values[index] && suits[card] === suit)) continue;
-        suits[index] = suit;
-        assign(index + 1, Math.max(highest, suit));
+      const longest = Math.max(...counts);
+      if (longest) possibleCounts.add(longest);
+      return !suitCount || longest === suitCount;
+    });
+    const project = (bonus) => cribbageBonus(flush ? bonus.flush : 0, nobs ? bonus.nobs : 0);
+    const bonuses = (values) => {
+      if (!flush && !nobs) return [CRIBBAGE_SUIT_BONUSES[0]];
+      const found = new Set();
+      for (const layout of layouts) {
+        let matches = true;
+        let jacks = 0;
+        for (let i = 0; matches && i < values.length; i += 1) {
+          const suit = layout.suits[i];
+          if (values[i] === 11 && layout.counts[suit] > 1) jacks += 1;
+          for (let j = 0; j < i; j += 1) {
+            if (values[i] === values[j] && suit === layout.suits[j]) matches = false;
+          }
+        }
+        if (matches) found.add(cribbageBonus(flush ? layout.flush : 0, nobs ? jacks : 0));
+      }
+      return CRIBBAGE_SUIT_BONUSES.filter((bonus) => found.has(bonus));
+    };
+    return { possibleCounts: [...possibleCounts].sort((a, b) => a - b), project, bonuses };
+  }
+
+  const allCribbageSuits = cribbageLookupSuits();
+
+  // Keep the entered ranks first for suit matching. Only the added cards
+  // are unordered, so every distinct completion is visited exactly once.
+  function visitCribbageCompletions(held, callback) {
+    const visit = (start, values) => {
+      if (values.length === 5) return callback(values);
+      for (let value = start; value <= 13; value += 1) {
+        if (values.filter((card) => card === value).length < 4) visit(value, values.concat(value));
       }
     };
-    assign(0, -1);
-    return CRIBBAGE_SUIT_BONUSES.filter((bonus) => found.has(`${bonus.flush}|${bonus.nobs}`));
+    visit(1, held.map(({ value }) => value));
   }
 
   // Groups scored items into [{ score, royalties, count, groups: [{ label,
@@ -381,37 +425,32 @@
   // Each pattern lists the exact rank combinations (`members`) it covers.
   // Hands at one score and bonus that differ only in which ten-cards they
   // hold share an X/Y/Z label; a label that covers one ranking keeps ranks.
-  function cribbageHandReference() {
-    if (cribbageHandReferenceCache) return cribbageHandReferenceCache;
+  function cribbageHandReference(held = [], suits = allCribbageSuits) {
+    const cacheable = !held.length && suits === allCribbageSuits;
+    if (cacheable && cribbageHandReferenceCache) return cribbageHandReferenceCache;
     const patterns = new Map();
-    const visit = (start, values) => {
-      if (values.length === 5) {
-        const { points, live } = cribbageRankAnalysis(values);
-        cribbageSuitBonuses(values).forEach((bonus) => {
-          const score = points + bonus.flush + bonus.nobs;
-          if (score < 11) return;
-          const exact = cribbagePatternLabel(values, live, bonus.nobs);
-          const variable = cribbageVariableLabel(values, live, bonus.nobs) || exact;
-          const key = `${score}|${bonus.label}|${variable}`;
-          if (!patterns.has(key)) patterns.set(key, { label: exact, variable, exact: new Set(), score, bonus, members: [] });
-          const pattern = patterns.get(key);
-          pattern.exact.add(exact);
-          pattern.members.push(values.map((value) => CRIBBAGE_VALUE_LABEL[value]).join(""));
-        });
-        return;
-      }
-      for (let value = start; value <= 13; value += 1) {
-        if (values.filter((card) => card === value).length < 4) visit(value, values.concat(value));
-      }
-    };
-    visit(1, []);
-    cribbageHandReferenceCache = groupCribbageByScore([...patterns.values()].map(({ label, variable, exact, score, bonus, members }) => ({
+    visitCribbageCompletions(held, (values) => {
+      const { points, live } = cribbageRankAnalysis(values);
+      suits.bonuses(values).forEach((bonus) => {
+        const score = points + bonus.flush + bonus.nobs;
+        if (score < 11) return;
+        const exact = cribbagePatternLabel(values, live, bonus.nobs);
+        const variable = cribbageVariableLabel(values, live, bonus.nobs) || exact;
+        const key = `${score}|${bonus.label}|${variable}`;
+        if (!patterns.has(key)) patterns.set(key, { label: exact, variable, exact: new Set(), score, bonus, members: [] });
+        const pattern = patterns.get(key);
+        pattern.exact.add(exact);
+        pattern.members.push(values.slice().sort((a, b) => a - b).map((value) => CRIBBAGE_VALUE_LABEL[value]).join(""));
+      });
+    });
+    const result = groupCribbageByScore([...patterns.values()].map(({ label, variable, exact, score, bonus, members }) => ({
       label: exact.size > 1 ? variable : label,
       score,
       bonus,
       members,
     })));
-    return cribbageHandReferenceCache;
+    if (cacheable) cribbageHandReferenceCache = result;
+    return result;
   }
 
   // The same hands with suit bonuses folded in: one entry per rank shape,
@@ -421,32 +460,26 @@
   // `outcomes` are the scores a suiting adds, as [{ score, label }]; `plain`
   // is false when every suiting adds one (a J that always matches a suit).
   let cribbageRankShapesCache = null;
-  function cribbageRankShapes() {
-    if (cribbageRankShapesCache) return cribbageRankShapesCache;
+  function cribbageRankShapes(held = [], suits = allCribbageSuits) {
+    const cacheable = !held.length && suits === allCribbageSuits;
+    if (cacheable && cribbageRankShapesCache) return cribbageRankShapesCache;
     const shapes = new Map();
-    const visit = (start, values) => {
-      if (values.length === 5) {
-        const { points, live } = cribbageRankAnalysis(values);
-        const bonuses = cribbageSuitBonuses(values);
-        if (!bonuses.some((bonus) => points + bonus.flush + bonus.nobs >= 11)) return;
-        const plain = bonuses.includes(CRIBBAGE_SUIT_BONUSES[0]);
-        const extras = bonuses.filter((bonus) => bonus.flush || bonus.nobs);
-        const nobs = extras.some((bonus) => bonus.nobs) ? 1 : 0;
-        const exact = cribbagePatternLabel(values, live, nobs);
-        const variable = cribbageVariableLabel(values, live, nobs) || exact;
-        const signature = bonuses.map((bonus) => CRIBBAGE_SUIT_BONUSES.indexOf(bonus));
-        const key = `${points}|${signature.join(",")}|${variable}`;
-        if (!shapes.has(key)) shapes.set(key, { points, plain, extras, signature, variable, exact: new Set(), members: [] });
-        const shape = shapes.get(key);
-        shape.exact.add(exact);
-        shape.members.push(values.map((value) => CRIBBAGE_VALUE_LABEL[value]).join(""));
-        return;
-      }
-      for (let value = start; value <= 13; value += 1) {
-        if (values.filter((card) => card === value).length < 4) visit(value, values.concat(value));
-      }
-    };
-    visit(1, []);
+    visitCribbageCompletions(held, (values) => {
+      const { points, live } = cribbageRankAnalysis(values);
+      const bonuses = suits.bonuses(values);
+      if (!bonuses.some((bonus) => points + bonus.flush + bonus.nobs >= 11)) return;
+      const plain = bonuses.includes(CRIBBAGE_SUIT_BONUSES[0]);
+      const extras = bonuses.filter((bonus) => bonus.flush || bonus.nobs);
+      const nobs = extras.some((bonus) => bonus.nobs) ? 1 : 0;
+      const exact = cribbagePatternLabel(values, live, nobs);
+      const variable = cribbageVariableLabel(values, live, nobs) || exact;
+      const signature = bonuses.map((bonus) => CRIBBAGE_SUIT_BONUSES.indexOf(bonus));
+      const key = `${points}|${signature.join(",")}|${variable}`;
+      if (!shapes.has(key)) shapes.set(key, { points, plain, extras, signature, variable, exact: new Set(), members: [] });
+      const shape = shapes.get(key);
+      shape.exact.add(exact);
+      shape.members.push(values.slice().sort((a, b) => a - b).map((value) => CRIBBAGE_VALUE_LABEL[value]).join(""));
+    });
     const scores = new Map();
     shapes.forEach((shape) => {
       if (!scores.has(shape.points)) scores.set(shape.points, new Map());
@@ -474,7 +507,7 @@
       }
       return 0;
     };
-    cribbageRankShapesCache = [...scores.entries()]
+    const result = [...scores.entries()]
       .sort(([left], [right]) => right - left)
       .map(([score, rows]) => {
         const groups = [...rows.values()]
@@ -487,7 +520,8 @@
           }));
         return { score, royalties: score - 10, count: groups.reduce((sum, group) => sum + group.hands.length, 0), groups };
       });
-    return cribbageRankShapesCache;
+    if (cacheable) cribbageRankShapesCache = result;
+    return result;
   }
 
   // Reads typed cards: ranks (A, 2-9, T or 10, J, Q, K) each optionally
@@ -510,7 +544,8 @@
     const counts = {};
     if (cards.some(({ value }) => (counts[value] = (counts[value] || 0) + 1) > 4)) return null;
     const suited = cards.every(({ suit }) => suit);
-    if (suited && new Set(cards.map(({ value, suit }) => `${value}${suit}`)).size !== cards.length) return null;
+    const named = cards.filter(({ suit }) => suit);
+    if (new Set(named.map(({ value, suit }) => `${value}${suit}`)).size !== named.length) return null;
     return { cards, suited };
   }
 
@@ -561,7 +596,7 @@
       score: analysis.points,
       ranks: values.map((value) => CRIBBAGE_VALUE_LABEL[value]).join(""),
       parts: cribbageScoreParts(analysis, CRIBBAGE_SUIT_BONUSES[0]),
-      suitings: cribbageSuitBonuses(values)
+      suitings: allCribbageSuits.bonuses(values)
         .filter((bonus) => bonus.flush || bonus.nobs)
         .map((bonus) => ({ score: analysis.points + bonus.flush + bonus.nobs, label: bonus.label })),
     };
@@ -571,10 +606,11 @@
   // the reference. Drawn cards that score nothing are written ?. With suits
   // on every typed card, draws come from the cards left in the deck and each
   // carries its number of outs; without suits, any suiting is allowed.
-  function cribbageDraws(text) {
+  function cribbageDraws(text, suits) {
     const parsed = typeof text === "string" ? cribbageParseCards(text) : text;
     if (!parsed || parsed.cards.length < 3 || parsed.cards.length > 4) return null;
     const held = parsed.cards;
+    suits = suits || cribbageLookupSuits(held);
     const need = 5 - held.length;
     const draws = new Map();
     const record = (drawn, bonus, outs, cards) => {
@@ -598,7 +634,7 @@
         if (picked.length === need) {
           record(
             picked.map(({ value }) => value),
-            cribbageSuitedBonus(held.concat(picked)),
+            suits.project(cribbageSuitedBonus(held.concat(picked))),
             1,
             picked.map(({ value, suit }) => `${CRIBBAGE_VALUE_LABEL[value]}${suit}`).join(""),
           );
@@ -608,19 +644,10 @@
       };
       take(0, []);
     } else {
-      const counts = Array(14).fill(0);
-      held.forEach(({ value }) => { counts[value] += 1; });
-      const take = (start, picked) => {
-        if (picked.length === need) {
-          const values = held.map(({ value }) => value).concat(picked).sort((left, right) => left - right);
-          cribbageSuitBonuses(values).forEach((bonus) => record(picked, bonus, 0));
-          return;
-        }
-        for (let value = start; value <= 13; value += 1) {
-          if (counts[value] + picked.filter((card) => card === value).length < 4) take(value, picked.concat(value));
-        }
-      };
-      take(1, []);
+      visitCribbageCompletions(held, (values) => {
+        const drawn = values.slice(held.length);
+        suits.bonuses(values).forEach((bonus) => record(drawn, bonus, 0));
+      });
     }
     return {
       held: held.map(({ value }) => CRIBBAGE_VALUE_LABEL[value]).join(""),
@@ -3215,7 +3242,21 @@
       }
       article.appendChild(section);
     });
-    if (active === "cribbage") article.appendChild(createCribbageHandReference(doc));
+    if (active === "cribbage") {
+      if (options.cribbageLookupHref) {
+        const link = doc.createElement("a");
+        link.href = options.cribbageLookupHref;
+        link.textContent = "Open cribbage lookup";
+        article.appendChild(link);
+      } else {
+        const section = doc.createElement("section");
+        section.className = "cribbage-hand-reference";
+        const title = doc.createElement("h4");
+        title.textContent = "11+ hands";
+        section.append(title, createCribbageLookup(doc));
+        article.appendChild(section);
+      }
+    }
     if (options.note) {
       const note = doc.createElement("p");
       note.className = "rules-seed-note";
@@ -3244,16 +3285,6 @@
       wrapper.appendChild(block);
     });
     return wrapper;
-  }
-
-  function cribbageHandContains(hand, ranks) {
-    const remaining = hand.split("");
-    return ranks.split("").every((rank) => {
-      const index = remaining.indexOf(rank);
-      if (index < 0) return false;
-      remaining.splice(index, 1);
-      return true;
-    });
   }
 
   const CRIBBAGE_SUIT_SYMBOL = { s: "♠", h: "♥", d: "♦", c: "♣" };
@@ -3314,7 +3345,8 @@
       return [...byLabel.entries()]
         .sort(([left], [right]) => comparePatternLabels(left, right))
         .map(([label, cards]) => {
-          const whole = result.labelCounts.get(label) === cards.length;
+          const available = label === "?" ? result.labelCounts.get(label) : 4 - [...result.held].filter((rank) => rank === label).length;
+          const whole = available === cards.length;
           const suits = [...new Set(cards.map((card) => card.slice(-1)))].sort((a, b) => "shdc".indexOf(a) - "shdc".indexOf(b));
           return {
             text: `+${label}${whole ? "" : suits.map((suit) => CRIBBAGE_SUIT_SYMBOL[suit]).join("")}`,
@@ -3333,13 +3365,7 @@
   //   0-2 cards: every 11+ hand with them, one score at a time;
   //   3-4 cards: the cards to draw, one row per score;
   //   5 cards:   the hand's score and where it comes from.
-  function createCribbageHandReference(doc) {
-    const reference = cribbageHandReference();
-    const section = doc.createElement("section");
-    section.className = "cribbage-hand-reference";
-    const sectionTitle = doc.createElement("h4");
-    sectionTitle.textContent = "11+ hands";
-
+  function createCribbageLookup(doc) {
     const body = doc.createElement("div");
     body.className = "cribbage-hand-reference-body";
     const search = doc.createElement("div");
@@ -3421,24 +3447,33 @@
     legend.innerHTML = "<b>?</b> any card that scores nothing · <b>X Y Z</b> different ten-cards (T J Q K)";
     const options = doc.createElement("div");
     options.className = "cribbage-hand-options";
-    const option = (text, onChange) => {
+    const countLabel = doc.createElement("label");
+    countLabel.className = "field field--select";
+    const countCaption = doc.createElement("span");
+    countCaption.className = "field-label";
+    countCaption.textContent = "Cards to flush";
+    const suitCount = doc.createElement("select");
+    countLabel.append(countCaption, suitCount);
+    options.appendChild(countLabel);
+    const checkbox = (text, checked = false) => {
       const label = doc.createElement("label");
       const box = doc.createElement("input");
       box.type = "checkbox";
-      box.checked = true;
-      box.addEventListener("change", () => {
-        onChange(box.checked);
-        update();
-      });
+      box.checked = checked;
+      box.addEventListener("change", () => update());
       label.append(box, ` ${text}`);
       options.appendChild(label);
+      return box;
     };
-    // Both start on: one entry per hand, and only hands that need no suits.
-    let combineSuits = true;
-    let ranksOnly = true;
-    option("Combine flush and nobs into each hand", (checked) => { combineSuits = checked; });
-    option("Only hands that make 11 without suits", (checked) => { ranksOnly = checked; });
-    body.append(search, keypad, status, legend, options, tabs, results);
+    const flush = checkbox("Show flush");
+    const nobs = checkbox("Show nobs");
+    const combine = checkbox("Combine flush and nobs into each hand", true);
+    const ranksOnly = checkbox("Only hands that make 11 without suits", true);
+    suitCount.addEventListener("change", () => {
+      if (Number(suitCount.value)) flush.checked = true;
+      update();
+    });
+    body.append(search, keypad, options, status, legend, tabs, results);
 
     // "all" shows every score stacked; a number shows just that score.
     let selectedScore = "all";
@@ -3455,26 +3490,32 @@
         const label = doc.createElement("span");
         label.className = "cribbage-hand-breakdown";
         label.textContent = bonusGroup.label;
-        group.appendChild(createCribbageRow(doc, label, bonusGroup.hands.map((pattern) => ({ text: pattern.label }))));
+        const row = createCribbageRow(doc, label, bonusGroup.hands.map((pattern) => ({ text: pattern.label })));
+        if (!flush.checked && !nobs.checked) {
+          label.remove();
+          row.classList.add("cribbage-hand-row--ranks");
+        }
+        group.appendChild(row);
       });
       return group;
     };
 
     // Patterns with the typed ranks: every score, or one at a time. With
     // suits combined, scores are from the ranks alone.
-    const showBrowse = (ranksText) => {
-      const source = combineSuits
-        ? cribbageRankShapes().filter(({ score }) => !ranksOnly || score >= 11)
-        : reference;
-      const matches = source
-        .map((scoreGroup) => ({
-          score: scoreGroup.score,
-          groups: scoreGroup.groups
-            .filter((group) => combineSuits || !ranksOnly || scoreGroup.score - group.flush - group.nobs >= 11)
-            .map((group) => ({ ...group, hands: group.hands.filter((pattern) => !ranksText || pattern.members.some((member) => cribbageHandContains(member, ranksText))) }))
-            .filter((group) => group.hands.length),
-        }))
-        .filter((scoreGroup) => scoreGroup.groups.length);
+    let browseKey;
+    let browseSource;
+    const showBrowse = (parsed, suits) => {
+      const key = JSON.stringify([parsed.cards, suitCount.value, flush.checked, nobs.checked, combine.checked]);
+      if (key !== browseKey) {
+        browseSource = combine.checked
+          ? cribbageRankShapes(parsed.cards, suits)
+          : cribbageHandReference(parsed.cards, suits);
+        browseKey = key;
+      }
+      const matches = browseSource.map(({ score, groups }) => ({
+        score,
+        groups: groups.filter((group) => !ranksOnly.checked || score - (group.flush || 0) - (group.nobs || 0) >= 11),
+      })).filter(({ groups }) => groups.length);
       if (selectedScore !== "all" && !matches.some(({ score }) => score === selectedScore)) selectedScore = "all";
       tabs.replaceChildren(...["all", ...matches.map(({ score }) => score)].map((score) => {
         const button = doc.createElement("button");
@@ -3493,8 +3534,8 @@
       return matches.reduce((sum, scoreGroup) => sum + scoreGroup.groups.reduce((total, group) => total + group.hands.length, 0), 0);
     };
 
-    const showDraws = (parsed, ranksText) => {
-      const result = cribbageDraws(parsed);
+    const showDraws = (parsed, ranksText, suits) => {
+      const result = cribbageDraws(parsed, suits);
       if (result.suited && result.need === 1) {
         result.labelCounts = new Map();
         result.scores.forEach((scoreGroup) => scoreGroup.groups.forEach((group) => group.hands.forEach((draw) => {
@@ -3516,30 +3557,47 @@
       }
     };
 
-    const showScore = (parsed) => {
-      const exact = parsed.suited ? cribbageLookupCards(parsed) : null;
-      const hand = exact || cribbageRankScores(parsed);
-      const card = doc.createElement("div");
-      card.className = "cribbage-hand-score";
-      card.innerHTML = `<strong><mark>${hand.score}</mark> points</strong><span>${royaltiesText(hand.score)}</span>`;
-      const parts = doc.createElement("p");
-      parts.textContent = hand.parts.length
-        ? hand.parts.map(({ label, points }) => `${label} ${points}`).join(" · ")
-        : "Nothing scores";
-      card.appendChild(parts);
-      if (!exact && hand.suitings.length) {
-        const suitings = doc.createElement("p");
-        suitings.textContent = `With suits: ${hand.suitings.map(({ score, label }) => `${score} (${label.toLowerCase()})`).join(", ")}`;
-        card.appendChild(suitings);
-      }
-      results.replaceChildren(card);
-      status.textContent = exact ? "" : "Add suits for the exact score.";
+    const showScore = (parsed, suits) => {
+      const values = parsed.cards.map(({ value }) => value);
+      const analysis = cribbageRankAnalysis(values);
+      const bonuses = suits.bonuses(values);
+      results.replaceChildren(...bonuses.map((bonus) => {
+        const score = analysis.points + bonus.flush + bonus.nobs;
+        const card = doc.createElement("div");
+        card.className = "cribbage-hand-score";
+        card.innerHTML = `<strong><mark>${score}</mark> points</strong><span>${royaltiesText(score)}</span>`;
+        const parts = cribbageScoreParts(analysis, bonus);
+        const breakdown = doc.createElement("p");
+        breakdown.textContent = parts.length
+          ? parts.map(({ label, points }) => `${label} ${points}`).join(" · ")
+          : "Nothing scores";
+        card.appendChild(breakdown);
+        return card;
+      }));
+      status.textContent = bonuses.length > 1 ? "Add suits to narrow the possible scores." : "";
     };
 
     const update = () => {
       const parsed = cribbageParseCards(input.value);
+      const held = parsed ? parsed.cards : [];
+      const settings = { flush: flush.checked, nobs: nobs.checked };
+      let suits = cribbageLookupSuits(held, settings);
+      const previous = Number(suitCount.value);
+      const counts = suits.possibleCounts;
+      const selected = counts.includes(previous) ? previous : 0;
+      suitCount.replaceChildren(...[0, ...counts].map((count) => {
+        const option = doc.createElement("option");
+        option.value = String(count);
+        option.textContent = count ? `${count} of one suit` : "No flush draw";
+        return option;
+      }));
+      suitCount.value = String(selected);
+      suitCount.disabled = !counts.length;
+      if (selected) suits = cribbageLookupSuits(held, { ...settings, suitCount: selected });
+      const browseOptions = parsed && held.length < 3 && (flush.checked || nobs.checked);
+      combine.parentElement.hidden = !browseOptions;
+      ranksOnly.parentElement.hidden = !browseOptions;
       tabs.hidden = true;
-      options.hidden = true;
       if (!parsed) {
         results.replaceChildren();
         status.textContent = "Use ranks A 2-9 T J Q K, each with an optional suit: 5h 5d Jh Qh.";
@@ -3552,25 +3610,23 @@
         .map((value) => CRIBBAGE_VALUE_LABEL[value])
         .join("");
       if (count >= 3 && count <= 4) {
-        showDraws(parsed, ranksText);
+        showDraws(parsed, ranksText, suits);
       } else if (count === 5) {
-        showScore(parsed);
+        showScore(parsed, suits);
       } else {
         tabs.hidden = false;
-        options.hidden = false;
-        const shown = showBrowse(ranksText);
+        const shown = showBrowse(parsed, suits);
         status.textContent = count
           ? shown
             ? `${shown.toLocaleString("en-US")} hands with ${ranksText}.`
-            : ranksOnly ? `No hand with ${ranksText} makes 11 without suits.` : `No 11+ hand has ${ranksText}.`
+            : ranksOnly.checked ? `No hand with ${ranksText} makes 11 without suits.` : `No 11+ hand has ${ranksText}.`
           : `${shown.toLocaleString("en-US")} hands. Add 3 or 4 cards to see what to draw.`;
       }
     };
     input.addEventListener("input", update);
     update();
 
-    section.append(sectionTitle, body);
-    return section;
+    return body;
   }
 
   function appendRuleLine(doc, item, line) {
@@ -3621,6 +3677,7 @@
     CRIBBAGE_SUIT_BONUSES,
     cribbageHandReference,
     cribbageRankShapes,
+    createCribbageLookup,
     cribbageParseCards,
     cribbageLookupCards,
     cribbageRankScores,
