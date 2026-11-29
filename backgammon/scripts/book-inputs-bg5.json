@@ -21,7 +21,7 @@
     "sha256": "f20103e6bc35ca631aad74e3bc6d3ff58316fd5fd277e362a232108f2c898d49"
   },
   "compatibleApplicationModules": {
-    "core/rules.mjs": "332c5cf9436e56f3c82450ce292faf9cb449744b1823cf5a5481f5883709cb24",
+    "core/rules.mjs": "030eaf01f03a33e94d493ccb947f3fddfacda9704b7d02ff4f53f3bda79fdcd1",
     "core/xgid.mjs": "ecbbac11a0be3e2dd993774ba8748f8ae8fdcb81e031a0cdf70c96d8966edd16"
   }
 }

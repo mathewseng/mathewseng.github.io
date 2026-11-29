@@ -86,6 +86,17 @@ test("higher die and maximum dice cannot be bypassed", () => {
   assert.ok(legalPaths(q).every((x) => x.steps.length === 2));
   assert.throws(() => commitTurn(q, legalPaths(q)[0].steps.slice(0, 1)));
 });
+test("a forced pass returns an independent position from each move API", () => {
+  const s = position([[23, -2], [22, -2], [10, 14]], [1, 0], { dice: [1, 2] });
+  const before = structuredClone(s);
+  for (const result of [legalPaths(s)[0].state, legalTurns(s)[0].state, commitTurn(s, [])]) {
+    assert.deepEqual(result, before);
+    result.points[10]--;
+    result.bar[0]++;
+    result.dice.reverse();
+    assert.deepEqual(s, before);
+  }
+});
 test("doubles, oversized bearing off, exact bearoff and winning early", () => {
   const s = rolled([3, 3]);
   assert.ok(legalPaths(s).every((p) => p.steps.length === 4));

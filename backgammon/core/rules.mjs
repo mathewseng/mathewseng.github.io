@@ -279,26 +279,26 @@ export function pipCount(s, p) {
 }
 export function stepsForDie(s, die, p = s.turn) {
   if (s.off[p] === 15) return [];
-  const sg = sign(p),
-    dir = -sg,
-    sources = s.bar[p]
-      ? ["bar"]
-      : s.points.flatMap((v, i) => (v * sg > 0 ? [i] : []));
-  const home =
-    !s.bar[p] && !s.points.some((v, i) => v * sg > 0 && distance(i, p) > 6);
-  return sources.flatMap((from) => {
-    const to =
-      from === "bar" ? (p === 0 ? 24 - die : die - 1) : from + dir * die;
-    if (to >= 0 && to < 24)
-      return s.points[to] * sg >= -1 ? [{ from, to, die }] : [];
-    if (from === "bar" || !home) return [];
-    const d = distance(from, p);
-    return die === d ||
-      (die > d &&
-        !s.points.some((v, i) => v * sg > 0 && distance(i, p) > d))
-      ? [{ from, to: "off", die }]
-      : [];
-  });
+  const sg = sign(p);
+  if (s.bar[p]) {
+    const to = p === 0 ? 24 - die : die - 1;
+    return s.points[to] * sg >= -1 ? [{ from: "bar", to, die }] : [];
+  }
+  const farthest = p === 0
+    ? s.points.findLastIndex(n => n > 0)
+    : s.points.findIndex(n => n < 0);
+  const home = distance(farthest, p) <= 6;
+  const steps = [];
+  for (let from = 0; from < s.points.length; from++) {
+    if (s.points[from] * sg <= 0) continue;
+    const to = from - sg * die;
+    if (to >= 0 && to < 24) {
+      if (s.points[to] * sg >= -1) steps.push({ from, to, die });
+    } else if (home && (distance(from, p) === die || from === farthest)) {
+      steps.push({ from, to: "off", die });
+    }
+  }
+  return steps;
 }
 export function applyStep(source, step, p = source.turn) {
   return moveChecker(clone(source), step, p);
@@ -357,17 +357,22 @@ function enumeratePaths(s, distinctResults = false) {
       return;
     }
     let any = false;
-    for (const d of new Set(remaining))
-      for (const step of stepsForDie(b, d)) {
-        any = true;
-        const rest = [...remaining];
-        rest.splice(rest.indexOf(d), 1);
+    for (const d of new Set(remaining)) {
+      const moves = stepsForDie(b, d);
+      if (!moves.length) continue;
+      any = true;
+      const rest = [...remaining];
+      rest.splice(rest.indexOf(d), 1);
+      for (const step of moves) {
         walk(moveChecker(cloneRecord(b), step, b.turn), rest, [...steps, step]);
       }
+    }
     if (!any) paths.push({ steps, state: b });
   }
   walk(s, dice, []);
   const max = Math.max(...paths.map((x) => x.steps.length));
+  // A forced pass has no child board. Give its caller an independent snapshot.
+  if (max === 0) return [{ steps: [], state: cloneRecord(s) }];
   let valid = paths.filter(
     (x) => x.steps.length === max || x.state.off[s.turn] === 15,
   );
@@ -413,25 +418,25 @@ export function commitTurn(s, steps) {
   // double and copying hundreds of boards during Confirm and presolving.
   // Partial turns still need the exhaustive maximum-use / higher-die rule.
   const remaining = s.dice[0] === s.dice[1] ? Array(4).fill(s.dice[0]) : [...s.dice];
-  let current = s;
+  const current = clone(s);
   for (const step of steps) {
     const index = remaining.indexOf(step?.die);
     if (index < 0 || !stepsForDie(current, step.die).some(legal => stepEqual(legal, step)))
       throw new Error("Complete the legal turn using all playable dice.");
-    current = applyStep(current, step);
+    moveChecker(current, step, current.turn);
     remaining.splice(index, 1);
   }
   // Even a winning single-die turn must use the higher die when neither
   // ordering can use both. Doubles have no such tie-break.
   if (!remaining.length || (s.dice[0] === s.dice[1] && current.off[s.turn] === 15)) return current;
-  const path = legalPaths(s).find(
+  const legal = legalPaths(s).some(
     (x) =>
       x.steps.length === steps.length &&
       steps.every((st, i) => stepEqual(st, x.steps[i])),
   );
-  if (!path)
+  if (!legal)
     throw new Error("Complete the legal turn using all playable dice.");
-  return path.state;
+  return current;
 }
 // Every possible roll is unplayable. This proves a checker pass, not a cube
 // decision: the player may still double before choosing to skip the roll.
