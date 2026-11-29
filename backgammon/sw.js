@@ -1,13 +1,42 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later. Scope is /backgammon/ only. */
 // Release URL is generated with the manifest; keep the registration URL stable.
-importScripts("./offline-manifest.js?v=a57cab63b3f8acd0");
+importScripts("./offline-manifest.js?v=5bfed85e63ab46c1");
 const PREFIX = "backgammon-assets-",
   CACHE = PREFIX + self.BG_CACHE_VERSION;
+async function sha256(buffer) {
+  const digest = await crypto.subtle.digest("SHA-256", buffer);
+  return [...new Uint8Array(digest)].map((n) => n.toString(16).padStart(2, "0")).join("");
+}
+// Releases are frequent and change few files. Copy every file an earlier
+// release saved whose bytes still match this manifest, so an update downloads
+// only what changed and keeps the engine and opening book ready to use.
+async function reuseSaved(cache) {
+  const digests = {...self.BG_SHELL_DIGESTS, ...self.BG_ENGINE_DIGESTS, ...self.BG_BOOK_DIGESTS},
+    reused = new Set();
+  for (const name of await caches.keys()) {
+    if (!name.startsWith(PREFIX) || name === CACHE) continue;
+    const earlier = await caches.open(name);
+    for (const request of await earlier.keys()) {
+      const path = new URL(request.url, location.origin).pathname;
+      if (!digests[path] || reused.has(path)) continue;
+      const saved = await earlier.match(request);
+      const body = saved?.ok && await saved.arrayBuffer();
+      if (!body || await sha256(body) !== digests[path]) continue;
+      await cache.put(path, new Response(body, {
+        status: saved.status, statusText: saved.statusText, headers: saved.headers,
+      }));
+      reused.add(path);
+    }
+  }
+  return reused;
+}
 async function cacheShell() {
   const cache = await caches.open(CACHE),
     responses = new Map();
+  const reused = await reuseSaved(cache).catch(() => new Set());
+  const missing = self.BG_SHELL.filter((path) => !reused.has(path));
   let next = 0,
-    completed = 0;
+    completed = self.BG_SHELL.length - missing.length;
   async function progress() {
     const data = {type:"BACKGAMMON_DOWNLOAD", completed, total:self.BG_SHELL.length};
     const clients = await self.clients.matchAll({
@@ -26,8 +55,8 @@ async function cacheShell() {
   progress().catch(() => {});
   await Promise.all(
     Array.from({ length: 6 }, async () => {
-      while (next < self.BG_SHELL.length) {
-        const path = self.BG_SHELL[next++];
+      while (next < missing.length) {
+        const path = missing[next++];
         const response = await fetch(
           new Request(new URL(path, location.origin), { cache: "reload" }),
           {signal: AbortSignal.timeout(30000)},
@@ -206,7 +235,7 @@ async function warmEngine() {
         if (saved.every(Boolean)) return cache;
         const responses = await Promise.all(
           self.BG_ENGINE.map(async (path) => {
-            const response = await fetch(path, { cache: "no-store", signal: AbortSignal.timeout(60000) });
+            const response = await fetch(path, { cache: "no-store", signal: AbortSignal.timeout(180000) });
             if (!response.ok)
               throw new Error(`Engine asset unavailable: ${path}`);
             const digest = await crypto.subtle.digest(

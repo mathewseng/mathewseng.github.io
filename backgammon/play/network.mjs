@@ -133,9 +133,9 @@ export class Online {
       }
     };
   }
-  async create(name, options) {
+  async create(name, options, code = "") {
     await this.init();
-    await this.room.create(name);
+    await this.room.create(name, code);
     this.roster = this.room.snapshot().players;
     this.model = session(this.roster, options, crypto.randomUUID());
     this.publish();

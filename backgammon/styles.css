@@ -2707,6 +2707,18 @@ html[data-focus-navigation="true"] .board-die:focus-visible .board-die-face > re
   font-variant-numeric: tabular-nums;
 }
 
+.decision-pips {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 2px 8px;
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--t-sm);
+  font-variant-numeric: tabular-nums;
+}
+.decision-pips strong { color: var(--ink); font-weight: 600; }
+
 .decision-caption {
   margin: 0;
   font-size: var(--t-sm);

@@ -184,6 +184,7 @@ export function sessionReview(
                   decisionReview(r.source, {
                     beforeRoll: shown.find(other => other.game === r.game && other.turn === r.turn && other.player === r.player && other.result?.type === "cube" && other.source.phase === "roll" && other.source.cube.value === r.source.cube.value)?.result,
                     title: "Decision review",
+                    names,
                     opponent: [0, 1].includes(model.config?.humanSide) && r.player !== model.config.humanSide,
                   }).result(r.result),
                 "history-evaluation",

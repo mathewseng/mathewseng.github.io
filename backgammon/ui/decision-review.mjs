@@ -10,6 +10,7 @@ import {
   transition,
   decisionPlayer,
   boardKey,
+  pipCount,
 } from "../core/rules.mjs";
 import { decisionFeedback, lossTone } from "../core/decision-feedback.mjs";
 import { decisionValues, lossLegend } from "./decision-values.mjs";
@@ -53,12 +54,21 @@ export function decisionReview(
   const slot = el("div", { class: "decision-board" });
   const body = el("div", { class: "decision-content" });
   const caption = el("p", { class: "decision-caption sr-only", role: "status" });
+  // Both pip counts for the position on the board, the decision maker first.
+  const pips = el("p", { class: "decision-pips" });
+  const showPips = (state) => {
+    const first = decisionPlayer(source);
+    pips.replaceChildren("Pips", ...[first, 1 - first].flatMap((p) => [
+      el("span", { "aria-hidden": "true" }, "·"),
+      el("span", {}, `${names?.[p] ?? playerName(p)} `, el("strong", {}, String(pipCount(state, p)))),
+    ]));
+  };
   const d = dialog(
     title,
     el(
       "div",
       { class: "decision-layout" },
-      el("div", { class: "decision-position" }, slot, caption),
+      el("div", { class: "decision-position" }, pips, slot, caption),
       body,
     ),
   );
@@ -197,6 +207,7 @@ export function decisionReview(
       lastMove: label === "Position" ? null : moveTrace(after, source.turn, steps, source.dice),
     });
     selectPreview(steps, label);
+    showPips(after);
     caption.textContent = `${label} · ${steps.length ? compactNotation(source, steps).notation : label === "Position" ? "original roll" : "Pass"}`;
 
   };

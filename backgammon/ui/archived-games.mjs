@@ -62,6 +62,7 @@ export function archivedGames({onReturn} = {}) {
     const modal = decisionReview(row.source, {
       title: row.action.type === 'move' ? 'Checker decision' : 'Cube decision',
       opponent: row.player !== context.viewer,
+      names: item.names || context.names,
       beforeRoll: rows.find(r => r.turn === row.turn && r.player === row.player &&
         r.result?.type === 'cube' && r.source.phase === 'roll' &&
         r.source.cube.value === row.source.cube.value)?.result,

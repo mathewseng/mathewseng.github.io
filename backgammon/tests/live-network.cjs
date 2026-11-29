@@ -185,6 +185,7 @@ const base = process.env.BG_BASE_URL || "http://127.0.0.1:8765";
     // An extra participant cannot take an occupied seat.
     const overflow = await browser.newPage();
     await open(overflow);
+    await overflow.locator("#player-name").fill("Third");
     await overflow.locator("#room-code").fill(code);
     await overflow.locator("#join-room").click();
     await overflow.waitForFunction(

@@ -16,14 +16,17 @@ function harness() {
   let activated = 0;
   let fetches = 0,
     online = true;
-  const cache = {
-    match: async (key) => saved.get(key)?.clone(),
-    put: async (key, response) => saved.set(key, response.clone()),
+  const store = (entries) => ({
+    match: async (key) => entries.get(typeof key === "string" ? key : new URL(key.url).pathname)?.clone(),
+    put: async (key, response) => entries.set(key, response.clone()),
+    keys: async () => [...entries.keys()].map((key) => ({ url: `https://site.example${key}` })),
     addAll: async (requests) => {
       if (!online) throw new Error("Offline");
       shellRequests.push(...requests);
     },
-  };
+  });
+  // The current release's cache, and the one an earlier release left behind.
+  const cache = store(saved), earlier = new Map(), earlierCache = store(earlier);
   const self = {
     BG_CACHE_VERSION: "test",
     BG_SHELL: ["/backgammon/play/index.html", "/backgammon/styles.css"],
@@ -51,7 +54,7 @@ function harness() {
     crypto: webcrypto,
     location: { origin: "https://site.example" },
     caches: {
-      open: async () => cache,
+      open: async (name) => (name === "backgammon-assets-old" ? earlierCache : cache),
       keys: async () => [
         "backgammon-assets-old",
         "backgammon-assets-test",
@@ -72,6 +75,7 @@ function harness() {
     self,
     paths,
     saved,
+    earlier,
     deleted,
     shellRequests,
     clients,
@@ -375,4 +379,27 @@ test('worker release probe is read-only, scoped and available after activation',
   probe('https://site.example/backgammon/play/');
   assert.equal(reply.version,'test');assert.equal(reply.type,'BACKGAMMON_VERSION');
   assert.equal(h.activated(),0);assert.equal(h.fetches(),0);assert.deepEqual(h.deleted,[]);
+});
+
+test("an update reuses unchanged files from the earlier release and downloads only changed ones", async () => {
+  const h = harness(), book = "/backgammon/engine/opening-book-data/index.json";
+  const sha = (text) => createHash("sha256").update(text).digest("hex");
+  h.self.BG_SHELL_DIGESTS = {
+    "/backgammon/play/index.html": sha("new page"),
+    "/backgammon/styles.css": sha("same style"),
+  };
+  h.self.BG_BOOK_DIGESTS = { [book]: sha(book) };
+  h.earlier.set("/backgammon/play/index.html", new Response("old page"));
+  h.earlier.set("/backgammon/styles.css", new Response("same style"));
+  h.earlier.set(book, new Response(book));
+  for (const path of h.paths) h.earlier.set(path, new Response(path));
+  let pending;
+  h.handlers.install({ waitUntil: (promise) => (pending = promise) });
+  await pending;
+  assert.deepEqual(h.shellRequests.map((r) => new URL(r.url).pathname), ["/backgammon/play/index.html"]);
+  assert.equal(await (await h.saved.get("/backgammon/styles.css")).text(), "same style");
+  h.offline();
+  assert.equal(await (await h.request(h.paths[1])).text(), h.paths[1], "engine kept without a download");
+  assert.equal(await (await h.request(book)).text(), book, "book shard kept without a download");
+  assert.equal(h.fetches(), 1);
 });

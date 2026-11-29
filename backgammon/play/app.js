@@ -832,7 +832,16 @@ const roomCode = params.get("room");
 if (roomCode) config.mode = "online";
 // The typed room code survives re-renders; orientedRoom flips each online
 // player to their own side once per room.
-let roomDraft = roomCode || "", orientedRoom = "", connecting = false;
+// A new room gets a ready random code; an invite link's code is joined. The
+// name starts blank and is required before creating or joining.
+const ROOM_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+const freshRoomCode = roomCode ? "" : Array.from(crypto.getRandomValues(new Uint8Array(6)),
+  n => ROOM_ALPHABET[n % ROOM_ALPHABET.length]).join("");
+const cleanRoomCode = value => String(value || "").toUpperCase().replace(/[^A-Z2-9]/g, "").slice(0, 6);
+let roomDraft = roomCode || freshRoomCode, onlineName = "", orientedRoom = "", connecting = false;
+// Join leads once the code is not this page's own fresh code.
+const joiningRoom = () => !!cleanRoomCode(roomDraft) && cleanRoomCode(roomDraft) !== freshRoomCode;
+const roomBlocked = () => connecting || !onlineName.trim();
 const playersButton = button(
   "Players",
   () => {
@@ -1596,10 +1605,16 @@ function setupFields() {
         "Your name",
         el("input", {
           id: "player-name",
-          value: config.name,
+          value: onlineName,
           maxlength: 24,
+          required: true,
+          placeholder: "Required",
+          autocomplete: "nickname",
           enterkeyhint: "next",
-          onInput: (e) => (config.name = e.target.value),
+          onInput: (e) => {
+            onlineName = e.target.value;
+            syncRoomButtons();
+          },
           onKeydown: (e) => {
             if (e.key !== "Enter" || e.isComposing) return;
             e.preventDefault();
@@ -1612,7 +1627,6 @@ function setupFields() {
         el("input", {
           id: "room-code",
           value: roomDraft,
-          placeholder: "ABC234",
           autocapitalize: "characters",
           autocomplete: "off",
           autocorrect: "off",
@@ -1627,23 +1641,24 @@ function setupFields() {
           },
           // Return joins, so the keyboard needn't close to reach Join room.
           onKeydown: (e) => {
-            if (e.key !== "Enter" || e.isComposing || !roomDraft.trim() || connecting) return;
+            if (e.key !== "Enter" || e.isComposing || !cleanRoomCode(roomDraft) || connecting) return;
             e.preventDefault();
+            if (!onlineName.trim()) return $("player-name")?.focus();
             e.target.blur();
-            connect(true);
+            connect(joiningRoom());
           },
         }),
       ),
       el(
         "div",
         { class: "row" },
-        button("Create room", () => connect(false), roomDraft.trim() ? "" : "primary", {
+        button("Create room", () => connect(false), joiningRoom() ? "" : "primary", {
           id: "create-room",
-          disabled: connecting,
+          disabled: roomBlocked(),
         }),
-        button("Join room", () => connect(true), roomDraft.trim() ? "primary" : "", {
+        button("Join room", () => connect(true), joiningRoom() ? "primary" : "", {
           id: "join-room",
-          disabled: connecting,
+          disabled: roomBlocked() || !cleanRoomCode(roomDraft),
         }),
       ),
       button("Reconnect saved room", async () => {
@@ -1680,28 +1695,36 @@ function setupFields() {
 }
 // Join leads once a code is typed; the dock repeats whichever button leads.
 function syncRoomButtons() {
-  const join = !!roomDraft.trim();
+  const join = joiningRoom();
   for (const [id, lead] of [["create-room", !join], ["join-room", join]]) {
     $(id)?.classList.toggle("btn--primary", lead);
     $(id)?.classList.toggle("primary", lead);
   }
-  if (config.mode === "online" && !model() && $("start-match"))
+  if ($("create-room")) $("create-room").disabled = roomBlocked();
+  if ($("join-room")) $("join-room").disabled = roomBlocked() || !cleanRoomCode(roomDraft);
+  if (config.mode === "online" && !model() && $("start-match")) {
     $("start-match").firstChild.textContent = join ? "Join room" : "Create room";
+    $("start-match").disabled = roomBlocked();
+  }
 }
 async function connect(join) {
   if (connecting) return;
+  if (!onlineName.trim()) {
+    $("player-name")?.focus();
+    return;
+  }
   let failed = false;
   connecting = true;
   netStatus = "Connecting…";
   toast(netStatus);
   render();
   try {
-    if (join) await online.join(roomDraft, config.name);
+    if (join) await online.join(roomDraft, onlineName);
     else
-      await online.create(config.name, {
+      await online.create(onlineName, {
         matchLength: config.matchLength,
         rules: config.rules,
-      });
+      }, cleanRoomCode(roomDraft));
     history.replaceState(null, "", `#room=${online.room.roomCode}`);
     if ($("toast").querySelector(".toast-text")?.textContent === "Connecting…") $("toast").hidden = true;
     $("panel").scrollTop = 0;
@@ -2053,13 +2076,13 @@ function renderActions() {
   a.replaceChildren();
   if (!m) {
     $("message").textContent = "Ready for a game?";
-    const join = config.mode === "online" && !!roomDraft.trim();
+    const join = config.mode === "online" && joiningRoom();
     a.append(
       button(
         config.mode !== "online" ? "Start match" : join ? "Join room" : "Create room",
-        () => (config.mode === "online" ? connect(!!roomDraft.trim()) : start()),
+        () => (config.mode === "online" ? connect(joiningRoom()) : start()),
         "primary",
-        { id: "start-match", disabled: config.mode === "online" && connecting },
+        { id: "start-match", disabled: config.mode === "online" && roomBlocked() },
       ),
     );
     return;
