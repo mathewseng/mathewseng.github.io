@@ -75,10 +75,6 @@ export class EngineClient {
             `${this.engineName} ready · ${(data.elapsedMs / 1000).toFixed(2)} s startup`,
           );
           resolveReady();
-          // Keep the engine for the next visit (see sw.js).
-          globalThis.navigator?.serviceWorker?.ready
-            ?.then(({ active }) => active?.postMessage({ type: "BACKGAMMON_SAVE_ENGINE" }))
-            .catch(() => {});
         } else if (data.id === 0 && data.type === "error")
           this.fail(new Error(data.message));
         else if (this.active && data.id === this.active.id) {

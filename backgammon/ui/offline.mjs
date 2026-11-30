@@ -1,6 +1,44 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Download only on request. The worker verifies and saves the full engine;
-// opening the hub still does not initialize GNUbg or download its assets.
+const releaseVersion = () => {
+  const asset = document.querySelector('[src*="?bgv="], [href*="?bgv="]');
+  return asset && new URL(asset.src || asset.href).searchParams.get("bgv");
+};
+// Every page saves the whole app and engine in the background without starting
+// GNUbg. Files are saved one at a time, so an interrupted download resumes.
+let keeping, keepTimer;
+export function keepOffline() {
+  if (keeping || !("serviceWorker" in navigator)) return;
+  keeping = true;
+  let saved = false, asking = false, failures = 0;
+  async function save() {
+    if (saved || asking || document.hidden || !navigator.onLine) return;
+    asking = true;
+    clearTimeout(keepTimer);
+    const channel = new MessageChannel();
+    let limit;
+    try {
+      const { active } = await navigator.serviceWorker.ready;
+      saved = await new Promise((resolve) => {
+        channel.port1.onmessage = ({data}) => resolve(data.saved);
+        // Mobile browsers can stop a worker without answering. Ask again.
+        limit = setTimeout(() => resolve(false), 60000);
+        active.postMessage({type: "BACKGAMMON_SAVE_ENGINE", version: releaseVersion()}, [channel.port2]);
+      });
+    } catch {}
+    clearTimeout(limit);
+    channel.port1.close();
+    asking = false;
+    if (saved) {
+      // Ask the browser not to evict an installed app's files. Never prompt.
+      if (navigator.standalone || matchMedia("(display-mode: standalone)").matches)
+        navigator.storage?.persist?.().catch(() => {});
+      dispatchEvent(new Event("backgammon-offline-ready"));
+    } else keepTimer = setTimeout(save, Math.min(60000, 3000 * 2 ** failures++));
+  }
+  document.addEventListener("visibilitychange", save);
+  addEventListener("online", save);
+  save();
+}
 export function installOfflineDownload() {
   const button = document.getElementById("download-offline"),
     status = document.getElementById("offline-status");
@@ -17,7 +55,7 @@ export function installOfflineDownload() {
     button.title = "Verify saved app files and download anything missing.";
   };
   // Each visit asks the controlling worker whether this release is already
-  // saved. It only looks in the cache; nothing downloads until the click.
+  // saved, from the cache alone, so this also works without a connection.
   const worker = navigator.serviceWorker.controller,
     release = document.querySelector('link[href*="styles.css?bgv="]');
   if (worker && release) {
@@ -28,6 +66,9 @@ export function installOfflineDownload() {
     };
     worker.postMessage({type: "BACKGAMMON_OFFLINE_STATUS", version: new URL(release.href).searchParams.get("bgv")}, [check.port2]);
   }
+  addEventListener("backgammon-offline-ready", () => {
+    if (status.dataset.state !== "downloading") showReady();
+  });
   button.addEventListener("click", async () => {
     button.disabled = true;
     button.textContent = "Saving offline files…";

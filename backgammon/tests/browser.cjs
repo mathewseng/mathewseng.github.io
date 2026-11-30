@@ -833,6 +833,7 @@ const server = http.createServer((req, res) => {
         (report.pageProgress ||= []).push(await run("page-progress", browser, base));
         (report.offlineDownloads ||= []).push(
           await run("offline-download", browser, base, out, browserName),
+          await run("bot-offline", browser, base, out, browserName),
         );
         report.updatesUX ||= [];
         report.updatesUX.push(

@@ -13,7 +13,7 @@ function harness() {
     deleted = [];
   const shellRequests = [],
     clients = [];
-  let activated = 0;
+  let activated = 0, claims = 0;
   let fetches = 0,
     online = true;
   const store = (entries) => ({
@@ -38,7 +38,7 @@ function harness() {
       ]),
     ),
     addEventListener: (name, listener) => (handlers[name] = listener),
-    clients: { matchAll: async () => clients.map(c => ({postMessage() {}, ...c})) },
+    clients: { claim: async () => claims++, matchAll: async () => clients.map(c => ({postMessage() {}, ...c})) },
     registration: { active: {}, waiting: {} },
     skipWaiting: async () => activated++,
   };
@@ -80,6 +80,7 @@ function harness() {
     shellRequests,
     clients,
     activated: () => activated,
+    claims: () => claims,
     handlers,
     fetches: () => fetches,
     offline: () => (online = false),
@@ -145,7 +146,7 @@ test("engine cache is rechecked after a previous download when a browser evicts 
   assert.equal(h.fetches(), 2);
 });
 
-test("a page that started the engine can have it saved for the next visit, without extra downloads", async () => {
+test("every page has the whole engine saved in the background, without extra downloads", async () => {
   const h = harness(), wait = [];
   const save = (url) => h.handlers.message({ data: { type: "BACKGAMMON_SAVE_ENGINE" },
     source: { id: "page", url }, waitUntil: (promise) => wait.push(promise) });
@@ -160,6 +161,49 @@ test("a page that started the engine can have it saved for the next visit, witho
   assert.equal(h.activated(), 0);
   h.offline();
   for (const path of h.paths) assert.equal((await h.request(path)).status, 200);
+});
+
+test("saving reports success or failure, and adopts only a lone first page of the same release", async () => {
+  const h = harness(), url = "https://site.example/backgammon/play/";
+  const save = async (version = "test") => {
+    let reply, pending;
+    h.handlers.message({ data: { type: "BACKGAMMON_SAVE_ENGINE", version }, source: { id: "page", url },
+      ports: [{ postMessage: (data) => (reply = data) }], waitUntil: (promise) => (pending = promise) });
+    await pending;
+    return reply.saved;
+  };
+  h.clients.push({ id: "page", url }, { id: "poker", url: "https://site.example/poker/" });
+  assert.equal(await save("older"), true);
+  assert.equal(h.claims(), 0);
+  await save();
+  assert.equal(h.claims(), 1);
+  h.clients.push({ id: "other", url });
+  await save();
+  assert.equal(h.claims(), 1);
+  h.saved.delete(h.paths[0]);
+  h.offline();
+  assert.equal(await save(), false);
+});
+
+test("a release that worked offline is replaced only once the next one has its engine", async () => {
+  const install = (h) => {
+    let pending;
+    h.handlers.install({ waitUntil: (promise) => (pending = promise) });
+    return pending;
+  };
+  const partial = harness();
+  partial.earlier.set(partial.paths[0], new Response("old engine"));
+  await install(partial);
+  assert.ok(partial.paths.every((path) => !partial.saved.has(path)), "an incomplete engine never delays an update");
+  const complete = harness();
+  for (const path of complete.paths) complete.earlier.set(path, new Response("old engine"));
+  await install(complete);
+  for (const path of complete.paths) assert.equal(await complete.saved.get(path).clone().text(), path);
+  const broken = harness();
+  for (const path of broken.paths) broken.earlier.set(path, new Response("old engine"));
+  broken.self.BG_ENGINE_DIGESTS[broken.paths[0]] = "not published yet";
+  await assert.rejects(install(broken));
+  assert.deepEqual(broken.deleted, [], "the working release stays");
 });
 
 test("app responses prevent a second HTTP cache bypassing the active offline release", async () => {

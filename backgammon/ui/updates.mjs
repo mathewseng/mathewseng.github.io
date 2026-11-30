@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import { fitDialogViewport } from "./dialog-viewport.mjs";
+import { keepOffline } from "./offline.mjs";
 // A page-load gate: a known update must finish before the tool starts. Active
 // games may download the next release, but are only replaced on navigation.
 let started, reloading = false;
@@ -363,5 +364,6 @@ export function startUpdates({ onStatus = () => {} } = {}) {
     }, 3000);
     check(true);
   });
+  started.then(keepOffline);
   return started;
 }

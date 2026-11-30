@@ -171,12 +171,15 @@ After host migration the game pauses. Both original seats must agree on the last
 
 ## Offline and updates
 
-On the hub, **Download for offline play** saves and verifies the app shell and
-complete computer engine without starting GNUbg. Wait for **Ready for offline
-play**, then local/computer play, Trainer, Solver and Library work without a
-connection. On iPhone, open the installed Home Screen app while online and use
-the button there; a Safari tab’s download does not establish readiness in a
-separate installed app. Online friend rooms require internet; optional opening
+Opening any Backgammon page online saves the app shell and the complete computer
+engine in the background, without starting GNUbg; interrupted downloads resume
+on reconnecting, returning or the next visit. The hub shows **Ready for offline
+play** once everything is saved, and **Download for offline play** retries at
+once. Local/computer play, Trainer, Solver and Library then work without a
+connection. A release that changes the engine downloads it before replacing a
+release that already worked offline. On iPhone, open the installed Home Screen
+app once while online; a Safari tab’s download does not establish readiness in
+a separate installed app. Online friend rooms require internet; optional opening
 book shards are available offline only after being visited/downloaded. Browser
 storage eviction can remove downloads, so the button rechecks the actual cache
 and repairs missing files when online. It never clears saved games. Each later
@@ -196,7 +199,7 @@ despite those files already being in CacheStorage.
 
 Settings shows the installed and published file dates in your local timezone, plus the loaded release ID. **Check for updates** compares the cached page for that release with a fresh `HEAD` response from the published site, bypassing the offline GET handler. Missing dates and offline checks are reported explicitly. These are server file timestamps, not the time you last refreshed. “Up to date” means the published site matches; an unpublished or failed build cannot appear as an available update. **Refresh app** stays visible at the top of Settings while the browser is online (the refresh page needs the network), and `/refresh/` redirects to `/backgammon/refresh/`.
 
-`sw.js` is registered by the Backgammon hub and tools and scoped to `/backgammon/`. It uses only `backgammon-assets-*` caches. Shell/data files are installed together; the opening lookup table is installed with them. Each engine file is checked against its release digest, then saved and served on its own, so GNUbg never waits for an engine it is not running; a page that has started the engine asks the worker to save the rest. Downloads revalidate with the browser cache, so a first visit’s engine is not downloaded twice. The manifest lists a SHA-256 digest for every shell, engine and opening-book file, and installing a release first copies each file an earlier release saved whose bytes still match. An update therefore downloads only changed files (usually a few pages and the manifest), and the engine and book shards stay ready instead of being fetched again after every release. Opening the hub never starts or preloads the engine. The small shared dependencies are cached only for controlled Backgammon pages. Other families are neither controlled nor purged.
+`sw.js` is registered by the Backgammon hub and tools and scoped to `/backgammon/`. It uses only `backgammon-assets-*` caches. Shell/data files are installed together; the opening lookup table is installed with them. Each engine file is checked against its release digest, then saved and served on its own, so GNUbg never waits for an engine it is not running. Every page asks the worker to save the rest in the background (GNUbg before the alternate evaluator). On a first install the worker adopts the open page only when it is the sole Backgammon page and runs the same release. Downloads revalidate with the browser cache, so a first visit’s engine is not downloaded twice. The manifest lists a SHA-256 digest for every shell, engine and opening-book file, and installing a release first copies each file an earlier release saved whose bytes still match. An update therefore downloads only changed files (usually a few pages and the manifest), and the engine and book shards stay ready instead of being fetched again after every release. Opening the hub saves the engine but never starts it. The small shared dependencies are cached only for controlled Backgammon pages. Other families are neither controlled nor purged.
 
 Run `node backgammon/scripts/offline-manifest.mjs` after changing shipped files; commit the generated `offline-manifest.js`, `sw.js` and family entry-point HTML files. The content-derived revision versions the worker's manifest import and each page's entry scripts/styles, changing worker bytes on every release without changing its registration URL. Generated revisions are normalized before hashing, making generation idempotent. This prevents old HTTP-cached imports and decoded stylesheets from hiding releases. Worker registration uses `updateViaCache: "none"`; shell installation uses `cache: "reload"` so a new cache cannot be filled from outdated HTTP-cached scripts or styles. Controlled responses use `Cache-Control: no-store` to prevent a separate browser response cache from bypassing the active release (including WebKit module imports across tool navigation). Explicit CacheStorage still supplies offline files. SHA-256 verification of the complete engine triplet prevents mixing engine/data versions. The deployment test recomputes the release hash, so forgotten generation fails CI.
 

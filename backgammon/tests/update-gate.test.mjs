@@ -27,7 +27,7 @@ function harness({activeVersion='old', pageVersion='old', published='new'}={}) {
   const serviceWorker=Object.assign(new EventTarget(),{getRegistration:async()=>registration});
   const memory=new Map();
   const source=(readFileSync(new URL('../ui/dialog-viewport.mjs',import.meta.url),'utf8')+'\n'+readFileSync(new URL('../ui/updates.mjs',import.meta.url),'utf8').replace(/^import .*;$/gm,'')).replace(/export /g,'');
-  const scope={document,navigator:{serviceWorker},location:{href:'https://site.example/backgammon/',reload(){reloads++;}},
+  const scope={keepOffline(){},document,navigator:{serviceWorker},location:{href:'https://site.example/backgammon/',reload(){reloads++;}},
     sessionStorage:{getItem:k=>memory.get(k)||null,setItem:(k,v)=>memory.set(k,v),removeItem:k=>memory.delete(k)},
     window:events,URL,MessageChannel:Channel,AbortSignal,Date:{now:()=>clock},
     fetch:async()=>({ok:true,text:async()=>`importScripts('./offline-manifest.js?v=${published}');`}),

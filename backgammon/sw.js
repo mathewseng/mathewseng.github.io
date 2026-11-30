@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later. Scope is /backgammon/ only. */
 // Release URL is generated with the manifest; keep the registration URL stable.
-importScripts("./offline-manifest.js?v=351b3290d8df1f67");
+importScripts("./offline-manifest.js?v=510d6ba21c52c569");
 const PREFIX = "backgammon-assets-",
   CACHE = PREFIX + self.BG_CACHE_VERSION;
 async function sha256(buffer) {
@@ -95,6 +95,15 @@ async function cacheShell() {
     [...responses].map(([path, response]) => cache.put(path, response)),
   );
 }
+async function engineWasSaved() {
+  for (const name of await caches.keys()) {
+    if (!name.startsWith(PREFIX) || name === CACHE) continue;
+    const earlier = await caches.open(name);
+    const paths = new Set((await earlier.keys()).map((request) => new URL(request.url, location.origin).pathname));
+    if (self.BG_ENGINE.every((path) => paths.has(path))) return true;
+  }
+  return false;
+}
 function removeOldCaches() {
   return caches
     .keys()
@@ -107,11 +116,17 @@ function removeOldCaches() {
     );
 }
 self.addEventListener("install", (event) => {
-  event.waitUntil(cacheShell());
+  event.waitUntil((async () => {
+    const complete = await engineWasSaved();
+    await cacheShell();
+    // Replacing a release that works offline must not leave one that doesn't.
+    // Only a changed engine downloads here; unchanged files were just copied.
+    if (complete) await saveEngine();
+  })());
 });
 // A downloaded release waits until the page-load gate asks to apply
-// it, or the standalone recovery page explicitly refreshes it. Never claim
-// running clients: the requesting page reloads after activation completes.
+// it, or the standalone recovery page explicitly refreshes it. Never claim a
+// page running another release: the requesting page reloads after activation.
 self.addEventListener("activate", (event) => {
   event.waitUntil(removeOldCaches());
 });
@@ -131,7 +146,7 @@ self.addEventListener("message", (event) => {
       const cache = await caches.open(CACHE);
       const shell = await Promise.all(self.BG_SHELL.map(path => cache.match(path)));
       if (!shell.every(Boolean)) await cacheShell();
-      await warmEngine();
+      await saveEngine();
       reply({status: "ready", version: self.BG_CACHE_VERSION});
     })().catch(() => reply({status: "error", message: "Download didn’t finish. Stay online, keep Backgammon open and try again."})));
     return;
@@ -148,12 +163,20 @@ self.addEventListener("message", (event) => {
         .then(saved => reply(saved.every(Boolean)), () => reply(false)));
     return;
   }
-  // A page that just started the engine asks to keep it. On a first visit that
-  // page isn't controlled, so nothing it downloaded has been saved here yet.
+  // Every page asks for the whole engine as soon as it opens, so playing the
+  // computer never depends on a connection later.
   if (event.data?.type === "BACKGAMMON_SAVE_ENGINE") {
     const url = event.source?.url && new URL(event.source.url);
-    if (url?.origin === location.origin && url.pathname.startsWith("/backgammon/"))
-      event.waitUntil(warmEngine().catch(() => {}));
+    if (url?.origin !== location.origin || !url.pathname.startsWith("/backgammon/")) return;
+    event.waitUntil((async () => {
+      let saved = false;
+      try {
+        await adoptFirstPage(event.source, event.data.version);
+        await saveEngine();
+        saved = true;
+      } catch {}
+      event.ports?.[0]?.postMessage({type: "BACKGAMMON_SAVE_ENGINE", saved});
+    })());
     return;
   }
   if (event.data?.type === "BACKGAMMON_VERSION" && event.ports?.[0]) {
@@ -270,7 +293,21 @@ async function verifiedFile(key, digests, problem) {
 const engineFile = (key) => verifiedFile(key, self.BG_ENGINE_DIGESTS,
   "Engine update detected. Close Backgammon tabs and reopen to update safely.");
 const bookFile = (key) => verifiedFile(key, self.BG_BOOK_DIGESTS, "Opening book update pending.");
-const warmEngine = () => Promise.all(self.BG_ENGINE.map(engineFile));
+// GNUbg first: it is the computer player. The alternate evaluator follows.
+async function saveEngine() {
+  const later = (key) => key.includes("/puretd/");
+  await Promise.all(self.BG_ENGINE.filter((key) => !later(key)).map(engineFile));
+  await Promise.all(self.BG_ENGINE.filter(later).map(engineFile));
+}
+// A page that loaded before anything was installed isn't controlled, so its
+// engine and late imports would still need the network. Adopt it only when it
+// is the sole Backgammon page and runs exactly this release.
+async function adoptFirstPage(source, version) {
+  if (version !== self.BG_CACHE_VERSION || !source?.id) return;
+  const open = (await self.clients.matchAll({type: "window", includeUncontrolled: true}))
+    .filter((client) => new URL(client.url).pathname.startsWith("/backgammon/"));
+  if (open.length === 1 && open[0].id === source.id) await self.clients.claim();
+}
 function fromRelease(response) {
   // CacheStorage owns offline reuse. A second, browser-managed response cache
   // can otherwise bypass this worker and mix old module imports with a new
