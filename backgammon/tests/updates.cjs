@@ -431,15 +431,16 @@ module.exports = async function updatesUX(browser, _base, out, browserName) {
       waitUntil: "commit",
     });
     await solverNavigation;
-    await page.locator(".app-update-dialog progress[value]").waitFor();
+    // The count starts at 0 while saved files are checked; catch it partway.
+    const progress = await page.waitForFunction(() => {
+      const p = document.querySelector(".app-update-dialog progress[value]");
+      return p && p.value > 0 && p.value < p.max && { value: p.value, max: p.max };
+    }).then((handle) => handle.jsonValue());
     assert.equal(
       await page.locator("#board").count(),
       0,
       "tool is not interactive during the required update",
     );
-    const progress = await page
-      .locator("progress")
-      .evaluate((p) => ({ value: p.value, max: p.max }));
     assert.ok(progress.value > 0 && progress.max > progress.value);
     await shot(page, "downloading-phone");
     await atRelease(page, "seven");
