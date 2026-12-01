@@ -215,8 +215,7 @@
       natural: [
         "Deal five cards first and set all five face up. On each of four later draws, deal three cards, set two, and discard one face down.",
         "The middle needs at least 11 raw cribbage points, or the hand fouls.",
-        "Enter Fantasyland: score at least 20 raw cribbage points in the middle.",
-        "Super Fantasyland: 24 or more raw cribbage points in the middle earns one extra Fantasyland card.",
+        "Enter Fantasyland for each condition made: pair of kings or better on top; at least 20 raw cribbage points in the middle; and 24 or more raw cribbage points in the middle, which counts as one more condition. Quads on the bottom do not enter Fantasyland.",
       ],
       qualification: "The middle needs at least 11 raw cribbage points, or the hand fouls.",
       scoring: [
@@ -230,7 +229,8 @@
         { label: "Nobs", items: ["Each J matching another card's suit: 1pt"] },
         { label: "Royalties", items: ["Raw cribbage score minus 10: 11 points = 1 royalty"] },
       ],
-      repeat: "Trips on top, 24 or more raw cribbage points in the middle, or quads or better on the bottom.",
+      repeat: "Trips on top, 24 or more raw cribbage points in the middle, or quads or better on the bottom. A pair of kings or aces on top does not repeat.",
+      stacking: "When several conditions are made together, each one counts. Stacking awards one 14-card Fantasyland hand per condition; Super Fantasyland starts at 14 cards and adds one card for each condition beyond the first, capped at 17. In Natural OFC, kings or better on top alone or 20–23 points alone is 14 cards; 24 or more points alone is 15; kings or better with 20–23 points is 15; kings or better with 24 or more points is 16. In Fantasyland, top trips, 24 or more points and bottom quads together repeat with 16 cards.",
     },
   ];
 
@@ -3183,8 +3183,11 @@
       if (middle?.wheel) triggers.push({ key: "low-wheel", row: "middle", label: "7-5-4-3-2 low wheel" });
       if (bottom?.category >= CATEGORY.FLUSH) triggers.push({ key: "bottom", row: "bottom", label: "Flush+ bottom" });
     }
-    if (variant === "cribbage" && middle?.cribbagePoints >= 20) {
-      triggers.push({ key: "middle", row: "middle", label: "20+ cribbage points" });
+    if (variant === "cribbage") {
+      // Each line is its own award: a 24+ middle counts on top of the 20+ entry.
+      if (topPairAtLeast(13)) triggers.push({ key: "top", row: "top", label: "KK+ top" });
+      if (middle?.cribbagePoints >= 20) triggers.push({ key: "middle", row: "middle", label: "20+ cribbage points" });
+      if (middle?.cribbagePoints >= 24) triggers.push({ key: "middle-24", row: "middle", label: "24+ cribbage points" });
     }
     return triggers;
   }

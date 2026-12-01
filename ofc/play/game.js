@@ -390,7 +390,6 @@
     } else {
       const triggers = Core.naturalFantasyTriggers(settings.variant === "progressive" ? "high" : settings.variant, evaluation);
       awards = triggers.length;
-      if (settings.variant === "cribbage" && finite(evaluation.rowEvals?.middle?.cribbagePoints) >= 24) awards += 1;
       if (!awards) return;
       if (settings.variant === "progressive") nextCards = progressiveHighCards(evaluation.rowEvals.top);
     }

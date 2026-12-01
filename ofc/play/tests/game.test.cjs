@@ -148,6 +148,72 @@ function playNaturalHand(state) {
   assert.equal(player.nextFantasyCards, 15, "24 cribbage points earns an extra Fantasyland card");
 }
 
+{
+  // Cribbage natural entry: KK+ on top, a 20+ middle and a 24+ middle are one
+  // award each. Boards are scored through the same path as a settled hand.
+  const table = Game.createGame([{ id: "a", name: "Ada" }, { id: "b", name: "Ben" }], { variant: "cribbage" }, "cribbage-entry");
+  assert.equal(table.settings.fantasyMode, "super", "Cribbage defaults to Super Fantasyland");
+  const tripNines = ["9s", "9h", "9d", "3h", "4d"];
+  const elevenPoints = ["Ac", "Kc", "Qc", "Tc", "5c"];
+  const twentyPoints = ["5s", "5h", "5d", "5c", "Ah"];
+  const twentyFourPoints = ["Js", "Jh", "5s", "5h", "5d"];
+  const award = (board, fantasyMode, inFantasyland = false, extra = {}) => {
+    const player = {
+      inFantasyland,
+      currentFantasyCards: inFantasyland ? 14 : 0,
+      fantasyQueue: 0,
+      nextFantasyCards: 14,
+      evaluation: Game.previewBoard({ ...table, settings: { ...table.settings, ...extra } }, board),
+    };
+    Game.awardFantasyland(Game.normalizeSettings({ variant: "cribbage", fantasyMode, ...extra }), player);
+    return player;
+  };
+  [
+    // label, top, middle, bottom, awards
+    ["KK top", ["Ks", "Kh", "2d"], elevenPoints, tripNines, 1],
+    ["AA top", ["As", "Ah", "2d"], elevenPoints, tripNines, 1],
+    ["222 top", ["2s", "2h", "2d"], elevenPoints, tripNines, 1],
+    ["QQ top", ["Qs", "Qh", "2d"], elevenPoints, tripNines, 0],
+    ["20-point middle", ["Ks", "Qh", "2d"], twentyPoints, tripNines, 1],
+    ["24-point middle", ["Ks", "Qh", "2d"], twentyFourPoints, tripNines, 2],
+    ["KK top with a 20-point middle", ["Ks", "Kh", "2d"], twentyPoints, tripNines, 2],
+    ["KK top with a 24-point middle", ["Ks", "Kh", "2d"], twentyFourPoints, tripNines, 3],
+    ["bottom quads", ["Ks", "Qh", "2d"], elevenPoints, ["9s", "9h", "9d", "9c", "4d"], 0],
+    ["fouled KK top over a pair", ["Ks", "Kh", "2d"], twentyFourPoints, ["9s", "9h", "8d", "3h", "4d"], 0],
+    ["fouled KK top over a ten-point middle", ["Ks", "Kh", "2d"], ["Ac", "Kc", "Qc", "Jc", "Tc"], tripNines, 0],
+  ].forEach(([label, top, middle, bottom, awards]) => {
+    const board = { top, middle, bottom };
+    const superHand = award(board, "super");
+    assert.equal(superHand.fantasyQueue, awards ? 1 : 0, label + ": Super Fantasyland entry");
+    assert.equal(superHand.nextFantasyCards, awards ? 13 + awards : 14, label + ": Super Fantasyland cards");
+    const stacked = award(board, "stack");
+    assert.equal(stacked.fantasyQueue, awards, label + ": stacked Fantasyland hands");
+    assert.equal(stacked.nextFantasyCards, 14, label + ": stacked hands use 14 cards");
+    const single = award(board, "none");
+    assert.equal(single.fantasyQueue, awards ? 1 : 0, label + ": single Fantasyland entry");
+    assert.equal(single.nextFantasyCards, 14, label + ": single Fantasyland uses 14 cards");
+  });
+
+  // In Fantasyland nothing changes: KK or AA on top does not repeat.
+  for (const mode of ["super", "stack", "none"]) {
+    assert.equal(award({ top: ["Ks", "Kh", "2d"], middle: elevenPoints, bottom: tripNines }, mode, true).fantasyQueue, 0, "KK top does not repeat (" + mode + ")");
+    assert.equal(award({ top: ["As", "Ah", "2d"], middle: twentyPoints, bottom: tripNines }, mode, true).fantasyQueue, 0, "AA top with 20 points does not repeat (" + mode + ")");
+  }
+  const kingsRepeat = award({ top: ["Ks", "Kh", "2d"], middle: twentyFourPoints, bottom: tripNines }, "super", true);
+  assert.equal(kingsRepeat.fantasyQueue, 1);
+  assert.equal(kingsRepeat.nextFantasyCards, 14, "KK top adds nothing to a 24-point repeat");
+  const tripsRepeat = award({ top: ["2s", "2h", "2d"], middle: elevenPoints, bottom: tripNines }, "super", true);
+  assert.equal(tripsRepeat.fantasyQueue, 1, "trips on top repeat");
+  assert.equal(tripsRepeat.nextFantasyCards, 14);
+  const lowTripsJacksPlus = award({ top: ["2s", "2h", "2d"], middle: elevenPoints, bottom: tripNines }, "super", true, { topRepeatJacksPlus: true });
+  assert.equal(lowTripsJacksPlus.fantasyQueue, 0, "the JJJ+ option still excludes low trips from repeating");
+  const lowTripsNatural = award({ top: ["2s", "2h", "2d"], middle: elevenPoints, bottom: tripNines }, "super", false, { topRepeatJacksPlus: true });
+  assert.equal(lowTripsNatural.fantasyQueue, 1, "the JJJ+ option only restricts repeats, not natural entry");
+  const allThree = { top: ["2s", "2h", "2d"], middle: twentyFourPoints, bottom: ["9s", "9h", "9d", "9c", "4d"] };
+  assert.equal(award(allThree, "super", true).nextFantasyCards, 16, "three repeat awards give 16 cards in Super");
+  assert.equal(award(allThree, "stack", true).fantasyQueue, 3, "three repeat awards stack three hands");
+}
+
 console.log("OFC play game tests passed.");
 
 const people = [{ id: "a", name: "Ada" }, { id: "b", name: "Ben" }];

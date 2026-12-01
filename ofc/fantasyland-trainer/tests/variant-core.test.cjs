@@ -243,6 +243,66 @@ assert.deepEqual(
   "cribbage natural: 19 middle points should not enter Fantasyland"
 );
 
+// Cribbage natural entry on real boards: KK+ on top, a 20+ middle and a 24+
+// middle are three separate awards, and only a legal board earns any.
+{
+  const board = (top, middle, bottom, options = {}) => {
+    const rows = { top, middle, bottom };
+    return core.evaluateBoard(Object.values(rows).flat(), rows, { variant: "cribbage", ...options });
+  };
+  const naturalKeys = (evaluation) => core.naturalFantasyTriggers("cribbage", evaluation).map(({ key }) => key);
+  const tripNines = ["9s", "9h", "9d", "3h", "4d"];
+  const elevenPoints = ["Ac", "Kc", "Qc", "Tc", "5c"];
+  const twentyPoints = ["5s", "5h", "5d", "5c", "Ah"];
+  const twentyFourPoints = ["Js", "Jh", "5s", "5h", "5d"];
+  [
+    ["KK top", ["Ks", "Kh", "2d"], elevenPoints, ["top"]],
+    ["AA top", ["As", "Ah", "2d"], elevenPoints, ["top"]],
+    ["222 top", ["2s", "2h", "2d"], elevenPoints, ["top"]],
+    ["QQ top", ["Qs", "Qh", "2d"], elevenPoints, []],
+    ["20-point middle alone", ["Ks", "Qh", "2d"], twentyPoints, ["middle"]],
+    ["24-point middle alone", ["Ks", "Qh", "2d"], twentyFourPoints, ["middle", "middle-24"]],
+    ["KK top with a 20-point middle", ["Ks", "Kh", "2d"], twentyPoints, ["top", "middle"]],
+    ["KK top with a 24-point middle", ["Ks", "Kh", "2d"], twentyFourPoints, ["top", "middle", "middle-24"]],
+  ].forEach(([label, top, middle, expected]) => {
+    const evaluation = board(top, middle, tripNines);
+    assert.equal(evaluation.legal, true, `cribbage natural: ${label} fixture should be a legal board`);
+    assert.deepEqual(naturalKeys(evaluation), expected, `cribbage natural: ${label} awards`);
+  });
+  assert.deepEqual(
+    core.naturalFantasyTriggers("cribbage", board(["Ks", "Kh", "2d"], elevenPoints, tripNines)).map(({ label }) => label),
+    ["KK+ top"],
+    "cribbage natural: the top entry should use the same label as Low and Badeucey"
+  );
+
+  const quadsBottom = board(["Ks", "Qh", "2d"], elevenPoints, ["9s", "9h", "9d", "9c", "4d"]);
+  assert.equal(quadsBottom.legal, true, "cribbage natural: quads-bottom fixture should be a legal board");
+  assert.deepEqual(naturalKeys(quadsBottom), [], "cribbage natural: bottom quads should not enter Fantasyland");
+
+  const topOutranksBottom = board(["Ks", "Kh", "2d"], twentyFourPoints, ["9s", "9h", "8d", "3h", "4d"]);
+  assert.equal(topOutranksBottom.legal, false, "cribbage natural: KK over a pair of nines should foul");
+  assert.deepEqual(naturalKeys(topOutranksBottom), [], "cribbage natural: a fouled board should earn nothing");
+  const shortMiddle = board(["Ks", "Kh", "2d"], ["Ac", "Kc", "Qc", "Jc", "Tc"], tripNines);
+  assert.equal(shortMiddle.legal, false, "cribbage natural: a ten-point middle should foul");
+  assert.deepEqual(naturalKeys(shortMiddle), [], "cribbage natural: KK over an unqualified middle should earn nothing");
+
+  // Inside Fantasyland the repeat rule is unchanged: KK or AA on top does not repeat.
+  assert.equal(board(["Ks", "Kh", "2d"], elevenPoints, tripNines).repeatMask, 0, "cribbage repeat: KK top should not repeat");
+  assert.equal(board(["As", "Ah", "2d"], elevenPoints, tripNines).repeatMask, 0, "cribbage repeat: AA top should not repeat");
+  assert.equal(board(["2s", "2h", "2d"], elevenPoints, tripNines).repeatMask, 1, "cribbage repeat: trips on top should repeat");
+  assert.equal(
+    board(["2s", "2h", "2d"], elevenPoints, tripNines, { topRepeatMinRank: 11 }).repeatMask,
+    0,
+    "cribbage repeat: the JJJ+ option should still exclude low trips"
+  );
+  assert.equal(board(["Ks", "Kh", "2d"], twentyFourPoints, tripNines).repeatMask, 2, "cribbage repeat: KK with a 24-point middle should repeat once");
+  assert.equal(
+    board(["2s", "2h", "2d"], twentyFourPoints, ["9s", "9h", "9d", "9c", "4d"]).repeatMask,
+    7,
+    "cribbage repeat: top trips, a 24-point middle and bottom quads should be three repeat awards"
+  );
+}
+
 [
   [["7s", "5h", "4d", "3c", "2s"], 12, "7hi"],
   [["8s", "7h", "5d", "4c", "2s"], 6, "8hi"],
