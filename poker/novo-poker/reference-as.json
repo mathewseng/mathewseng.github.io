@@ -1,0 +1,119 @@
+{
+  "samples": 1024,
+  "stats": {
+    "hands": 1000,
+    "net": 71,
+    "actions": {
+      "opening": {
+        "fold": 374,
+        "play": 428,
+        "buy": 198
+      },
+      "final": {
+        "play": 160,
+        "fold": 38
+      },
+      "insurance": {
+        "insurance-0": 142,
+        "insurance-2": 6,
+        "insurance-7": 1
+      },
+      "dealer": {
+        "collect": 236,
+        "redraw": 12
+      }
+    },
+    "outcomes": {
+      "Folded": 412,
+      "Player wins": 207,
+      "Dealer did not qualify": 246,
+      "Dealer wins": 135
+    },
+    "payouts": {
+      "0": 174,
+      "1": 27,
+      "2": 118,
+      "3": 19,
+      "4": 34,
+      "5": 11,
+      "6": 7,
+      "7": 3,
+      "8": 8,
+      "9": 5,
+      "10": 1,
+      "11": 2,
+      "14": 9,
+      "15": 4,
+      "20": 1,
+      "22": 1,
+      "23": 1,
+      "46": 1,
+      "58": 1,
+      "69": 1,
+      "114": 1,
+      "241": 1,
+      "-2": 363,
+      "-3": 39,
+      "-4": 104,
+      "-1": 39,
+      "-5": 25
+    },
+    "dealer": {
+      "No qualification": 433,
+      "One pair": 426,
+      "Ace–king": 69,
+      "Three of a kind": 24,
+      "Two pair": 43,
+      "Four of a kind": 1,
+      "Straight": 3,
+      "Flush": 1
+    },
+    "finalDealer": {
+      "No qualification": 431,
+      "One pair": 428,
+      "Ace–king": 69,
+      "Three of a kind": 24,
+      "Two pair": 43,
+      "Four of a kind": 1,
+      "Straight": 3,
+      "Flush": 1
+    },
+    "bonus": {
+      "No bonus": 914,
+      "Ace–king–queen": 22,
+      "Five of one colour": 37,
+      "Three of a kind": 22,
+      "Flush": 2,
+      "Four of a kind": 1,
+      "Full house": 1,
+      "Straight": 1
+    }
+  },
+  "exact": {
+    "hands": 2598960,
+    "dealer": {
+      "Four of a kind": 624,
+      "Full house": 3744,
+      "Three of a kind": 54912,
+      "Two pair": 123552,
+      "One pair": 1098240,
+      "Straight flush": 36,
+      "Straight": 10200,
+      "Flush": 5108,
+      "No qualification": 1135260,
+      "Ace–king": 167280,
+      "Royal flush": 4
+    },
+    "bonus": {
+      "Four of a kind": 624,
+      "Full house": 3600,
+      "Three of a kind": 54720,
+      "No bonus": 2340720,
+      "Ace–king–queen": 60672,
+      "Five of one colour": 122508,
+      "Flush": 5148,
+      "Straight": 10200,
+      "Five face cards": 768
+    }
+  }
+}

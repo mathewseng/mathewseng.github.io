@@ -63,6 +63,10 @@
             {
               "name": "Video Poker",
               "path": "/poker/video-poker/"
+            },
+            {
+              "name": "Novo Poker",
+              "path": "/poker/novo-poker/"
             }
           ]
         },
@@ -416,6 +420,18 @@
       ],
       "updated": "2026-10-21",
       "created": "2026-10-20"
+    },
+    {
+      "name": "Novo Poker",
+      "path": "/poker/novo-poker/",
+      "category": "poker",
+      "description": "Play casino Novo Poker, compare decision EVs, solve a hand, and explore payout frequencies.",
+      "historyPath": "poker/novo-poker/index.html",
+      "sourcePaths": [
+        "poker/novo-poker/"
+      ],
+      "updated": "2026-12-02",
+      "created": "2026-12-02"
     },
     {
       "name": "Dodge Reports",

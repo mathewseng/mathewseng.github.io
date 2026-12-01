@@ -1,0 +1,55 @@
+const czech = {
+  minExchange: 1,
+  anteWin: 1,
+  quadsExpress: 200,
+  straightBonus: 250,
+  royalBonus: 500,
+  repeats: 4,
+  fiveCardAK: false,
+  insurancePush: false,
+};
+export const tables = {
+  prague: {
+    ...czech,
+    id: 'prague',
+    name: 'King’s Casino Prague',
+    place: 'Hilton Prague Atrium',
+    perCard: false,
+    reviews: 43,
+    venue: 'https://kings-resort.com/prague/casino',
+    rules: 'https://admin.kings-resort.com/wp-content/uploads/2024/04/HP_GAMINGPLAN_KINGS_CASINO.pdf#page=87',
+    reviewSource:
+      'https://www.tripadvisor.com/Attraction_Review-g274707-d21246694-Reviews-King_s_Casino_Prague-Prague_Bohemia.html',
+  },
+  as: {
+    ...czech,
+    id: 'as',
+    name: 'Grand Casino Aš',
+    place: 'Aš, Czechia',
+    perCard: true,
+    reviews: 4,
+    venue: 'https://www.grandcasinoas.eu/en/casino',
+    rules: 'https://www.grandcasinoas.eu/files/HP2025-NOV-VERZE-28-11-2025.pdf#page=16',
+    reviewSource:
+      'https://www.tripadvisor.com/Attraction_Review-g5288207-d16663078-Reviews-Grand_Casino_As-As_Karlovy_Vary_Region_Bohemia.html',
+  },
+  senator: {
+    id: 'senator',
+    name: 'Casino Senator',
+    place: 'Tsaghkadzor, Armenia',
+    perCard: false,
+    minExchange: 2,
+    anteWin: 0,
+    quadsExpress: 250,
+    straightBonus: 500,
+    royalBonus: 1000,
+    repeats: 0,
+    fiveCardAK: true,
+    insurancePush: true,
+    reviews: 4,
+    venue: 'https://senator.am/en/game/novo-poker',
+    rules: 'https://senator.am/en/game/novo-poker',
+    reviewSource: 'https://wanderlog.com/place/details/593805',
+  },
+};
+export const exchangeFee = (table, count) => (table.perCard ? count : 1);

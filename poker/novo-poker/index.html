@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en" data-family="poker">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="description" content="Play Novo Poker, compare decision EVs, solve a hand and explore action and payout frequencies.">
+  <title>Novo Poker · Trainer and solver</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ctext x='8' y='52' font-size='52'%3E♥%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="../../shared/tokens.css?v=20261016">
+  <link rel="stylesheet" href="../../shared/app.css?v=20261016">
+  <link rel="stylesheet" href="../../shared/cards.css?v=20261016">
+  <link rel="stylesheet" href="styles.css">
+  <script defer src="../../shared/cards.js?v=20261016"></script>
+  <script type="module" src="app.js"></script>
+</head>
+<body class="app-shell">
+<a class="skip-link" href="#main">Skip to content</a>
+<header class="topbar"><nav class="crumbs" aria-label="Breadcrumb"><a href="/"><span class="mark" aria-hidden="true">MS</span><span class="desk-only">Projects</span></a><span>/</span><a href="/poker/">Poker</a><span>/</span><span aria-current="page">Novo Poker</span></nav></header>
+<main id="main" tabindex="-1">
+  <header class="mast"><h1>Novo Poker<span>.</span></h1>
+    <nav class="modes" aria-label="Novo Poker"><a href="#trainer">Trainer</a><a href="#solver">Solver</a><a href="#reports">Reports</a><a href="#rules">Rules</a></nav>
+  </header>
+  <div class="table-picker"><label for="casino">Casino table</label><select id="casino"></select><span id="table-summary"></span></div>
+  <section id="trainer" class="view workspace" aria-label="Play and train">
+    <div class="game">
+      <div class="table-head"><h2>Practice table</h2><span id="session-count"></span></div>
+      <div class="felt">
+        <div class="seat"><h3>Dealer <small id="dealer-label"></small></h3><div class="cards dealer" id="dealer-cards"></div></div>
+        <div class="felt-rule"><span>Dealer opens with A–K or better</span></div>
+        <div class="seat"><h3>Your hand <small id="hand-label"></small></h3><div class="cards" id="player-cards"></div></div>
+      </div>
+      <div class="decision"><h2 id="decision-title"></h2><p id="instruction"></p><div id="actions" class="actions"></div><p id="settlement" class="sub"></p><p id="next-deal-ev" class="sub"></p></div>
+    </div>
+    <aside class="analysis"><div class="panel-head"><h2>Decision EVs</h2><span>Ante units</span></div><div id="trainer-analysis" aria-live="polite"></div></aside>
+  </section>
+  <section id="solver" class="view workspace" aria-label="Hand solver" hidden>
+    <div class="editor"><h2>Hand solver</h2><p>Enter your cards and the visible dealer cards.</p>
+      <form id="solve-form">
+        <label>Decision<select id="stage"><option value="opening">Opening hand</option><option value="final">After buying or exchanging</option><option value="insurance">Insurance before reveal</option><option value="dealer">Dealer failed to qualify</option></select></label>
+        <label>Your hand<input id="hand-input" value="As Ks Qs Js 2d" autocomplete="off" spellcheck="false" required></label>
+        <label><span id="up-label">Dealer upcard</span><input id="up-input" value="9h" autocomplete="off" spellcheck="false" required></label>
+        <label id="dead-label" hidden>Discarded or otherwise exposed cards<input id="dead-input" autocomplete="off" spellcheck="false" placeholder="Optional"></label>
+        <label class="inline-check"><input type="checkbox" id="solver-d"> Include a one-ante dealer bonus bet</label>
+        <label>Draw samples per action<select id="precision"><option value="2048">2,048 · standard</option><option value="16384">16,384 · fine</option><option value="65536">65,536 · finer</option></select></label>
+        <p>Use spaces between cards. T or 10 is ten. Suits are s, h, d, c.</p>
+        <button class="btn btn--primary" type="submit">Solve hand</button>
+        <p id="input-error" role="alert"></p>
+      </form>
+    </div>
+    <div class="analysis"><div class="panel-head"><h2>Action comparison</h2><span>Ante units</span></div><div id="solver-results" aria-live="polite">Solve a hand to compare its legal actions.</div></div>
+  </section>
+  <section id="reports" class="view document" aria-label="Frequency reports" hidden>
+    <div class="report-head"><div><h2>Frequency reports</h2><p id="report-note"></p></div><label>Data source<select id="report-source"><option value="reference">Solver reference</option><option value="session">My trainer hands</option><option value="exact">Exact five-card deals</option></select></label></div>
+    <div id="report-content"></div>
+  </section>
+  <section id="rules" class="view document" aria-label="Rules and payouts" hidden>
+    <h2>Table rules</h2><p>One player box, one 52-card deck. One unit each on Ante and Express. All results are net profit in ante units.</p>
+    <div class="rules-cols"><article><h3>Playing a hand</h3>
+      <p>Play for two antes, fold, buy a sixth card for one ante, or exchange cards for the selected table’s fee. <span id="exchange-rule"></span> After a purchase, play or fold.</p>
+      <p>The dealer opens with ace–king or better. Win against a qualifying dealer to earn the Bet payout. <span id="ante-rule"></span> Ties push. Against a nonqualifying dealer you can collect one ante.</p>
+      <p>Express pays the highest matching tier on the first five. A dealt straight flush earns a separate <span id="straight-bonus"></span>-ante Novo bonus, or <span id="royal-bonus"></span> for a royal, and ends the hand.</p>
+      <h3>Table conventions</h3><p>This table pays a winning ace–king at even money on Bet. Six cards can pay two combinations when the second uses a new scoring card. <span id="ak-rule"></span> Kickers only break ties.</p>
+      <p>Insurance ranges from two whole antes to half the potential Bet win. It settles on the original dealer hand, paying even money for no qualification. <span id="insurance-rule"></span></p>
+      <p>Buying the dealer a card costs one ante and replaces the highest card. A failed purchase pushes the main wagers. <span id="repeat-rule"></span> The optional dealer bonus pays Express odds on the dealer’s original five, including when you fold. This trainer plays one box.</p>
+      <p id="venue-note"></p><p><a id="venue-link">Casino ↗</a> · <a id="rules-link">Operator rules ↗</a></p>
+      <h3>How tables are ordered</h3><p>Venues are sorted by published Tripadvisor review counts, a proxy for venue popularity. Novo Poker traffic by table is unavailable. Counts checked December 2, 2026.</p><div id="ranking"></div>
+    </article><article><h3>Bet payouts</h3><div id="bet-table"></div><h3>Express payouts</h3><div id="express-table"></div></article></div>
+  </section>
+</main>
+</body></html>
