@@ -2,10 +2,11 @@
  * shared/cards.css and ofc/ofc.css; everything here is page layout on top of
  * the kit and the OFC board component. No palette, no literals: tokens only.
  *
- * Sections: card sizes, the toolbar (tool head + stat strip), the game grid
- * (felt stage + card bank), board rows and their score chips, the bank, the
- * action stage, the set-complete screen, dialogs (setup, report, solution,
- * rules), then the phone pass and the short-desktop pass.
+ * Sections: card sizes, the Puzzles / Solver view tabs, the toolbar (tool
+ * head + stat strip), the game grid (felt stage + card bank), board rows and their score chips, the bank, the
+ * action stage, the set-complete screen, dialogs (setup, report, solution),
+ * the Solver tab, the rules dialog, then the phone pass and the short-desktop
+ * pass.
  */
 
 /* ---------- Card sizes ----------
@@ -15,7 +16,7 @@
    smaller of the two constraints. --tray-columns comes from the hand-cols-N
    class the script sets (phones wrap the bank into two rows). */
 .trainer-panel {
-  --trainer-card-w: min(clamp(40px, calc((min(100vw, 1320px) - 150px) / var(--tray-count, 17)), 72px), clamp(40px, calc((100vh - 420px) / 5.6), 72px));
+  --trainer-card-w: min(clamp(40px, calc((min(100vw, 1320px) - 150px) / var(--tray-count, 17)), 72px), clamp(40px, calc((100vh - 456px) / 5.6), 72px));
   --tray-columns: 9;
 }
 
@@ -29,6 +30,17 @@
 
 .trainer-panel.hand-cols-9 {
   --tray-columns: 9;
+}
+
+/* ---------- View tabs: Puzzles / Solver ----------
+   A compact tab row above the toolbar; the Solver view hides the puzzle's
+   action stage (its own buttons live in its panel). */
+.trainer-view-tabs > [role="tab"] {
+  min-height: 34px;
+}
+
+.trainer-panel.is-solver > .trainer-actions {
+  display: none;
 }
 
 /* ---------- Toolbar: title, config line, Time / Points / Puzzle ---------- */
@@ -573,6 +585,145 @@ main[data-view="complete"] .trainer-game {
   font-weight: 600;
 }
 
+/* ---------- Solver tab ----------
+   Hand entry on the left (variant, text entry, the picked hand, the 54-card
+   deck), the solved board on the right; stacked below 1000px. */
+.solver-view {
+  padding-top: 10px;
+}
+
+.solver-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  align-items: start;
+}
+
+@media (min-width: 1000px) {
+  .solver-layout {
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+  }
+}
+
+.solver-input-body,
+.solver-output-body {
+  display: grid;
+  gap: 14px;
+}
+
+.solver-variant {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.solver-variant > legend {
+  margin-bottom: 6px;
+  padding: 0;
+}
+
+.solver-text-field {
+  margin: 0;
+}
+
+.solver-text-row {
+  display: flex;
+  gap: 8px;
+}
+
+.solver-text-row input {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-family: var(--font-mono);
+}
+
+.solver-hand-wrap,
+.solver-deck-wrap {
+  display: grid;
+  gap: 6px;
+}
+
+.solver-hand-hint {
+  color: var(--muted);
+  font-weight: 500;
+}
+
+.solver-hand {
+  --card-width: 40px;
+  display: flex;
+  flex-wrap: wrap;
+  align-content: flex-start;
+  gap: 4px;
+  min-height: calc(40px * 1.4);
+}
+
+.solver-hand-empty {
+  align-self: center;
+  color: var(--muted);
+  font-size: var(--t-sm);
+}
+
+/* Four suit rows of thirteen; each card fills its grid cell. */
+.solver-picker {
+  display: grid;
+  grid-template-columns: repeat(13, minmax(0, 46px));
+  gap: 4px;
+}
+
+.solver-picker > .playing-card,
+.solver-picker-jokers > .playing-card {
+  width: 100%;
+}
+
+.solver-picker > .playing-card:not(.selected) {
+  opacity: 0.55;
+}
+
+.solver-picker > .playing-card:not(.selected):hover {
+  opacity: 0.85;
+}
+
+.solver-picker-jokers {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: repeat(13, minmax(0, 46px));
+  gap: 4px;
+}
+
+.solver-picker-jokers > .playing-card:not(.selected) {
+  opacity: 0.55;
+}
+
+.solver-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.solver-actions > #solver-clear {
+  margin-right: auto;
+}
+
+.solver-status {
+  min-height: 20px;
+  color: var(--muted);
+  font-size: var(--t-sm);
+  font-weight: 600;
+}
+
+.solver-status:empty {
+  display: none;
+}
+
+.solver-output .board-stack.is-stale {
+  opacity: 0.45;
+}
+
+.solver-output .board-stack[aria-busy="true"] {
+  opacity: 0.6;
+}
+
 /* ---------- Rules dialog ---------- */
 
 .rules-tabs {
@@ -709,6 +860,28 @@ main[data-view="complete"] .trainer-game {
 
   .selected-cards {
     --card-width: 36px;
+  }
+
+  .solver-view {
+    padding-top: 8px;
+  }
+
+  .solver-picker,
+  .solver-picker-jokers {
+    gap: 2px;
+  }
+
+  .solver-hand {
+    --card-width: 34px;
+    min-height: calc(34px * 1.4);
+  }
+
+  .solver-actions > .btn {
+    flex: 1 1 auto;
+  }
+
+  .solver-actions > #solver-clear {
+    flex: 0 1 auto;
   }
 }
 

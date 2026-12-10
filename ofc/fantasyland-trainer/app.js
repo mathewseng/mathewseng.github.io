@@ -63,6 +63,8 @@
   const TRAINER_ROW_CYCLE = ["bottom", "middle", "top"];
   const TRAINER_SHARE_URL = "https://mathewseng.github.io/ofc/fantasyland-trainer/";
   const TRAINER_STORAGE_KEY = "ofcFantasylandTrainerState.v1";
+  const SOLVER_STORAGE_KEY = "ofcFantasylandSolverHand.v1";
+  const SOLVER_MAX_CARDS = 17;
   const REPEAT_SOURCE_VARIANTS = new Set(["high", "low", "badeucey", "bdp", "cribbage"]);
 
   const comboCache = new Map();
@@ -96,6 +98,14 @@
       randomBase: "",
       sortMode: "rank",
     },
+    view: "puzzle",
+    solver: {
+      variant: "high",
+      ids: [],
+      result: null,
+      stale: false,
+      solving: false,
+    },
   };
 
   const els = {};
@@ -110,6 +120,8 @@
       bindEvents();
       initTrainerChrome();
       if (!restoreTrainerState()) startTrainerSet();
+      initSolver();
+      initViewTabs();
       window.addEventListener("beforeunload", saveTrainerState);
       window.addEventListener("pagehide", () => {
         pauseTrainerTimer();
@@ -194,6 +206,22 @@
       variantRulesClose: byId("variant-rules-close"),
       variantRulesTabs: byId("variant-rules-tabs"),
       variantRulesContent: byId("variant-rules-content"),
+      viewTabs: byId("trainer-view-tabs"),
+      solutionToSolver: byId("solution-to-solver"),
+      solverCount: byId("solver-count"),
+      solverTextForm: byId("solver-text-form"),
+      solverText: byId("solver-text"),
+      solverHand: byId("solver-hand"),
+      solverPicker: byId("solver-picker"),
+      solverClear: byId("solver-clear"),
+      solverRandom: byId("solver-random"),
+      solverSolve: byId("solver-solve"),
+      solverMessage: byId("solver-message"),
+      solverBoard: byId("solver-board"),
+      solverBestPoints: byId("solver-best-points"),
+      solverRepeatPoints: byId("solver-repeat-points"),
+      solverLegalBoards: byId("solver-legal-boards"),
+      solverRepeatBadge: byId("solver-repeat-badge"),
     });
   }
 
@@ -437,25 +465,37 @@
     if (els.selectedCards) els.selectedCards.replaceChildren(frag);
   }
 
-  function renderSolution(result) {
+  // Where a solved board renders: the puzzle's solution dialog by default, or
+  // the Solver tab's result panel.
+  function solutionDrawerView() {
+    return {
+      bestPoints: els.bestPoints,
+      repeatPoints: els.repeatPoints,
+      legalBoards: els.legalBoards,
+      repeatBadge: els.repeatBadge,
+      boardStack: els.boardStack,
+    };
+  }
+
+  function renderSolution(result, view = solutionDrawerView()) {
     if (result && result.variant && result.variant !== "high") {
-      renderVariantSolution(result);
+      renderVariantSolution(result, view);
       return;
     }
     const best = result.best;
     const bestRepeat = result.bestRepeat;
-    els.bestPoints.textContent = best ? String(best.points) : "--";
-    els.legalBoards.textContent = formatInteger(result.legalBoards);
-    els.repeatPoints.textContent = bestRepeat
+    view.bestPoints.textContent = best ? String(best.points) : "--";
+    view.legalBoards.textContent = formatInteger(result.legalBoards);
+    view.repeatPoints.textContent = bestRepeat
       ? best && bestRepeat.points < best.points
         ? `${bestRepeat.points} (-${best.points - bestRepeat.points})`
         : String(bestRepeat.points)
       : "--";
 
-    renderSolutionRepeatBadge(bestRepeat, "high");
+    renderSolutionRepeatBadge(bestRepeat, "high", view);
 
     if (!best) {
-      clearSolution("No legal OFC board found.");
+      clearSolution("No legal OFC board found.", view);
       return;
     }
 
@@ -482,18 +522,18 @@
     discardRow.appendChild(discardCards);
     frag.appendChild(discardRow);
 
-    els.boardStack.replaceChildren(frag);
+    view.boardStack.replaceChildren(frag);
   }
 
-  function renderVariantSolution(result) {
+  function renderVariantSolution(result, view = solutionDrawerView()) {
     const best = result.best;
     const bestRepeat = result.bestRepeat;
-    setOptionalText(els.bestPoints, best ? String(best.points) : "--");
-    setOptionalText(els.legalBoards, formatInteger(result.legalBoards));
-    setOptionalText(els.repeatPoints, bestRepeat ? String(bestRepeat.points) : "--");
-    renderSolutionRepeatBadge(bestRepeat, result.variant);
+    setOptionalText(view.bestPoints, best ? String(best.points) : "--");
+    setOptionalText(view.legalBoards, formatInteger(result.legalBoards));
+    setOptionalText(view.repeatPoints, bestRepeat ? String(bestRepeat.points) : "--");
+    renderSolutionRepeatBadge(bestRepeat, result.variant, view);
     if (!best) {
-      clearSolution("No legal board found.");
+      clearSolution("No legal board found.", view);
       return;
     }
 
@@ -518,26 +558,26 @@
     discards.forEach((card) => cards.appendChild(renderVariantMiniCard(card, best.assignments)));
     discardRow.appendChild(cards);
     frag.appendChild(discardRow);
-    els.boardStack.replaceChildren(frag);
+    view.boardStack.replaceChildren(frag);
   }
 
-  function renderSolutionRepeatBadge(solution, variant) {
-    els.repeatBadge.className = `badge badge--plain repeat-badge ${solution ? "yes" : "no"}`;
-    els.repeatBadge.replaceChildren();
+  function renderSolutionRepeatBadge(solution, variant, view = solutionDrawerView()) {
+    view.repeatBadge.className = `badge badge--plain repeat-badge ${solution ? "yes" : "no"}`;
+    view.repeatBadge.replaceChildren();
     if (!solution) {
-      els.repeatBadge.textContent = "No repeat";
+      view.repeatBadge.textContent = "No repeat";
       return;
     }
 
     const title = document.createElement("span");
     title.textContent = "Repeat Fantasyland";
-    els.repeatBadge.appendChild(title);
+    view.repeatBadge.appendChild(title);
     const mask = Number(solution.repeatMask) || 0;
     if (!REPEAT_SOURCE_VARIANTS.has(variant) || mask < 1 || mask > 7) return;
     const source = document.createElement("small");
     source.textContent = repeatSourceLabel(mask);
-    els.repeatBadge.classList.add("source-detail");
-    els.repeatBadge.appendChild(source);
+    view.repeatBadge.classList.add("source-detail");
+    view.repeatBadge.appendChild(source);
   }
 
   function repeatSourceLabel(mask) {
@@ -711,15 +751,15 @@
     return card.joker && assignments ? assignments.get(card.handIndex) || card : card;
   }
 
-  function clearSolution(message) {
-    setOptionalText(els.bestPoints, "--");
-    setOptionalText(els.repeatPoints, "--");
-    setOptionalText(els.legalBoards, "--");
-    if (els.repeatBadge) {
-      els.repeatBadge.className = "badge badge--plain repeat-badge";
-      els.repeatBadge.textContent = "--";
+  function clearSolution(message, view = solutionDrawerView()) {
+    setOptionalText(view.bestPoints, "--");
+    setOptionalText(view.repeatPoints, "--");
+    setOptionalText(view.legalBoards, "--");
+    if (view.repeatBadge) {
+      view.repeatBadge.className = "badge badge--plain repeat-badge";
+      view.repeatBadge.textContent = "--";
     }
-    if (els.boardStack) els.boardStack.innerHTML = `<div class="empty-state">${message}</div>`;
+    if (view.boardStack) view.boardStack.innerHTML = `<div class="empty-state">${message}</div>`;
   }
 
   function setMessage(text) {
@@ -728,6 +768,279 @@
 
   function setOptionalText(element, text) {
     if (element) element.textContent = text;
+  }
+
+  // ---------- Solver tab ----------
+  // Any hand the player enters (picked from the deck or typed), solved with the
+  // same engines as the puzzles. The hand and variant persist per browser.
+
+  function initViewTabs() {
+    if (!els.viewTabs || !window.Tabs) return;
+    window.Tabs.init(els.viewTabs, { hash: true, onChange: setTrainerView });
+  }
+
+  function setTrainerView(view) {
+    state.view = view === "solver" ? "solver" : "puzzle";
+    const solver = state.view === "solver";
+    els.trainerPanel.classList.toggle("is-solver", solver);
+    if (els.trainerSetupOpen) els.trainerSetupOpen.hidden = solver;
+    if (solver) {
+      pauseTrainerTimer();
+      saveTrainerState();
+    } else {
+      resumeTrainerTimer();
+    }
+  }
+
+  function initSolver() {
+    if (!els.solverPicker) return;
+    restoreSolverState();
+    buildSolverPicker();
+    document.querySelectorAll('input[name="solver-variant"]').forEach((input) => {
+      input.addEventListener("change", () => {
+        if (input.checked) setSolverVariant(input.value);
+      });
+    });
+    els.solverTextForm.addEventListener("submit", (event) => {
+      event.preventDefault();
+      applySolverText();
+    });
+    els.solverClear.addEventListener("click", () => {
+      setSolverIds([]);
+      els.solverText.value = "";
+      setSolverMessage("");
+    });
+    els.solverRandom.addEventListener("click", dealSolverRandomHand);
+    els.solverSolve.addEventListener("click", solveSolverHand);
+    if (els.solutionToSolver) els.solutionToSolver.addEventListener("click", openPuzzleInSolver);
+    setCheckedValue("solver-variant", state.solver.variant);
+    renderSolverHand();
+    clearSolution("Pick your cards and press Solve.", solverView());
+  }
+
+  function solverView() {
+    return {
+      bestPoints: els.solverBestPoints,
+      repeatPoints: els.solverRepeatPoints,
+      legalBoards: els.solverLegalBoards,
+      repeatBadge: els.solverRepeatBadge,
+      boardStack: els.solverBoard,
+    };
+  }
+
+  function buildSolverPicker() {
+    const frag = document.createDocumentFragment();
+    SUITS.forEach((suit) => {
+      RANKS_DESC.forEach((rank) => frag.appendChild(solverPickerButton(`${rank}${suit}`)));
+    });
+    const jokers = document.createElement("div");
+    jokers.className = "solver-picker-jokers";
+    ["JK1", "JK2"].forEach((id) => jokers.appendChild(solverPickerButton(id)));
+    frag.appendChild(jokers);
+    els.solverPicker.replaceChildren(frag);
+  }
+
+  function solverPickerButton(id) {
+    const button = cardElement(cardFromId(id), {
+      tag: "button",
+      className: "solver-pick",
+      interactive: true,
+      pressed: false,
+      attrs: { "data-solver-id": id },
+    });
+    button.addEventListener("click", () => toggleSolverCard(id));
+    return button;
+  }
+
+  function toggleSolverCard(id) {
+    const ids = state.solver.ids;
+    if (ids.includes(id)) {
+      setSolverIds(ids.filter((value) => value !== id));
+      return;
+    }
+    if (ids.length >= SOLVER_MAX_CARDS) {
+      setSolverMessage(`A Fantasyland hand holds at most ${SOLVER_MAX_CARDS} cards. Remove one first.`);
+      return;
+    }
+    setSolverIds(ids.concat(id));
+  }
+
+  function setSolverIds(ids, options = {}) {
+    state.solver.ids = ids.slice();
+    if (state.solver.result) state.solver.stale = true;
+    if (!options.keepMessage) setSolverMessage(state.solver.stale ? "Hand changed. Solve again to update the board." : "");
+    renderSolverHand();
+    saveSolverState();
+  }
+
+  function setSolverVariant(value) {
+    state.solver.variant = normalizeTrainerVariant(value);
+    setCheckedValue("solver-variant", state.solver.variant);
+    saveSolverState();
+    renderSolverHand();
+    if (state.solver.result && solverHandReady()) solveSolverHand();
+    else if (state.solver.result) {
+      state.solver.stale = true;
+      setSolverMessage(solverCountRequirement());
+      renderSolverHand();
+    }
+  }
+
+  function applySolverText() {
+    const { ids, errors } = parseCardList(els.solverText.value, 2);
+    const kept = ids.slice(0, SOLVER_MAX_CARDS);
+    if (ids.length > SOLVER_MAX_CARDS) errors.push(`Kept the first ${SOLVER_MAX_CARDS} cards.`);
+    setSolverIds(kept, { keepMessage: true });
+    setSolverMessage(errors.length ? errors.join(" ") : kept.length ? "" : "No cards recognised.");
+    if (!errors.length && solverHandReady()) solveSolverHand();
+  }
+
+  function dealSolverRandomHand() {
+    const counts = VariantCore.variantCardCounts(state.solver.variant);
+    const current = state.solver.ids.length;
+    const count = counts.includes(current) ? current : counts[0];
+    const jokers = Math.min(2, state.solver.ids.filter((id) => id.startsWith("JK")).length);
+    const ids = dealIdsSeeded(count, jokers, `solver-${Date.now()}-${Math.random()}`);
+    setSolverIds(ids, { keepMessage: true });
+    els.solverText.value = "";
+    solveSolverHand();
+  }
+
+  function openPuzzleInSolver() {
+    const puzzle = getTrainerPuzzle();
+    if (!puzzle) return;
+    state.solver.variant = normalizeTrainerVariant(puzzle.variant);
+    setCheckedValue("solver-variant", state.solver.variant);
+    setSolverIds(puzzle.ids, { keepMessage: true });
+    els.solverText.value = "";
+    closeDialog(els.solutionDrawer);
+    const tab = document.getElementById("trainer-tab-solver");
+    if (tab) tab.click();
+    solveSolverHand();
+  }
+
+  function solverHandReady() {
+    return VariantCore.variantCardCounts(state.solver.variant).includes(state.solver.ids.length);
+  }
+
+  function solverCountRequirement() {
+    const counts = VariantCore.variantCardCounts(state.solver.variant);
+    const range = counts.length === 1 ? `${counts[0]}` : `${counts[0]} to ${counts[counts.length - 1]}`;
+    return `${VariantCore.VARIANTS[state.solver.variant].label} Fantasyland needs ${range} cards.`;
+  }
+
+  function renderSolverHand() {
+    const ids = state.solver.ids;
+    const picked = new Set(ids);
+    els.solverPicker.querySelectorAll("[data-solver-id]").forEach((button) => {
+      const on = picked.has(button.dataset.solverId);
+      button.classList.toggle("selected", on);
+      button.setAttribute("aria-pressed", String(on));
+    });
+
+    const frag = document.createDocumentFragment();
+    ids
+      .slice()
+      .sort((left, right) => compareTrainerCards(left, right, "rank"))
+      .forEach((id) => {
+        const button = cardElement(cardFromId(id), {
+          tag: "button",
+          className: "solver-hand-card",
+          interactive: true,
+          attrs: { "data-solver-hand-id": id, title: "Remove" },
+        });
+        button.setAttribute("aria-label", `Remove ${solverCardLabel(id)}`);
+        button.addEventListener("click", () => toggleSolverCard(id));
+        frag.appendChild(button);
+      });
+    if (!ids.length) {
+      const empty = document.createElement("span");
+      empty.className = "solver-hand-empty";
+      empty.textContent = "No cards yet. Pick them from the deck below or type them above.";
+      frag.appendChild(empty);
+    }
+    els.solverHand.replaceChildren(frag);
+
+    const counts = VariantCore.variantCardCounts(state.solver.variant);
+    const ready = solverHandReady();
+    const jokers = ids.filter((id) => id.startsWith("JK")).length;
+    const range = counts.length === 1 ? `${counts[0]}` : `${counts[0]}–${counts[counts.length - 1]}`;
+    els.solverCount.textContent = ready
+      ? `${ids.length} cards${jokers ? ` · ${jokers} joker${jokers === 1 ? "" : "s"}` : ""}`
+      : `${ids.length} / ${range} cards`;
+    els.solverCount.classList.toggle("chip--good", ready);
+    els.solverSolve.disabled = !ready || state.solver.solving;
+    els.solverBoard.classList.toggle("is-stale", state.solver.stale);
+  }
+
+  function solverCardLabel(id) {
+    const info = window.PlayingCards && window.PlayingCards.normalize(id);
+    return info ? info.label : id;
+  }
+
+  function solveSolverHand() {
+    if (state.solver.solving) return;
+    if (!solverHandReady()) {
+      setSolverMessage(solverCountRequirement());
+      return;
+    }
+    const ids = state.solver.ids.slice();
+    const variant = state.solver.variant;
+    state.solver.solving = true;
+    els.solverSolve.disabled = true;
+    els.solverBoard.setAttribute("aria-busy", "true");
+    setSolverMessage(`Solving ${ids.length} cards…`);
+    // Two frames so "Solving…" paints before the (up to a second) solve blocks the page.
+    window.requestAnimationFrame(() => window.requestAnimationFrame(() => {
+      const started = now();
+      try {
+        const result = solveVariantHand(ids, variant);
+        state.solver.result = result;
+        state.solver.stale = false;
+        renderSolution(result, solverView());
+        const elapsed = (now() - started) / 1000;
+        const seconds = elapsed.toFixed(elapsed < 0.1 ? 2 : 1);
+        setSolverMessage(result.best
+          ? `Solved ${ids.length} cards (${VariantCore.VARIANTS[variant].label}) in ${seconds}s.`
+          : "No legal board found for this hand.");
+      } catch (error) {
+        console.error(error);
+        state.solver.result = null;
+        clearSolution("Solver error.", solverView());
+        setSolverMessage(error.message || "Could not solve this hand.");
+      } finally {
+        state.solver.solving = false;
+        els.solverBoard.removeAttribute("aria-busy");
+        renderSolverHand();
+      }
+    }));
+  }
+
+  function setSolverMessage(text) {
+    if (els.solverMessage) els.solverMessage.textContent = text;
+  }
+
+  function saveSolverState() {
+    try {
+      window.localStorage.setItem(SOLVER_STORAGE_KEY, JSON.stringify({ variant: state.solver.variant, ids: state.solver.ids }));
+    } catch (error) {
+      // Storage may be unavailable; the solver still works for this visit.
+    }
+  }
+
+  function restoreSolverState() {
+    let saved = null;
+    try {
+      saved = JSON.parse(window.localStorage.getItem(SOLVER_STORAGE_KEY) || "null");
+    } catch (error) {
+      saved = null;
+    }
+    if (!saved || typeof saved !== "object") return;
+    state.solver.variant = normalizeTrainerVariant(saved.variant);
+    if (Array.isArray(saved.ids)) {
+      const { ids } = parseCardList(saved.ids.filter((id) => typeof id === "string").join(" "), 2);
+      state.solver.ids = ids.slice(0, SOLVER_MAX_CARDS);
+    }
   }
 
   function startTrainerSet() {
@@ -1557,6 +1870,7 @@
   // No page hotkey fires while a dialog is open (the dialog owns the keyboard),
   // while a card is being dragged, or from a text control.
   function shouldIgnoreTrainerHotkey(event) {
+    if (state.view === "solver") return true;
     if (state.trainer.complete || trainerDragging()) return true;
     if (document.querySelector("dialog[open]")) return true;
     const target = event.target;
@@ -2560,6 +2874,7 @@
 
   function resumeTrainerTimer() {
     const trainer = state.trainer;
+    if (state.view === "solver") return;
     if (trainer.confirmed || trainer.timerId || !trainer.puzzles.length) return;
     startTrainerTimer(trainer.elapsedMs);
   }

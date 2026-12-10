@@ -4,14 +4,14 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="theme-color" content="#08090d" />
-    <meta name="description" content="Open-face Chinese poker Fantasyland trainer with daily and random puzzles." />
+    <meta name="description" content="Open-face Chinese poker Fantasyland trainer with daily and random puzzles and a solver for your own hands." />
     <title>OFC Fantasyland Trainer</title>
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext x='50' y='82' font-size='88' text-anchor='middle' fill='%238fd9b6'%3E♣%3C/text%3E%3C/svg%3E" />
     <link rel="stylesheet" href="../../shared/tokens.css?v=20261016" />
     <link rel="stylesheet" href="../../shared/app.css?v=20261016" />
     <link rel="stylesheet" href="../../shared/cards.css?v=20261016" />
     <link rel="stylesheet" href="../ofc.css?v=20261130-cribbage" />
-    <link rel="stylesheet" href="./styles.css?v=20261021-less" />
+    <link rel="stylesheet" href="./styles.css?v=20261209-solver" />
     <script>document.documentElement.classList.add("is-ready");</script>
   </head>
   <body>
@@ -42,6 +42,12 @@
       </header>
 
       <main id="main" tabindex="-1" data-view="puzzle">
+        <div id="trainer-view-tabs" class="tabs trainer-view-tabs" role="tablist" aria-label="Trainer view">
+          <button type="button" role="tab" id="trainer-tab-puzzle" data-tab="puzzle" aria-selected="true" aria-controls="trainer-view-puzzle">Puzzles</button>
+          <button type="button" role="tab" id="trainer-tab-solver" data-tab="solver" aria-selected="false" aria-controls="trainer-view-solver">Solver</button>
+        </div>
+
+        <div id="trainer-view-puzzle" class="trainer-view" role="tabpanel" aria-labelledby="trainer-tab-puzzle">
         <div class="tool-head trainer-head">
           <div>
             <h1 id="trainer-title">Daily puzzle</h1>
@@ -125,6 +131,78 @@
             <button id="trainer-complete-report" class="btn" type="button">Report</button>
             <button id="trainer-complete-random" class="btn" type="button">New random set</button>
             <button id="trainer-complete-back" class="btn btn--ghost" type="button">Back to the board</button>
+          </div>
+        </section>
+        </div>
+
+        <section id="trainer-view-solver" class="trainer-view solver-view" role="tabpanel" aria-labelledby="trainer-tab-solver" hidden>
+          <div class="solver-layout">
+            <section class="panel solver-input" aria-labelledby="solver-hand-title">
+              <div class="panel-head">
+                <h2 id="solver-hand-title">Your hand</h2>
+                <span id="solver-count" class="chip">0 cards</span>
+              </div>
+              <div class="panel-body solver-input-body">
+                <fieldset class="control-field solver-variant">
+                  <legend class="field-label">Variant</legend>
+                  <div class="segmented segmented--wrap variant-pills" role="radiogroup" aria-label="Solver variant">
+                    <label><input type="radio" name="solver-variant" value="high" checked /><span>High</span></label>
+                    <label><input type="radio" name="solver-variant" value="low" /><span>Low</span></label>
+                    <label><input type="radio" name="solver-variant" value="badeucey" /><span>Badeucey</span></label>
+                    <label><input type="radio" name="solver-variant" value="bdp" /><span>BDP</span></label>
+                    <label><input type="radio" name="solver-variant" value="cribbage" /><span>Cribbage</span></label>
+                  </div>
+                </fieldset>
+                <form id="solver-text-form" class="field solver-text-field" autocomplete="off">
+                  <label for="solver-text">Type or paste cards</label>
+                  <div class="solver-text-row">
+                    <input id="solver-text" type="text" inputmode="text" autocapitalize="off" spellcheck="false" placeholder="As Ks Qd 7c 7h JK …" aria-describedby="solver-text-hint" />
+                    <button class="btn" type="submit">Set</button>
+                  </div>
+                  <p id="solver-text-hint" class="field-hint">Rank then suit (A K Q J T 9–2, s h d c), JK for a joker. Spaces or commas between cards.</p>
+                </form>
+                <div class="solver-hand-wrap">
+                  <span class="field-label">Selected <span class="solver-hand-hint">· tap a card to remove it</span></span>
+                  <div id="solver-hand" class="solver-hand" aria-label="Selected cards"></div>
+                </div>
+                <div class="solver-deck-wrap">
+                  <span class="field-label">Deck</span>
+                  <div id="solver-picker" class="solver-picker" role="group" aria-label="Deck: tap cards to add or remove them"></div>
+                </div>
+              </div>
+              <div class="panel-foot solver-actions">
+                <button id="solver-clear" class="btn btn--ghost" type="button">Clear</button>
+                <button id="solver-random" class="btn" type="button">Random hand</button>
+                <button id="solver-solve" class="btn btn--primary" type="button" disabled>Solve</button>
+              </div>
+            </section>
+
+            <section class="panel solver-output" aria-labelledby="solver-result-title">
+              <div class="panel-head">
+                <h2 id="solver-result-title">Best set</h2>
+                <span id="solver-repeat-badge" class="badge badge--plain repeat-badge">--</span>
+              </div>
+              <div class="panel-body solver-output-body">
+                <div class="stat-strip solution-stats">
+                  <div class="stat score-tile">
+                    <span class="stat-label">Royalty points</span>
+                    <strong class="stat-value" id="solver-best-points">--</strong>
+                  </div>
+                  <div class="stat score-tile">
+                    <span class="stat-label">Best repeat line</span>
+                    <strong class="stat-value" id="solver-repeat-points">--</strong>
+                  </div>
+                  <div class="stat score-tile">
+                    <span class="stat-label">Legal boards</span>
+                    <strong class="stat-value" id="solver-legal-boards">--</strong>
+                  </div>
+                </div>
+                <p id="solver-message" class="inline-message solver-status" role="status" aria-live="polite"></p>
+                <div class="ofc-board board-stack" id="solver-board">
+                  <div class="empty-state">Pick your cards and press Solve.</div>
+                </div>
+              </div>
+            </section>
           </div>
         </section>
       </main>
@@ -284,6 +362,9 @@
           </div>
         </section>
       </div>
+      <div class="dialog-foot">
+        <button id="solution-to-solver" class="btn" type="button">Open in solver</button>
+      </div>
     </dialog>
 
     <dialog id="variant-rules-dialog" class="dialog dialog--wide dialog--sheet rules-dialog" aria-labelledby="variant-rules-title">
@@ -307,6 +388,6 @@
     <script src="../../shared/sheet.js?v=20261016"></script>
     <script src="../../shared/keycap.js?v=20261016"></script>
     <script src="../../shared/card-drag.js?v=20261016"></script>
-    <script src="./app.js?v=20261027"></script>
+    <script src="./app.js?v=20261209-solver"></script>
   </body>
 </html>

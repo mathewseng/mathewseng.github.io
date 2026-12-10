@@ -14,7 +14,7 @@ Static projects published at <https://mathewseng.github.io>. Every folder path i
 | `games/` | Games hub, Blu’s Adventure, and the archived Aperiodic Minesweeper, Cardsweeper, GuessJack, Word Hunt, and TFT prototypes |
 | `tools/` | Tools hub, Mandelbrot explorer, Sbeve text experiment, and Bank Discrepancy Allocator |
 | `scoundrel/` | Solo dungeon card game: 44 Ash & Briar encounters, an animated card collection in `gallery/`, hidden-deck action EVs, and an outcome report in `reports/` |
-| `ofc/` | OFC hub: `play/`, `fantasyland-trainer/`, `fantasyland-ev/` (its Overview tab replaced the old Fantasyland report); `ofc.css` is the family stylesheet |
+| `ofc/` | OFC hub: `play/`, `fantasyland-trainer/` (puzzles plus a Solver tab for any hand you enter), `fantasyland-ev/` (its Overview tab replaced the old Fantasyland report); `ofc.css` is the family stylesheet |
 | `poker/` | Poker hub: `play/`, `rush/`, `ultimate-omaha/`, `edge-the-dealer/`, `novo-poker/` (casino trainer, EV solver and reports), `222/`, `video-poker/` (35 single-draw variants and a payout lab with exact hold EVs), `dodge/`, `calculations/`; `table.css` (felt, seats, lobby, action stage) is shared by the four tables and `tools.css` by the four research tools |
 | `blackjack/` | Blackjack hub: `strategy/` |
 | `dice/` | Dice hub: seven table games against bots or friends on one device or online (`yacht/`, `farkle/`, `liars-dice/`, `ship-captain-crew/`, `shut-the-box/`, `pig/`, `mia/`, sharing `table.js`, `table.css` and `table-core.mjs`; see `dice/README.md`), `draw/` (hold and reroll 2–7 dice, cribbage/poker/Yahtzee-style scoring, custom payouts, optional doubling, exact hold advice), `reports/` (exact fair payouts, custom checker, two-dice matchup and probability reports) |
