@@ -3177,9 +3177,13 @@ function showHint({ result: prepared = null, playBest = false } = {}) {
       searchName(config.reviewStrength || "auto"),
     );
     try {
+      // Reuse the completed 3+ ply decision Prethink already prepared (stored
+      // as ready-to-play, outside the full-search cache) instead of starting
+      // a fresh deepening search; a running search finishes at its next stage.
       const result = prepared || await analysis.run(job.source, {
         preset: config.reviewStrength || "auto",
         priority: 20,
+        readyOnly: true,
       });
       if (!activeAssistance(job)) return;
       job.done = true;
