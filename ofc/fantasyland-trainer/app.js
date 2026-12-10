@@ -598,7 +598,8 @@
     title.textContent = label;
     const meta = document.createElement("div");
     meta.className = "row-meta";
-    appendVariantScoreMeta(meta, candidate.eval, candidate.points);
+    appendVariantScoreMeta(meta, candidate.eval, candidate.points, label.toLowerCase());
+    if (meta.classList.contains("split-score-meta")) wrapper.classList.add("has-split-score");
     head.append(title, meta);
     wrapper.appendChild(head);
     const cards = document.createElement("div");
@@ -621,7 +622,7 @@
     title.textContent = "Middle";
     const meta = document.createElement("div");
     meta.className = "row-meta solution-row-summary";
-    appendVariantScoreMeta(meta, candidate.eval, candidate.points);
+    appendVariantScoreMeta(meta, candidate.eval, candidate.points, "middle");
     head.appendChild(title);
     wrapper.appendChild(head);
     const split = document.createElement("div");
@@ -658,14 +659,37 @@
     ];
   }
 
-  function appendVariantScoreMeta(container, evaluation, totalPoints) {
+  // Solved boards name the ranking, not the ranks ("Flush", "Full house"),
+  // except a scoring top, which shows its pair or trips as "QQ" / "QQQ".
+  // Rows scored by their own rules (lowball, cribbage, BDP) keep their names.
+  const SOLUTION_CATEGORY_NAMES = ["High card", "Pair", "Two pair", "Trips", "Straight", "Flush", "Full house", "Quads", "Straight flush"];
+
+  function solutionHandName(evaluation, rowKey) {
+    if (!evaluation) return "";
+    if (!Number.isInteger(evaluation.category) || evaluation.scoreComponents?.length) return evaluation.name || "";
+    const category = evaluation.category;
+    const rankLabel = RANK_LABEL[evaluation.mainRank];
+    if (rowKey === "top" && rankLabel && category === CATEGORY.PAIR) return rankLabel.repeat(2);
+    if (rowKey === "top" && rankLabel && category === CATEGORY.TRIPS) return rankLabel.repeat(3);
+    if (category === CATEGORY.STRAIGHT_FLUSH && evaluation.mainRank === 14) return "Royal flush";
+    return SOLUTION_CATEGORY_NAMES[category] || evaluation.name || "";
+  }
+
+  function appendVariantScoreMeta(container, evaluation, totalPoints, rowKey = "") {
     const components = Array.isArray(evaluation?.scoreComponents) ? evaluation.scoreComponents : [];
     if (components.length) {
       container.classList.add("split-score-meta");
-      appendScoreComponents(container, components, { className: "solution-score-component" });
+      // Cribbage rows show their cribbage total, then the royalty it earns, as on the puzzle board.
+      const cribbageTotal = Number(evaluation?.cribbagePoints);
+      const cribbage = Number.isFinite(cribbageTotal);
+      appendScoreComponents(container, components, {
+        className: "solution-score-component",
+        total: cribbage ? cribbageTotal : null,
+        royalty: cribbage && evaluation.qualifies ? finiteNumber(totalPoints) : null,
+      });
       return;
     }
-    container.appendChild(handChip(evaluation?.name || "", finiteNumber(totalPoints)));
+    container.appendChild(handChip(solutionHandName(evaluation, rowKey), finiteNumber(totalPoints)));
   }
 
   // The one score summary: hand name | points, toned good when it scores.
@@ -707,7 +731,7 @@
     wrapper.innerHTML = `
       <div class="row-head">
         <strong>${row.label}</strong>
-        <div class="row-meta">${handChipHtml(row.candidate.eval.name, royalty)}</div>
+        <div class="row-meta">${handChipHtml(solutionHandName(row.candidate.eval, row.role), royalty)}</div>
       </div>
     `;
 

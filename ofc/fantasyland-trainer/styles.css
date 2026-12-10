@@ -504,8 +504,11 @@ main[data-view="complete"] .trainer-game {
   gap: 2px;
 }
 
+/* The cards column is as wide as its cards, so a row never wraps them; the
+   score chips take what is left. Rows scored in parts (cribbage, split
+   middles) put the chips on a line of their own under the cards. */
 .board-stack .board-row {
-  grid-template-columns: var(--ofc-label-w) minmax(0, 1fr) auto;
+  grid-template-columns: var(--ofc-label-w) max-content minmax(0, 1fr);
   grid-template-areas: "label cards meta";
   padding: 6px 8px;
   border-bottom: 1px solid var(--line-opaque);
@@ -550,8 +553,20 @@ main[data-view="complete"] .trainer-game {
 
 .board-stack .row-cards {
   justify-content: flex-start;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   gap: 4px;
+}
+
+.board-stack .board-row.has-split-score {
+  grid-template-areas:
+    "label cards cards"
+    "label meta meta";
+  row-gap: 6px;
+}
+
+.board-stack .board-row.has-split-score .row-meta {
+  justify-content: flex-start;
+  align-items: center;
 }
 
 .board-stack .solution-split-row {
@@ -648,17 +663,41 @@ main[data-view="complete"] .trainer-game {
   font-weight: 500;
 }
 
+/* The picked hand and the deck touch edge to edge so every point is a hit
+   target; a transparent border inside each card keeps the visual spacing.
+   The hand holds up to 17 cards on one line. */
 .solver-hand {
-  --card-width: 40px;
-  display: flex;
-  flex-wrap: wrap;
-  align-content: flex-start;
-  gap: 4px;
-  min-height: calc(40px * 1.4);
+  display: grid;
+  grid-template-columns: repeat(17, minmax(0, 46px));
+  align-items: start;
+}
+
+.solver-hand > .playing-card,
+.solver-picker .playing-card {
+  width: 100%;
+  border: 2px solid transparent;
+  background-clip: padding-box;
+}
+
+.solver-hand > .playing-card.selected,
+.solver-picker .playing-card.selected,
+.solver-hand > .playing-card:focus-visible,
+.solver-picker .playing-card:focus-visible {
+  outline-offset: -2px;
+  translate: none;
+}
+
+@media (hover: hover) {
+  .solver-hand > .playing-card.interactive:hover,
+  .solver-picker .playing-card.interactive:hover {
+    outline-offset: -2px;
+  }
 }
 
 .solver-hand-empty {
+  grid-column: 1 / -1;
   align-self: center;
+  padding-block: 16px;
   color: var(--muted);
   font-size: var(--t-sm);
 }
@@ -666,13 +705,7 @@ main[data-view="complete"] .trainer-game {
 /* Four suit rows of thirteen; each card fills its grid cell. */
 .solver-picker {
   display: grid;
-  grid-template-columns: repeat(13, minmax(0, 46px));
-  gap: 4px;
-}
-
-.solver-picker > .playing-card,
-.solver-picker-jokers > .playing-card {
-  width: 100%;
+  grid-template-columns: repeat(13, minmax(0, 50px));
 }
 
 .solver-picker > .playing-card:not(.selected) {
@@ -686,8 +719,7 @@ main[data-view="complete"] .trainer-game {
 .solver-picker-jokers {
   display: grid;
   grid-column: 1 / -1;
-  grid-template-columns: repeat(13, minmax(0, 46px));
-  gap: 4px;
+  grid-template-columns: repeat(13, minmax(0, 50px));
 }
 
 .solver-picker-jokers > .playing-card:not(.selected) {
@@ -714,6 +746,10 @@ main[data-view="complete"] .trainer-game {
 
 .solver-status:empty {
   display: none;
+}
+
+.solver-output .board-stack {
+  --ofc-label-w: 84px;
 }
 
 .solver-output .board-stack.is-stale {
@@ -858,6 +894,17 @@ main[data-view="complete"] .trainer-game {
     justify-content: center;
   }
 
+  .board-stack .board-row.has-split-score {
+    grid-template-areas:
+      "label label"
+      "cards cards"
+      "meta meta";
+  }
+
+  .board-stack .board-row.has-split-score .row-meta {
+    justify-content: center;
+  }
+
   .selected-cards {
     --card-width: 36px;
   }
@@ -866,14 +913,14 @@ main[data-view="complete"] .trainer-game {
     padding-top: 8px;
   }
 
-  .solver-picker,
-  .solver-picker-jokers {
-    gap: 2px;
+  .solver-hand > .playing-card,
+  .solver-picker .playing-card {
+    border-width: 1px;
   }
 
-  .solver-hand {
-    --card-width: 34px;
-    min-height: calc(34px * 1.4);
+  .solver-hand > .playing-card.selected,
+  .solver-picker .playing-card.selected {
+    outline-offset: -1px;
   }
 
   .solver-actions > .btn {
