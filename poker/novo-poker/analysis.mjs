@@ -37,8 +37,8 @@ const compare = (a, b) => a - b;
 // Index dealer completions once. Inclusion-exclusion removes any replacements
 // the player draws, so every continuation uses exactly the visible blockers.
 export function dealerIndex(up, deck, indexDraws, onDealer) {
-  const all = [],
-    single = [],
+  let all = [];
+  const single = [],
     pair = [],
     triple = [];
   function add(table, key, value) {
@@ -69,11 +69,15 @@ export function dealerIndex(up, deck, indexDraws, onDealer) {
           for (const key of [tripleKey(a, b, c), tripleKey(a, b, d), tripleKey(a, c, d), tripleKey(b, c, d)])
             add(triple, key, s);
         }
-  for (const table of [[all], single, pair, triple])
-    table.forEach((list) => {
-      list.sort(compare);
-      list.noGame = below(list, qualifying);
-    });
+  // Scores are small non-negative integers, so a native typed-array sort is
+  // exact and far faster than sorting boxed arrays with a comparator.
+  const sorted = (list) => {
+    const out = Int32Array.from(list).sort();
+    out.noGame = below(out, qualifying);
+    return out;
+  };
+  all = sorted(all);
+  for (const table of [single, pair, triple]) table.forEach((list, i) => (table[i] = sorted(list)));
   return function range(blockers = []) {
     const plus = [all],
       minus = [],
