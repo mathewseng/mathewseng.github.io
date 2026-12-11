@@ -125,6 +125,15 @@ test("assembled site publishes the exact Backgammon solver exception and all eng
     }
     for (const file of ["tokens.css", "app.css", "hub.css", "hub-art.css", "hub.js", "peer-room.js", "vendor/peerjs-1.5.2.min.js", "icons.svg", "tabs.js", "sheet.js", "card-drag.js", "keycap.js"])
       releaseHash.update(file).update(readFileSync(join(site, "shared", file)));
+    const installedBookPaths = manifest.self.BG_SHELL.filter((file) =>
+      file.startsWith("/backgammon/engine/opening-book-data/"),
+    );
+    assert.deepEqual(Array.from(installedBookPaths).sort(), [
+      "/backgammon/engine/opening-book-data/doubles/index.json",
+      "/backgammon/engine/opening-book-data/xg/index.json",
+    ], "Only the two opening indexes are needed on a fresh offline install");
+    // Cache membership is part of the release even when no asset bytes change.
+    releaseHash.update("\0installed-book\0" + installedBookPaths.join("\0"));
     assert.equal(
       releaseHash.digest("hex").slice(0, 16),
       manifest.self.BG_CACHE_VERSION,
