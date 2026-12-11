@@ -104,6 +104,28 @@ module.exports = async function offlineDownload(browser, _base, out, browserName
     await page.locator("#start-match").click();
     await page.locator("#confirm").waitFor({timeout: 30000});
     report.cases.push("local game starts and reaches checker play offline");
+    // Do not visit Openings online: the hub download alone must cover it.
+    await page.setViewportSize({width: 390, height: 844});
+    await page.goto(base + "/backgammon/openings/");
+    await page.locator("#opening-status").scrollIntoViewIfNeeded();
+    await page.waitForFunction(() => {
+      const panel = document.querySelector("#opening-panel");
+      const retry = document.querySelector("#opening-retry");
+      return (panel && !panel.hidden && !panel.inert) || (retry && !retry.hidden);
+    });
+    assert.equal(await page.locator("#opening-retry").isVisible(), false,
+      await page.locator("#opening-status").textContent());
+    assert.match(await page.locator("#opening-heading").textContent(), /opens 3–1/);
+    assert.equal(await page.locator("#opening-rolls button").count(), 21);
+    assert.equal(await page.locator("#opening-board").isVisible(), true);
+    await page.locator("#opening-before").click();
+    assert.equal(await page.locator("#opening-caption").textContent(), "Before the move");
+    await page.locator("#opening-after").click();
+    assert.match(await page.locator("#opening-caption").textContent(), /Best move/);
+    await page.locator('#opening-rolls [data-canonical="11"]').click();
+    assert.match(await page.locator("#opening-position-note").textContent(), /actual opening ties reroll/);
+    assert.equal(await page.locator("#opening-replies").isDisabled(), true);
+    report.cases.push("cold Openings loads the 3–1 board and study-only 1–1 offline");
     assert.deepEqual(errors, []);
     return report;
   } catch (error) {

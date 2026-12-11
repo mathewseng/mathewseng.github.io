@@ -157,8 +157,8 @@ test("assembled site publishes the exact Backgammon solver exception and all eng
     }
     for (const [file, digest] of Object.entries(manifest.self.BG_BOOK_DIGESTS)) {
       assert.equal(digest, createHash("sha256").update(readFileSync(join(site, file))).digest("hex"));
-      assert.equal(manifest.self.BG_SHELL.includes(file), file.endsWith("/opening-book-data/xg/index.json"),
-        "only the opening lookup table is downloaded on hub installation");
+      assert.equal(manifest.self.BG_SHELL.includes(file), /\/opening-book-data\/(xg|doubles)\/index\.json$/.test(file),
+        "only the standard and doubles indexes are installed with the hub");
     }
     for (const file of manifest.self.BG_ENGINE) {
       assert.equal(

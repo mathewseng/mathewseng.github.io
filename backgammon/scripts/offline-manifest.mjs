@@ -88,9 +88,14 @@ const engineDigests = Object.fromEntries(
 );
 const bookDigests = Object.fromEntries(book.map((p) => [url(p),
   createHash("sha256").update(readFileSync(p)).digest("hex")]));
-// The opening lookup table is installed with the app: the first move must not
-// wait for a download.
-const installedBook = book.map(url).filter((p) => p.endsWith("/opening-book-data/xg/index.json"));
+// The first move and the opening guide must work on a fresh offline install.
+const offlineBookPaths = new Set([
+  "/backgammon/engine/opening-book-data/xg/index.json",
+  "/backgammon/engine/opening-book-data/doubles/index.json",
+]);
+const installedBook = book.map(url).filter((path) => offlineBookPaths.has(path));
+// A change to which assets install offline is itself a new worker release.
+hash.update("\0installed-book\0" + installedBook.join("\0"));
 const version = hash.digest("hex").slice(0, 16);
 for (const file of shell.filter((path) => path.endsWith(".html")))
   writeFileSync(file, htmlVersion(readFileSync(file, "utf8"), version));
