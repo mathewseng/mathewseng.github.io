@@ -6,6 +6,7 @@ import {
   betOdds,
   expressTable,
   parseCards,
+  shuffled,
   playerValue,
   score,
   handName,
@@ -329,17 +330,187 @@ $('player-cards').addEventListener('click', (e) => {
   $('player-cards').children[i].focus();
 });
 
+function solverComparison(result, hand, note) {
+  const [best, next] = result.rows;
+  const estimated = result.rows.some((r) => r.exact === false);
+  const gap = next ? best.ev - next.ev : 0;
+  const close = next && (best.se || next.se) && gap <= 1.96 * (best.se + next.se);
+  const headline = !next ? 'Automatic payout' : close ? 'Close decision' : estimated ? 'Highest estimated EV' : 'Highest EV';
+  const rows = result.rows.map((r) => [
+    escape(label(r.id, hand)),
+    money(r.ev, 3),
+    r.exact === false ? (r.se ? '±' + (1.96 * r.se).toFixed(3) : 'Sampled') : 'Exact',
+  ]);
+  const list = (items) => table(['Action', 'Net EV', 'Precision'], items, 'ev-table');
+  return `<div class="best-action"><p>${headline}</p>
+    <div class="lead">${escape(label(best.id, hand))} <b>${money(best.ev, 3)}</b></div>
+    ${next ? `<p>${gap.toFixed(3)} antes ahead of ${escape(label(next.id, hand))}.${close ? ' Sampling margins overlap.' : ''}</p>` : ''}
+    </div>
+    ${list(rows.slice(0, 5))}
+    ${rows.length > 5 ? `<details><summary>Show ${rows.length - 5} more actions</summary>${list(rows.slice(5))}</details>` : ''}
+    ${result.completions ? `<div class="dealer-rate"><span>Dealer qualifies</span><strong>${(100 * (1 - result.q)).toFixed(2)}%</strong></div>
+      <div class="range-meter"><i style="width:${100 * (1 - result.q)}%"></i></div>
+      <p>${number(result.completions)} possible dealer hands</p>` : ''}
+    <div class="solve-notes"><p>${note}</p>
+    ${estimated ? `<p>${number(result.samples)} samples per draw action. ± shows the approximate 95% sampling margin.</p>
+    <p>All draws of up to ${result.exactDraws} cards are counted. Dealer purchases after draws and larger exchanges are sampled.</p>` : ''}</div>`;
+}
+
+const fields = ['hand', 'up', 'dead'];
+const field = (name) => $(name + '-input');
+let target = 'hand', pending;
+const solverCache = new Map();
+const opening = () => $('stage').value === 'opening';
+const revealed = () => $('stage').value === 'dealer';
+function capacity(name) {
+  if (name === 'hand') return opening() ? 5 : 6;
+  if (name === 'up') return revealed() ? 5 : 1;
+  return opening() ? 0 : 5;
+}
+function readCards(name) {
+  const text = field(name).value.trim();
+  return text && capacity(name) ? parseCards(text, text.split(/[\s,]+/).length) : [];
+}
+function writeCards(name, cards) {
+  field(name).value = cards.map(code).join(' ');
+}
+$('deck').innerHTML = PlayingCards.deckMatrix().map((id) =>
+  PlayingCards.html(id, { tag: 'button', attrs: { 'data-id': id } }),
+).join('');
+
+function renderPicker() {
+  const groups = {}, used = new Set();
+  let invalid = '';
+  for (const name of fields) {
+    try {
+      groups[name] = readCards(name);
+      if (groups[name].length > capacity(name)) throw Error('Too many cards in this field.');
+      for (const c of groups[name]) {
+        if (used.has(c)) throw Error('Each card can appear only once.');
+        used.add(c);
+      }
+    } catch (error) {
+      groups[name] = [];
+      invalid = error.message;
+    }
+  }
+  const labels = { hand: 'Your hand', up: revealed() ? 'Dealer hand' : 'Dealer upcard', dead: 'Discards' };
+  $('targets').innerHTML = fields.filter(capacity).map((name) => {
+    const cards = groups[name];
+    const slots = name === 'dead' ? Math.min(5, cards.length + 1) : capacity(name);
+    const faces = cards.map((c) => PlayingCards.html(code(c), {
+      tag: 'button', label: 'Remove ' + PlayingCards.normalize(code(c)).label,
+      attrs: { 'data-remove': code(c) },
+    })).join('');
+    const empty = PlayingCards.emptySlotHtml().repeat(Math.max(0, slots - cards.length));
+    return `<div class="target" data-zone="${name}" data-active="${target === name}">
+      <button type="button" aria-pressed="${target === name}">${labels[name]} <small>${cards.length}/${capacity(name)}</small></button>
+      <div>${faces}${empty}</div></div>`;
+  }).join('');
+  for (const button of $('deck').children) {
+    const selected = used.has(parseCards(button.dataset.id, 1)[0]);
+    button.setAttribute('aria-pressed', selected);
+    button.classList.toggle('dim', selected);
+    button.disabled = !!invalid;
+  }
+  $('input-error').textContent = invalid;
+  const full = groups[target].length === capacity(target);
+  $('pick-hint').textContent = full
+    ? 'Tap a selected card to remove it.'
+    : 'Pick cards for ' + labels[target].toLowerCase() + '.';
+  return !invalid && groups.hand.length >= 5 && groups.up.length === capacity('up');
+}
+function refresh() {
+  clearTimeout(pending);
+  cancel('solver');
+  const ready = renderPicker();
+  $('solver-results').textContent = ready ? 'Calculating…' : 'Select your hand and the dealer cards to compare actions.';
+  if (ready && location.hash === '#solver') pending = setTimeout(() => $('solve-form').requestSubmit(), 100);
+}
+function pick(id) {
+  const card = parseCards(id, 1)[0];
+  const owner = fields.find((name) => readCards(name).includes(card));
+  if (owner) {
+    target = owner;
+    writeCards(owner, readCards(owner).filter((c) => c !== card));
+  } else {
+    const cards = readCards(target);
+    if (cards.length === capacity(target)) {
+      $('input-error').textContent = 'Remove a selected card first or choose another field.';
+      return;
+    }
+    writeCards(target, [...cards, card]);
+    if (target === 'hand' && cards.length >= 4 && readCards('up').length < capacity('up')) target = 'up';
+    else if (target === 'up' && cards.length + 1 === capacity('up') && readCards('hand').length < 5) target = 'hand';
+  }
+  refresh();
+}
+$('deck').addEventListener('click', (e) => {
+  const button = e.target.closest('[data-id]');
+  if (button) pick(button.dataset.id);
+});
+$('targets').addEventListener('click', (e) => {
+  const zone = e.target.closest('[data-zone]');
+  if (!zone) return;
+  const remove = e.target.closest('[data-remove]');
+  if (remove && !$('deck').firstChild.disabled) pick(remove.dataset.remove);
+  else {
+    target = zone.dataset.zone;
+    renderPicker();
+    $('targets').querySelector('[data-active="true"] button').focus({ preventScroll: true });
+  }
+});
+$('type-cards').onclick = () => {
+  const hidden = !$('card-fields').hidden;
+  $('card-fields').hidden = hidden;
+  $('type-cards').setAttribute('aria-expanded', !hidden);
+  if (!hidden) field('hand').focus();
+};
+$('clear-hand').onclick = () => {
+  fields.forEach((name) => writeCards(name, []));
+  target = 'hand';
+  refresh();
+};
+$('random-hand').onclick = () => {
+  let deck;
+  do {
+    deck = shuffled();
+  } while (($('stage').value === 'insurance' && playerValue(deck.slice(0, 5), casino).odds < 2) ||
+    (revealed() && score(...deck.slice(5, 10)) >= qualifying));
+  writeCards('hand', deck.slice(0, 5));
+  writeCards('up', deck.slice(5, 5 + capacity('up')));
+  writeCards('dead', []);
+  target = 'hand';
+  refresh();
+};
 function stageFields() {
-  const stage = $('stage').value;
-  $('dead-label').hidden = stage === 'opening';
-  $('up-label').textContent = stage === 'dealer' ? 'Dealer hand · all five cards' : 'Dealer upcard';
-  $('precision').disabled = stage !== 'opening';
+  $('dead-label').hidden = opening();
+  $('up-label').textContent = revealed() ? 'Dealer hand' : 'Dealer upcard';
+  $('precision-label').hidden = !opening();
+  for (const name of fields) {
+    try {
+      writeCards(name, readCards(name).slice(0, capacity(name)));
+    } catch {
+      $('card-fields').hidden = false;
+      $('type-cards').setAttribute('aria-expanded', true);
+    }
+  }
+  target = revealed() ? 'up' : 'hand';
+  refresh();
 }
 $('stage').addEventListener('change', stageFields);
+$('card-fields').addEventListener('input', refresh);
+$('precision').addEventListener('change', refresh);
+$('solver-d').addEventListener('change', refresh);
 $('solve-form').addEventListener('submit', (e) => {
   e.preventDefault();
-  cancel('solver');
+  clearTimeout(pending);
   const pane = $('solver-results');
+  if (e.submitter && (workers.solver || pane.querySelector('.best-action'))) {
+    pane.scrollIntoView({ block: 'nearest' });
+    return;
+  }
+  cancel('solver');
   $('input-error').textContent = '';
   try {
     const phase = $('stage').value,
@@ -356,19 +527,22 @@ $('solve-form').addEventListener('submit', (e) => {
     if (phase === 'insurance' && playerValue(hand, casino).odds < 2)
       throw Error('This hand is ineligible for insurance.');
     if (phase === 'dealer' && score(...dealer) >= qualifying) throw Error('This dealer already qualifies.');
-    const header =
-      '<div class="solver-cards cards">' +
-      hand.map((c) => PlayingCards.html(code(c))).join('') +
-      '</div><p>Dealer ' +
-      dealer.map(face).join(' ') +
-      '</p>';
-    const note =
-      phase === 'opening'
-        ? 'EV includes your settled Express bonus.'
-        : 'EV includes the ante. Previously settled bonuses and purchase fees are excluded.';
-    const display = (r) => {
-      pane.innerHTML = header + comparison(r, hand) + '<p>' + note + '</p>';
+    if (e.submitter) pane.scrollIntoView({ block: 'start' });
+    const offset = phase === 'opening' ? express(hand, casino)[1] : 0;
+    const spot = {
+      tableId: casino.id, phase, hand, up: dealer[0], dealerBet: $('solver-d').checked,
+      dead, offset, samples: Number($('precision').value),
     };
+    const key = JSON.stringify([spot, dealer]);
+    const note = phase === 'opening'
+      ? 'Net EV includes Express (' + money(offset, 0) + ' ante' + (Math.abs(offset) === 1 ? '' : 's') + ').'
+      : 'Net EV includes the ante and excludes prior fees and player bonuses.';
+    const display = (r) => {
+      pane.innerHTML = solverComparison(r, hand, note);
+      solverCache.set(key, r);
+      if (solverCache.size > 16) solverCache.delete(solverCache.keys().next().value);
+    };
+    if (solverCache.has(key)) return display(solverCache.get(key));
     if (phase === 'dealer')
       display(
         dealerChoices({
@@ -384,21 +558,13 @@ $('solve-form').addEventListener('submit', (e) => {
         }),
       );
     else {
-      pane.innerHTML = header + '<p id="solve-progress">Calculating decision EVs…</p>';
+      pane.innerHTML = '<p id="solve-progress">Counting dealer hands…</p><progress max="1" aria-label="Analysis progress"></progress>';
       solve(
         'solver',
-        {
-          tableId: casino.id,
-          phase,
-          hand,
-          up: dealer[0],
-          dealerBet: $('solver-d').checked,
-          dead,
-          offset: phase === 'opening' ? express(hand, casino)[1] : 0,
-          samples: Number($('precision').value),
-        },
+        spot,
         display,
         (p) => {
+          pane.querySelector('progress').value = p;
           $('solve-progress').textContent = 'Comparing draws · ' + Math.round(p * 100) + '%';
         },
         (msg) => {
@@ -619,7 +785,6 @@ $('casino').addEventListener('change', () => {
   tableInfo();
   navigate();
   if (game && previous) prepare();
-  if (location.hash === '#solver') $('solve-form').requestSubmit();
 });
 tableInfo();
 function navigate() {
@@ -629,6 +794,11 @@ function navigate() {
     if (a.hash === '#' + view) a.setAttribute('aria-current', 'page');
     else a.removeAttribute('aria-current');
   });
+  if (view === 'solver') refresh();
+  else {
+    clearTimeout(pending);
+    cancel('solver');
+  }
   if (view === 'reports') reports();
   if (view === 'trainer' && !game) newHand();
 }

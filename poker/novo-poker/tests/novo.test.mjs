@@ -160,3 +160,19 @@ test('published frequency reports reconcile to their denominators and net totals
     assert.equal(sum(stats.actions.opening) + (stats.outcomes['Novo bonus'] || 0), stats.hands);
   }
 });
+
+test('standard solver counts triples and estimates the sixth card against exact continuations', () => {
+  const spot = { hand: cards('As Ks Qs Js 2d'), up: cards('9h')[0], tableId: 'prague' };
+  const result = analyze({ ...spot, samples: 16384 });
+  assert.equal(result.exactDraws, 3);
+  const buy = result.rows.find((r) => r.id === 'buy');
+  // Average of max(fold, play) across all 46 final-stage solves, less the
+  // purchase fee. Each final solve enumerates the remaining dealer hands.
+  const exactBuy = 3.761181710161156;
+  assert.ok(Math.abs(buy.ev - exactBuy) < 0.025);
+  assert.ok(buy.se > 0 && buy.se < 0.015);
+  const quick = analyze({ ...spot, samples: 2048 });
+  assert.equal(quick.exactDraws, 2);
+  assert.deepEqual(result.rows.find((r) => r.id === 'play'), quick.rows.find((r) => r.id === 'play'));
+  assert.ok(result.rows.every((r) => Number.isFinite(r.ev) && Number.isFinite(r.se)));
+});

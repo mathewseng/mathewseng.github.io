@@ -371,11 +371,6 @@ form {
     transition: none;
   }
 }
-.solver-cards {
-  --card-width: clamp(36px, 4vw, 48px);
-  justify-content: flex-start;
-  margin: 0 0 8px;
-}
 #reports td:nth-last-child(2),
 #reports th:nth-last-child(2) {
   text-align: right;
@@ -458,4 +453,181 @@ form {
   height: 18px;
   min-height: 0;
   accent-color: var(--accent);
+}
+
+#solver .editor {
+  padding: clamp(12px, 1.6vw, 22px);
+}
+#solve-form {
+  grid-template-columns: minmax(0, 1fr);
+  margin: 0;
+  gap: 12px;
+}
+.solve-tools, .pick-help, .solve-options, .dealer-rate, .best-action .lead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.solve-tools select {
+  width: auto;
+  min-width: 0;
+  margin-right: auto;
+  font-weight: 650;
+}
+.solve-tools button, .pick-help button, .target > button {
+  font: inherit;
+  font-size: var(--t-sm);
+  font-weight: 650;
+  cursor: pointer;
+  border: 0;
+  background: transparent;
+  padding: 4px;
+  color: var(--accent);
+  white-space: nowrap;
+}
+.solve-tools button {
+  min-height: 40px;
+}
+#targets {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.target {
+  --card-width: clamp(32px, 3.6vw, 48px);
+  background: var(--surface-2);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-md);
+  padding: 6px 12px 12px;
+  cursor: pointer;
+  flex: 1 1 auto;
+}
+.target[data-active=true] {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 6%, var(--surface));
+}
+.target > button {
+  color: var(--ink);
+  display: flex;
+  width: 100%;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 4px 0 8px;
+}
+.target small {
+  color: var(--muted);
+}
+.target > div {
+  display: flex;
+  gap: 5px;
+}
+.pick-help {
+  margin-bottom: -5px;
+}
+#card-fields {
+  display: grid;
+  gap: 8px;
+}
+#input-error:empty {
+  display: none;
+}
+.solve-options {
+  flex-wrap: wrap;
+  border-top: 1px solid var(--line);
+  padding-top: 12px;
+  align-items: flex-end;
+}
+.solve-options .inline-check {
+  font-weight: 500;
+}
+#solver-results progress {
+  width: 100%;
+  accent-color: var(--accent);
+}
+.best-action {
+  padding: 14px 16px;
+  background: color-mix(in srgb, var(--good) 8%, var(--surface));
+  border-left: 3px solid var(--good);
+  border-radius: var(--r-sm);
+}
+.best-action .lead {
+  flex-wrap: wrap;
+  gap: 4px;
+}
+#solver-results td:not(:first-child) {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+#solver-results > table tbody tr:first-child {
+  color: var(--good);
+  font-weight: 650;
+}
+.dealer-rate {
+  margin-top: 16px;
+  font-size: var(--t-sm);
+}
+#solver-results .range-meter {
+  margin-top: 8px;
+}
+.solve-notes {
+  border-top: 1px solid var(--line);
+  margin-top: 16px;
+  padding-top: 12px;
+}
+.solve-notes p + p {
+  margin-top: 6px;
+}
+@media (max-width: 600px) {
+  #targets, .solve-tools, .solve-options {
+    gap: 6px;
+  }
+  .target {
+    --card-width: clamp(25px, 7.8vw, 40px);
+    padding: 4px 6px 8px;
+  }
+  .target > div {
+    gap: 3px;
+  }
+  .target > button, .solve-tools button, .pick-help button, #pick-hint {
+    font-size: var(--t-xs);
+  }
+  .solve-tools select {
+    flex: 1;
+    padding-inline: 4px;
+  }
+  #deck {
+    gap: 2px;
+  }
+  .solve-options .inline-check {
+    order: 1;
+  }
+  #solver-results {
+    padding: 12px;
+  }
+  .target[data-zone=up] > button small {
+    display: none;
+  }
+}
+
+.deck-wrap {
+  container-type: inline-size;
+  display: flex;
+  gap: 4px;
+}
+#deck {
+  flex: 1;
+  min-width: 0;
+}
+.suit-key {
+  display: none;
+}
+@container (max-width: 620px) {
+  .suit-key {
+    display: grid;
+    grid-template-rows: repeat(4, 1fr);
+    align-items: center;
+    color: var(--muted);
+  }
 }

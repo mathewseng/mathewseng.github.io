@@ -179,11 +179,14 @@ export function highestIndex(cards) {
 export function dealerBuyEV(player, dealer, remaining, repeats = 4, table = tables.as) {
   const at = highestIndex(dealer),
     high = dealer[at] >> 2;
-  const keep = dealer.filter((_, i) => i !== at);
+  const a = dealer[at === 0 ? 1 : 0],
+    b = dealer[at <= 1 ? 2 : 1],
+    c = dealer[at <= 2 ? 3 : 2],
+    d = dealer[at <= 3 ? 4 : 3];
   let cash = 0,
     same = 0;
   for (const card of remaining) {
-    const s = score(...keep, card);
+    const s = score(a, b, c, d, card);
     if (s >= qualifying) cash += showdown(player, s, table);
     else if (card >> 2 === high) same++;
   }

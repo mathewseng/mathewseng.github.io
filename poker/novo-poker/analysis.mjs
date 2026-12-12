@@ -37,12 +37,22 @@ const compare = (a, b) => a - b;
 // Index dealer completions once. Inclusion-exclusion removes any replacements
 // the player draws, so every continuation uses exactly the visible blockers.
 export function dealerIndex(up, deck, indexDraws, onDealer) {
-  let all = [];
+  // Each fixed subset occurs in C(n - k, 4 - k) completions.
+  const n = deck.length;
+  const all = new Int32Array(n * (n - 1) * (n - 2) * (n - 3) / 24);
+  let cursor = 0;
   const single = [],
     pair = [],
     triple = [];
   function add(table, key, value) {
-    (table[key] ??= []).push(value);
+    let list = table[key];
+    if (!list) {
+      const size = table === single ? (n - 1) * (n - 2) * (n - 3) / 6
+        : table === pair ? (n - 2) * (n - 3) / 2 : n - 3;
+      list = table[key] = new Int32Array(size);
+      list.cursor = 0;
+    }
+    list[list.cursor++] = value;
   }
   for (let i = 0; i < deck.length; i++)
     for (let j = i + 1; j < deck.length; j++)
@@ -53,31 +63,30 @@ export function dealerIndex(up, deck, indexDraws, onDealer) {
             c = deck[k],
             d = deck[l],
             s = score(up, a, b, c, d);
-          all.push(s);
+          all[cursor++] = s;
           if (onDealer) onDealer([up, a, b, c, d], s);
           if (!indexDraws) continue;
-          for (const card of [a, b, c, d]) add(single, card, s);
-          for (const key of [
-            pairKey(a, b),
-            pairKey(a, c),
-            pairKey(a, d),
-            pairKey(b, c),
-            pairKey(b, d),
-            pairKey(c, d),
-          ])
-            add(pair, key, s);
-          for (const key of [tripleKey(a, b, c), tripleKey(a, b, d), tripleKey(a, c, d), tripleKey(b, c, d)])
-            add(triple, key, s);
+          add(single, a, s);
+          add(single, b, s);
+          add(single, c, s);
+          add(single, d, s);
+          add(pair, pairKey(a, b), s);
+          add(pair, pairKey(a, c), s);
+          add(pair, pairKey(a, d), s);
+          add(pair, pairKey(b, c), s);
+          add(pair, pairKey(b, d), s);
+          add(pair, pairKey(c, d), s);
+          add(triple, tripleKey(a, b, c), s);
+          add(triple, tripleKey(a, b, d), s);
+          add(triple, tripleKey(a, c, d), s);
+          add(triple, tripleKey(b, c, d), s);
         }
-  // Scores are small non-negative integers, so a native typed-array sort is
-  // exact and far faster than sorting boxed arrays with a comparator.
-  const sorted = (list) => {
-    const out = Int32Array.from(list).sort();
-    out.noGame = below(out, qualifying);
-    return out;
-  };
-  all = sorted(all);
-  for (const table of [single, pair, triple]) table.forEach((list, i) => (table[i] = sorted(list)));
+  function prepare(list) {
+    list.sort();
+    list.noGame = below(list, qualifying);
+  }
+  prepare(all);
+  for (const table of [single, pair, triple]) table.forEach(prepare);
   return function range(blockers = []) {
     const plus = [all],
       minus = [],
@@ -143,12 +152,12 @@ function error(m) {
   return Math.sqrt(Math.max(0, m.squares - (m.sum * m.sum) / m.n) / (m.n * (m.n - 1)));
 }
 
-// Evaluate the extra option after seeing the entire dealer hand. The base EV
-// already includes collecting one ante. A single-payout hand cannot improve
-// on collecting: only matching a retained rank or making AK could pay it.
-function uplift(player, dealer, remaining, dealerScore, table) {
-  if (player.odds < 2 || dealerScore >= qualifying) return 0;
-  return Math.max(0, dealerBuyEV(player, dealer, remaining, table.repeats, table) - 1);
+// Cards are sorted and each ID is a base-52 digit. Each option has a
+// fixed draw length, so leading zeroes never cause a collision.
+function drawKey(cards) {
+  let key = 0;
+  for (const card of cards) key = 52 * key + card;
+  return key;
 }
 
 export function analyze({
@@ -218,24 +227,47 @@ export function analyze({
     : [];
   function continuation(option, drawn, range) {
     const p = playerValue(option.keep.concat(drawn), table);
-    const value = standValue(p, range(), table);
+    const value = standValue(p, range, table);
     return { p, play: value.bet + bestInsurance(p, value.insurance) * value.insurance };
   }
-  // Integrate all single- and two-card draws exactly, sampling only the
-  // extra value of the dealer purchase for these actions.
-  for (const option of options.filter((o) => o.count <= 2)) {
-    let total = 0;
-    for (let i = 0; i < deck.length; i++) {
-      const first = deck[i];
-      const choices = option.count === 1 ? [null] : deck.slice(i + 1);
-      for (const second of choices) {
-        const drawn = second === null ? [first] : [first, second];
-        const state = continuation(option, drawn, () => ranges(drawn));
-        option.cache.set(second === null ? first : pairKey(first, second), state);
-        total += Math.max(-1, state.play);
+  // Share the same blocker range across every keep for a given draw.
+  // Always integrate singles and pairs. Include triples and quads once
+  // the budget covers every possible draw of that size.
+  let exactDraws = 0, combinations = 1;
+  for (let count = 1; opening && count <= 4; count++) {
+    combinations *= (deck.length + 1 - count) / count;
+    if (count > 2 && Math.round(combinations) > samples) break;
+    exactDraws = count;
+    const group = options.filter((o) => o.count === count);
+    for (const option of group) option.base = 0;
+    function integrate(drawn) {
+      const range = ranges(drawn);
+      const key = drawKey(drawn);
+      for (const option of group) {
+        const state = continuation(option, drawn, range);
+        option.base += Math.max(-1, state.play);
+        // Only a multi-payout hand can improve on collecting an ante.
+        if (state.play < -1 || state.p.odds < 2) continue;
+        // Control variate for rare, high-paying draws. Approximate the
+        // premium by assuming 12 pairing outs among ~40 live cards. Add
+        // its exact expectation here and subtract the very same proxy on
+        // sampled misses below. The approximation affects variance only.
+        state.proxy = Math.max(0, 0.3 * (table.anteWin + 2 * state.p.odds) - 2);
+        option.base += range.q * state.proxy;
+        option.cache.set(key, state);
       }
     }
-    option.base = total / option.cache.size;
+    const drawn = [];
+    function enumerate(start) {
+      if (drawn.length === count) return integrate(drawn);
+      for (let i = start; i <= deck.length - (count - drawn.length); i++) {
+        drawn.push(deck[i]);
+        enumerate(i + 1);
+        drawn.pop();
+      }
+    }
+    enumerate(0);
+    for (const option of group) option.base /= Math.round(combinations);
   }
   for (let s = 0; opening && s < samples; s++) {
     // A shuffled prefix gives each action a uniform draw plus four dealer
@@ -247,33 +279,36 @@ export function analyze({
     const dealer = [up, ...order.slice(5, 9)],
       ds = score(...dealer);
     const remaining = ds < qualifying ? order.filter((_, i) => i < 5 || i >= 9) : [];
-    const draws = [],
-      contexts = [];
-    for (let n = 1; n <= 5; n++) draws[n] = order.slice(0, n);
-    for (const option of options) {
-      const { count, cache } = option,
-        drawn = draws[count];
-      const key = count === 1 ? drawn[0] : count === 2 ? pairKey(Math.min(...drawn), Math.max(...drawn)) : -1;
-      let state = cache.get(key);
-      if (!state) {
-        state = continuation(option, drawn, () => (contexts[count] ??= ranges(drawn)));
-      }
-      // Hands that can benefit from a dealer purchase already prefer Play.
-      // Fold/Play and insurance use the public range, never the sampled dealer.
-      const extra =
-        state.play >= -1 && state.p.odds >= 2 && ds < qualifying
-          ? uplift(state.p, dealer, remaining.slice(count), ds, table)
-          : 0;
-      observe(option.stats, (option.base ?? Math.max(-1, state.play)) + extra - option.fee);
+    const draws = [], contexts = [], keys = [], live = [];
+    for (let n = 1; n <= 5; n++) {
+      const draw = draws[n] = order.slice(0, n).sort(compare);
+      if (n > exactDraws) contexts[n] = ranges(draw);
+      else if (ds < qualifying) keys[n] = drawKey(draw);
     }
-    if (progress && (s + 1) % 256 === 0) progress((s + 1) / samples);
+    for (const option of options) {
+      const { count, cache } = option;
+      const integrated = count <= exactDraws;
+      const state = integrated
+        ? ds < qualifying && cache.get(keys[count])
+        : continuation(option, draws[count], contexts[count]);
+      // Fold/Play and insurance use the public range, never the sampled dealer.
+      let value = integrated ? 0 : Math.max(-1, state.play);
+      if (state && state.play >= -1 && state.p.odds >= 2 && ds < qualifying) {
+        const cards = (live[count] ??= remaining.slice(count));
+        const buy = dealerBuyEV(state.p, dealer, cards, table.repeats, table);
+        value += Math.max(0, buy - 1) - (state.proxy ?? 0);
+      }
+      observe(option.stats, value);
+    }
+    if (progress && (s + 1) % Math.max(256, Math.floor(samples / 100)) === 0) progress((s + 1) / samples);
   }
   const bet = stand.bet + premiums / base.total;
   if (phase === 'insurance') {
     for (const amount of [0, ...Array.from({ length: Math.max(0, player.odds - 1) }, (_, i) => i + 2)])
       row('insurance-' + amount, bet + amount * stand.insurance);
   } else row('play', bet + insurance * stand.insurance);
-  for (const option of options) row(option.id, mean(option.stats), error(option.stats), false);
+  for (const { id, base, stats, fee, cache } of options)
+    row(id, (base ?? 0) + mean(stats) - fee, error(stats), base !== undefined && !cache.size);
   rows.sort((a, b) => b.ev - a.ev);
-  return { rows, samples, q, completions: base.total };
+  return { rows, samples, exactDraws, q, completions: base.total };
 }

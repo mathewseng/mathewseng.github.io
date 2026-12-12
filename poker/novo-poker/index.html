@@ -34,17 +34,31 @@
     <aside class="analysis"><div class="panel-head"><h2>Decision EVs</h2><span>Ante units</span></div><div id="trainer-analysis" aria-live="polite"></div></aside>
   </section>
   <section id="solver" class="view workspace" aria-label="Hand solver" hidden>
-    <div class="editor"><h2>Hand solver</h2><p>Enter your cards and the visible dealer cards.</p>
-      <form id="solve-form">
-        <label>Decision<select id="stage"><option value="opening">Opening hand</option><option value="final">After buying or exchanging</option><option value="insurance">Insurance before reveal</option><option value="dealer">Dealer failed to qualify</option></select></label>
-        <label>Your hand<input id="hand-input" value="As Ks Qs Js 2d" autocomplete="off" spellcheck="false" required></label>
-        <label><span id="up-label">Dealer upcard</span><input id="up-input" value="9h" autocomplete="off" spellcheck="false" required></label>
-        <label id="dead-label" hidden>Discarded or otherwise exposed cards<input id="dead-input" autocomplete="off" spellcheck="false" placeholder="Optional"></label>
-        <label class="inline-check"><input type="checkbox" id="solver-d"> Include a one-ante dealer bonus bet</label>
-        <label>Draw samples per action<select id="precision"><option value="2048">2,048 · standard</option><option value="16384">16,384 · fine</option><option value="65536">65,536 · finer</option></select></label>
-        <p>Use spaces between cards. T or 10 is ten. Suits are s, h, d, c.</p>
-        <button class="btn btn--primary" type="submit">Solve hand</button>
+    <div class="editor">
+      <form id="solve-form" novalidate>
+        <div class="solve-tools">
+          <select id="stage" aria-label="Decision"><option value="opening">Opening hand</option><option value="final">After buying or exchanging</option><option value="insurance">Insurance before reveal</option><option value="dealer">Dealer failed to qualify</option></select>
+          <button type="button" id="random-hand">Random hand</button>
+          <button type="button" id="clear-hand">Clear</button>
+        </div>
+        <div id="targets"></div>
+        <div class="pick-help"><p id="pick-hint" aria-live="polite"></p><button type="button" id="type-cards" aria-expanded="false" aria-controls="card-fields">Type cards</button></div>
+        <div id="card-fields" hidden>
+          <label>Your hand<input id="hand-input" value="As Ks Qs Js 2d" autocomplete="off" spellcheck="false"></label>
+          <label><span id="up-label">Dealer upcard</span><input id="up-input" value="9h" autocomplete="off" spellcheck="false"></label>
+          <label id="dead-label" hidden>Discards<input id="dead-input" autocomplete="off" spellcheck="false" placeholder="Optional"></label>
+          <p>Separate cards with spaces, e.g. As Kh Td 9c 2s.</p>
+        </div>
+        <div class="deck-wrap">
+          <div class="suit-key" aria-hidden="true"><span>♠</span><span>♥</span><span>♦</span><span>♣</span></div>
+          <div class="deck-matrix" id="deck" role="group" aria-label="Choose cards"></div>
+        </div>
         <p id="input-error" role="alert"></p>
+        <div class="solve-options">
+          <label id="precision-label">Draw samples<select id="precision"><option value="2048">2,048 · Quick</option><option value="16384" selected>16,384 · Standard</option><option value="65536">65,536 · Fine</option><option value="262144">262,144 · Deep</option></select></label>
+          <label class="inline-check"><input type="checkbox" id="solver-d"> Dealer bonus · 1 ante</label>
+          <button class="btn btn--primary" type="submit">Solve hand</button>
+        </div>
       </form>
     </div>
     <div class="analysis"><div class="panel-head"><h2>Action comparison</h2><span>Ante units</span></div><div id="solver-results" aria-live="polite">Solve a hand to compare its legal actions.</div></div>
