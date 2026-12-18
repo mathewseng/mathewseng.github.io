@@ -8,7 +8,7 @@ Target:
 
 Current confirmed status:
 
-- Current reported body weight: 150 lb on September 2 after the Barcelona work trip
+- Current reported body weight: 150 lb on December 17 after the Prague work trip
 - Best successful heavy single: 115 lb
 - 125 lb: failed
 - 135 lb: failed

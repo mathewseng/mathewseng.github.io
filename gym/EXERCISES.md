@@ -39,6 +39,7 @@ Exercise identifiers are stable keys. A Smith-machine press and a free-weight ba
 - `cable-lateral-raise`
 - `dumbbell-lateral-raise`
 - `cable-front-raise`
+- `front-raise-unspecified`
 - `rear-delt-machine`
 
 ## Legs

@@ -91,6 +91,7 @@ export const BUILT_IN_EXERCISE_IDS = new Set([
   "ab-wheel",
   "shoulder-cable-work",
   "lateral-raise-unspecified",
+  "front-raise-unspecified",
 ]);
 
 function issue(

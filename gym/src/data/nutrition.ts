@@ -9,6 +9,13 @@ export const nutritionEntries: NutritionEntry[] = [
       "Current body weight reported after returning from the Barcelona work trip. Weigh-in time and conditions were not supplied, so this is one observation rather than a trend.",
     dataQuality: "partial",
   },
+  {
+    id: "nutrition-2026-12-17-body-weight",
+    date: "2026-12-17",
+    bodyWeightLb: 150,
+    notes: "Reported after the Prague work trip. Weigh-in conditions unspecified.",
+    dataQuality: "partial",
+  },
 ];
 
 export const nutritionObservations: NutritionObservation[] = [
@@ -18,7 +25,7 @@ export const nutritionObservations: NutritionObservation[] = [
     value: 150,
     unit: "lb",
     status: "reported",
-    notes: "Reported at 150 lb on September 2, 2026, after the Barcelona work trip.",
+    notes: "Reported at 150 lb on December 17, 2026, after the Prague work trip.",
     dataQuality: "complete",
   },
   {

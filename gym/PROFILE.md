@@ -2,7 +2,7 @@
 
 ## Personal Details
 
-- Current reported body weight: 150 lb on September 2, 2026, after the Barcelona work trip
+- Current reported body weight: 150 lb on December 17, 2026, after the Prague work trip
 - Girlfriend's body weight: approximately 120 lb
 - Training frequency: generally 4–5 days per week
 - Current split: rotating Push / Pull / Legs

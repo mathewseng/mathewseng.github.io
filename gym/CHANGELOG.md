@@ -2,6 +2,10 @@
 
 All notable changes to the `/gym` project are recorded here.
 
+## 2026-12-17 — Return from Prague
+
+- Logged the 65-minute full-body session and 150 lb weigh-in. Added front raises with unspecified equipment.
+
 ## 2026-11-25 — Split Push Workout
 
 - Logged the 8:20 PM flat bench session and the 10:45 PM incline bench and accessories session separately.

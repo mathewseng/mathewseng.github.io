@@ -4,9 +4,9 @@ Supplement entries are personal observations, not medical recommendations.
 
 ## Current Known Information
 
-- Current reported body weight: 150 lb on September 2, 2026
-- This was reported after the Barcelona work trip; weigh-in time and conditions were not supplied.
-- One post-travel observation cannot establish a body-composition change or trend.
+- Current reported body weight: 150 lb on December 17, 2026, after the Prague work trip
+- The previous 150 lb reading was reported September 2 after the Barcelona work trip; weigh-in time and conditions were not supplied.
+- Two isolated post-travel observations cannot establish a body-composition change or trend.
 - Primary nutrition objective: support muscle growth, strength, recovery, and consistent training
 - Exact daily calories are not yet recorded
 - Exact daily protein intake is not yet recorded

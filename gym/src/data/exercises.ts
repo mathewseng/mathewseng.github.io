@@ -446,6 +446,20 @@ export const exercises: ExerciseDefinition[] = [
     notes:
       "Historical placeholder for a record that did not identify cable versus dumbbell or per-side loading.",
   }),
+  defineExercise({
+    id: "front-raise-unspecified",
+    canonicalName: "Front Raise (Equipment Unspecified)",
+    aliases: ["Front raise"],
+    category: "shoulders",
+    muscleGroups: ["front delts"],
+    equipment: ["unknown"],
+    weightMayBePerSide: true,
+    volumeCalculationMeaningful: false,
+    failureRelativelySafe: true,
+    defaultRepRange: [12, 20],
+    notes:
+      "Historical placeholder for a record that did not identify cable versus dumbbell or per-side loading.",
+  }),
 
   defineExercise({
     id: "goblet-squat",

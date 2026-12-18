@@ -1561,6 +1561,20 @@ Start: 10:45 PM. Duration: 35 minutes.
 
 Smith incline setup follows the workout plan and prior history. Cable setup and load conventions were not specified.
 
+# 35. Full Body After Prague Work Trip — December 17, 2026
+
+Duration: 65 minutes. Start time unspecified. Reported weight was 150 lb after the trip.
+
+- Bench: 85 lb × 8, 8, 8
+- Squat: 115 lb × 10, 10, 10
+- Pull-up: 4, 3, 3
+- Tricep pushdown: 30 lb × 10, 10, 10
+- Lateral raise: 10 lb × 10, 10, 10
+- Front raise: 10 lb × 10, 10, 10
+- Cable ab crunch: 70 lb × 10, 10, 10
+
+Bench and squat use the planned Smith mapping. Raise equipment, per-side loading, pull-up grip and strict form were unspecified.
+
 # Current Benchmarks
 
 ## Smith-Machine Flat Bench

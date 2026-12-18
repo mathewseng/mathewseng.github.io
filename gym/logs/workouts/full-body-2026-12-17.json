@@ -1,0 +1,193 @@
+{
+  "id": "full-body-2026-12-17",
+  "date": "2026-12-17",
+  "durationMinutes": 65,
+  "type": "full-body",
+  "title": "Full Body After Prague Work Trip",
+  "chronologyIndex": 35,
+  "dataQuality": "partial",
+  "context": {
+    "notes": "Returned from Prague work trip with no gym visits during travel. Start time and effort ratings unspecified.",
+    "sourceLabels": ["return-from-travel"]
+  },
+  "exercises": [
+    {
+      "exerciseId": "smith-flat-bench",
+      "name": "Bench",
+      "dataQuality": "partial",
+      "sets": [
+        {
+          "id": "2026-12-17-smith-flat-bench-1",
+          "reps": 8,
+          "completed": true,
+          "weightLb": 85
+        },
+        {
+          "id": "2026-12-17-smith-flat-bench-2",
+          "reps": 8,
+          "completed": true,
+          "weightLb": 85
+        },
+        {
+          "id": "2026-12-17-smith-flat-bench-3",
+          "reps": 8,
+          "completed": true,
+          "weightLb": 85
+        }
+      ],
+      "notes": "Smith mapping follows the workout plan. Equipment unconfirmed."
+    },
+    {
+      "exerciseId": "smith-squat",
+      "name": "Squat",
+      "dataQuality": "partial",
+      "sets": [
+        {
+          "id": "2026-12-17-smith-squat-1",
+          "reps": 10,
+          "completed": true,
+          "weightLb": 115
+        },
+        {
+          "id": "2026-12-17-smith-squat-2",
+          "reps": 10,
+          "completed": true,
+          "weightLb": 115
+        },
+        {
+          "id": "2026-12-17-smith-squat-3",
+          "reps": 10,
+          "completed": true,
+          "weightLb": 115
+        }
+      ],
+      "notes": "Smith mapping follows the workout plan. Equipment unconfirmed."
+    },
+    {
+      "exerciseId": "strict-pull-up",
+      "name": "Pull-Up",
+      "dataQuality": "partial",
+      "sets": [
+        {
+          "id": "2026-12-17-strict-pull-up-1",
+          "reps": 4,
+          "completed": true
+        },
+        {
+          "id": "2026-12-17-strict-pull-up-2",
+          "reps": 3,
+          "completed": true
+        },
+        {
+          "id": "2026-12-17-strict-pull-up-3",
+          "reps": 3,
+          "completed": true
+        }
+      ],
+      "notes": "Grip and strict form unconfirmed."
+    },
+    {
+      "exerciseId": "triceps-pushdown",
+      "name": "Triceps Pushdown",
+      "dataQuality": "partial",
+      "sets": [
+        {
+          "id": "2026-12-17-triceps-pushdown-1",
+          "reps": 10,
+          "completed": true,
+          "weightLb": 30
+        },
+        {
+          "id": "2026-12-17-triceps-pushdown-2",
+          "reps": 10,
+          "completed": true,
+          "weightLb": 30
+        },
+        {
+          "id": "2026-12-17-triceps-pushdown-3",
+          "reps": 10,
+          "completed": true,
+          "weightLb": 30
+        }
+      ]
+    },
+    {
+      "exerciseId": "lateral-raise-unspecified",
+      "name": "Lateral Raise",
+      "dataQuality": "partial",
+      "sets": [
+        {
+          "id": "2026-12-17-lateral-raise-unspecified-1",
+          "reps": 10,
+          "completed": true,
+          "weightLb": 10
+        },
+        {
+          "id": "2026-12-17-lateral-raise-unspecified-2",
+          "reps": 10,
+          "completed": true,
+          "weightLb": 10
+        },
+        {
+          "id": "2026-12-17-lateral-raise-unspecified-3",
+          "reps": 10,
+          "completed": true,
+          "weightLb": 10
+        }
+      ],
+      "notes": "Equipment and per-side loading unspecified."
+    },
+    {
+      "exerciseId": "front-raise-unspecified",
+      "name": "Front Raise",
+      "dataQuality": "partial",
+      "sets": [
+        {
+          "id": "2026-12-17-front-raise-unspecified-1",
+          "reps": 10,
+          "completed": true,
+          "weightLb": 10
+        },
+        {
+          "id": "2026-12-17-front-raise-unspecified-2",
+          "reps": 10,
+          "completed": true,
+          "weightLb": 10
+        },
+        {
+          "id": "2026-12-17-front-raise-unspecified-3",
+          "reps": 10,
+          "completed": true,
+          "weightLb": 10
+        }
+      ],
+      "notes": "Equipment and per-side loading unspecified."
+    },
+    {
+      "exerciseId": "cable-ab-crunch",
+      "name": "Cable Ab Crunch",
+      "dataQuality": "partial",
+      "sets": [
+        {
+          "id": "2026-12-17-cable-ab-crunch-1",
+          "reps": 10,
+          "completed": true,
+          "weightLb": 70
+        },
+        {
+          "id": "2026-12-17-cable-ab-crunch-2",
+          "reps": 10,
+          "completed": true,
+          "weightLb": 70
+        },
+        {
+          "id": "2026-12-17-cable-ab-crunch-3",
+          "reps": 10,
+          "completed": true,
+          "weightLb": 70
+        }
+      ],
+      "equipment": "Cable machine"
+    }
+  ]
+}
