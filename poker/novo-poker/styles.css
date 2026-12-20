@@ -190,6 +190,24 @@ summary {
 .analysis > div:not(.panel-head) {
   padding: 18px 20px;
 }
+.review-cards {
+  display: grid;
+  gap: 8px;
+  padding-bottom: 12px;
+  margin-bottom: 12px;
+  border-bottom: 1px solid var(--line-strong);
+}
+.review-cards h3,
+.review-cards p {
+  margin: 0 0 4px;
+}
+.review-cards .cards {
+  --card-width: clamp(30px, 8vw, 40px);
+  justify-content: flex-start;
+  flex-wrap: wrap;
+  gap: 4px;
+  min-height: 0;
+}
 .analysis .lead {
   color: var(--ink);
   font-size: 1.35rem;

@@ -136,7 +136,8 @@ function prepare() {
     saveHand();
     if (!reviews.length) {
       reviews.push({
-        hand: [...game.hand],
+        hand: [...game.initial],
+        dealer: game.originalDealer.slice(0, 1),
         phase: 'opening',
         result: { rows: [{ id: 'instant', ev: game.net, se: 0 }] },
         id: 'instant',
@@ -162,9 +163,26 @@ function prepare() {
 }
 function decide(id) {
   if (!result || game.phase === 'done') return;
-  reviews.push({ phase: game.phase, hand: [...game.hand], result, id });
+  reviews.push({
+    phase: game.phase,
+    hand: [...game.hand],
+    dealer: game.dealer.slice(0, game.phase === 'dealer' ? game.dealer.length : 1),
+    result,
+    id,
+  });
   act(game, id);
   prepare();
+}
+function reviewCards({ hand, dealer }) {
+  const row = (title, cards) =>
+    `<div><p>${title}</p><div class="cards" role="group" aria-label="${title}">${cards
+      .map((card) => PlayingCards.html(code(card)))
+      .join('')}</div></div>`;
+  return `<section class="review-cards" aria-label="Cards at this decision">
+    <h3>Cards at this decision</h3>
+    ${row('Your hand', hand)}
+    ${row(dealer.length === 1 ? 'Dealer upcard' : 'Dealer hand', dealer)}
+  </section>`;
 }
 function renderAnalysis() {
   const target = $('trainer-analysis');
@@ -180,7 +198,7 @@ function renderAnalysis() {
     : '';
   if (reviewing) {
     const v = reviews[reviewIndex];
-    target.innerHTML = chooser + comparison(v.result, v.hand, v.id);
+    target.innerHTML = chooser + reviewCards(v) + comparison(v.result, v.hand, v.id);
     if (game.phase !== 'done')
       target.innerHTML += '<button class="btn btn--ghost" id="current-ev">Show current EVs</button>';
   } else if (shown && result) target.innerHTML = chooser + comparison(result, game.hand);
