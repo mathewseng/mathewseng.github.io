@@ -22,3 +22,28 @@ test('native snapshot disables website caches before module boot without editing
   vm.runInNewContext(await readFile(join(root, 'native-adapter.js'), 'utf8'), { navigator, window: {} });
   assert.equal('serviceWorker' in navigator, false);
 });
+
+test('Daylist bundles its offline task screen and Live Activity extension', async t => {
+  if (process.platform !== 'darwin') return t.skip('requires the iPhone Simulator SDK');
+  const { spawnSync, execFileSync } = await import('node:child_process');
+  if (spawnSync('xcrun', ['--sdk', 'iphonesimulator', '--show-sdk-path']).status !== 0) {
+    return t.skip('requires Xcode with the iPhone Simulator SDK');
+  }
+  const { fileURLToPath } = await import('node:url');
+  const cwd = fileURLToPath(new URL('../daylist/', import.meta.url));
+  const build = await mkdtemp(join(tmpdir(), 'daylist-build-'));
+  t.after(() => rm(build, { recursive: true, force: true }));
+  execFileSync('xcodebuild', [
+    '-quiet', '-project', 'Daylist.xcodeproj', '-scheme', 'Daylist',
+    '-destination', 'generic/platform=iOS Simulator', '-derivedDataPath', build,
+    'CODE_SIGNING_ALLOWED=NO', 'build-for-testing',
+  ], { cwd, stdio: 'inherit' });
+  const app = join(build, 'Build/Products/Debug-iphonesimulator/Daylist.app');
+  for (const name of ['index.html', 'app.js', 'styles.css', 'hop.svg']) {
+    assert.deepEqual(await readFile(join(app, 'Web', name)), await readFile(join(cwd, 'Web', name)));
+  }
+  const plist = (path, key) => execFileSync('plutil', ['-extract', key, 'raw', '-o', '-', path], { encoding: 'utf8' }).trim();
+  assert.equal(plist(join(app, 'Info.plist'), 'NSSupportsLiveActivities'), 'true');
+  const widget = join(app, 'PlugIns/DaylistLive.appex/Info.plist');
+  assert.equal(plist(widget, 'NSExtension.NSExtensionPointIdentifier'), 'com.apple.widgetkit-extension');
+});

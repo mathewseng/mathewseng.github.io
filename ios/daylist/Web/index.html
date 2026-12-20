@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'none'; object-src 'none'; base-uri 'none'">
+  <title>Daylist</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <main inert>
+    <header>
+      <div><div id="date"></div><h1>My tasks</h1></div>
+      <img src="hop.svg" width="124" height="92" alt="">
+    </header>
+    <nav aria-label="Tasks">
+      <button data-filter="all" aria-pressed="true">All <span id="count"></span></button>
+      <button data-filter="today">Today</button>
+      <button data-filter="upcoming">Upcoming</button>
+      <button id="live" aria-label="Live Activity" aria-pressed="false"><i data-icon="live"></i>Live</button>
+    </nav>
+    <button id="warning" hidden></button>
+    <section id="scroll">
+      <div id="open" role="list" aria-label="Open tasks"></div>
+      <div id="empty" hidden><strong></strong><p></p></div>
+      <button id="completed" aria-expanded="false" hidden>
+        <i data-icon="chevron"></i>Completed <span></span>
+      </button>
+      <div id="done" role="list" aria-label="Completed tasks" hidden></div>
+    </section>
+    <footer><button class="primary" id="add"><i data-icon="plus"></i>Add task</button></footer>
+  </main>
+  <template id="row">
+    <article role="listitem">
+      <button class="check"><i data-icon="tick"></i></button>
+      <button class="edit"><span class="title"></span><span class="meta"></span></button>
+      <button class="handle" aria-haspopup="dialog"><i data-icon="grip"></i></button>
+    </article>
+  </template>
+  <dialog id="editor" aria-labelledby="editHeading">
+    <form>
+      <div class="bar">
+        <button type="button" class="cancel">Cancel</button>
+        <h2 id="editHeading" tabindex="-1"></h2>
+        <button id="save" type="submit"></button>
+      </div>
+      <input id="title" aria-label="Task name" placeholder="What needs doing?" maxlength="180" enterkeyhint="done" autocomplete="off" required>
+      <textarea aria-label="Details" id="notes" rows="3" placeholder="Add details…" maxlength="12000"></textarea>
+      <div class="date-row">
+        <label for="due"><i data-icon="calendar"></i>Due date</label>
+        <input type="checkbox" role="switch" id="due" aria-label="Due date">
+      </div>
+      <input type="datetime-local" id="dueAt" aria-label="Due date and time" hidden>
+      <div class="date-row">
+        <label for="check"><i data-icon="bell"></i>Check on</label>
+        <input type="checkbox" role="switch" id="check" aria-label="Check on">
+      </div>
+      <input type="datetime-local" id="checkAt" aria-label="Check on date and time" hidden>
+      <p id="hint"></p>
+      <button type="button" id="delete">Delete task</button>
+    </form>
+  </dialog>
+  <dialog id="actions" aria-labelledby="actionTitle">
+    <h2 id="actionTitle"></h2>
+    <p></p>
+    <div></div>
+    <button class="cancel">Cancel</button>
+  </dialog>
+  <div role="status" id="toast" hidden></div>
+</body>
+</html>

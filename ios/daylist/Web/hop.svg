@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 156 112" fill="none">
+  <style>@media(prefers-color-scheme:dark){.marks{stroke:#b2bbff}}</style>
+  <ellipse cx="81" cy="101" rx="34" ry="3" fill="#8384af" opacity=".17"/>
+  <g stroke-linecap="round" stroke-linejoin="round">
+    <g class="marks" stroke="#6269e1" stroke-width="2.4">
+      <path d="M16 53l14-2M7 62l17-2m-3 9 6-1M47 99h7m56-2h9m6-1h2"/>
+      <path d="M126 17v10m-5-5h10M24 28v7m-3.5-3.5h7"/>
+    </g>
+    <path d="M139 55q1 10 9 11-8 1-9 11-2-10-10-11 8-1 10-11Z" fill="#ffce4b" stroke="#352f52" stroke-width="1.9"/>
+    <g stroke="#292744" stroke-width="2.8" fill="#fffcf6">
+      <!-- Tail, far foot, then the leaping silhouette. -->
+      <path d="M50 68c-12 2-14-13-5-15 5-2 10 2 10 7Z"/>
+      <path d="M65 74q-8 14-18 15c-6 0-7-6-2-9l9-10 6-6"/>
+      <path d="M91 56c11 2 19-3 24-2 8 2 6 10-1 12l-19 5"/>
+      <path d="M93 53C68 42 52 56 48 70c-2 6-3 11-10 14-9 3-7 12 1 12 11 0 19-9 25-16 14 4 28-1 35-15Z"/>
+      <path d="M61 83q6-10 13-10M88 73c9 2 17 6 22 5 8-2 6-10-1-12l-12-4"/>
+      <path d="M83 48C65 48 34 39 37 29c2-7 21-4 40 3C64 21 53 8 61 6c8-3 25 10 35 21 11-3 25 2 28 13 8 6 1 17-9 19-12 3-26 1-32-11Z"/>
+      <path d="M108 40v2" stroke-width="4.5"/>
+      <path d="M125 42l-3 1 2 1" stroke-width="2"/>
+      <path d="M114 48q3 3 6 0" stroke-width="1.9"/>
+      <path d="M51 32q10 1 20 6m-2-24 16 13" stroke="#ffb0a5" stroke-width="3.5"/>
+      <ellipse cx="104" cy="50" rx="5" ry="3" fill="#ffb0a5" stroke="none"/>
+      <g fill="#6265ee">
+        <path d="M80 50C55 33 44 55 25 39l6 11-9 4c20 9 37-10 54 3Z"/>
+        <path d="M76 51q-13-1-19 13l9-2 4 6q1-9 11-12"/>
+        <path d="M82 43q4 10 18 15l-3 8Q79 61 75 50Z"/>
+      </g>
+    </g>
+  </g>
+</svg>

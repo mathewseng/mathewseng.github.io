@@ -1,0 +1,133 @@
+:root {
+  color-scheme: light dark;
+  --paper: #fffefa;
+  --ink: #242338;
+  --muted: #737282;
+  --light: #b7b6c1;
+  --line: #eae9e6;
+  --blue: #5455df;
+  --button: #5759e5;
+  --tint: #eeedff;
+  --field: #f4f3f0;
+  --red: #c64832;
+  --bottom: max(24px,env(safe-area-inset-bottom));
+  font: -apple-system-body;
+  font-family: -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif;
+  background: var(--paper);
+  color: var(--ink);
+  -webkit-text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --paper: #191922; --ink: #f4f3fa; --muted: #aaaaba; --light: #717182;
+    --line: #32323e; --blue: #abaaFF; --button: #6162e6; --tint: #303054;
+    --field: #262630; --red: #ff9786;
+  }
+}
+* { box-sizing: border-box }
+[hidden] { display:none !important }
+body, h1, h2, p { margin:0 }
+body { overscroll-behavior:none; -webkit-user-select:none; user-select:none }
+button, input, textarea { appearance:none; background:none; color:inherit; font:inherit; border:0; padding:0; margin:0 }
+button { cursor:pointer; min-height:44px; touch-action:manipulation; display:flex; align-items:center; justify-content:center; gap:8px; font-weight:500 }
+button:active { opacity:.66 }
+button:disabled { opacity:.35; cursor:default }
+button:focus-visible { outline:2px solid var(--blue); outline-offset:-2px }
+i, svg { display:block; flex:none; width:20px; height:20px }
+main {
+  max-width:600px; margin:auto; height:100dvh;
+  padding:calc(21px + env(safe-area-inset-top)) max(23px,env(safe-area-inset-right)) 0 max(23px,env(safe-area-inset-left));
+  display:flex; flex-direction:column;
+}
+header { display:flex; align-items:center; justify-content:space-between; margin-bottom:18px }
+header img { width:35%; height:auto; max-width:139px; margin-right:-5px }
+#date { font-size:.9rem; color:var(--muted); font-weight:500; letter-spacing:-.015em }
+h1 { font-size:clamp(2rem,9.8vw,2.7rem); line-height:1.12; font-weight:730; letter-spacing:-.048em; margin-top:6px }
+nav { display:flex; align-items:center; gap:4px; padding-bottom:13px; border-bottom:1px solid var(--line) }
+nav button { font-size:.94rem; padding:0 12px; color:var(--muted); font-weight:550; letter-spacing:-.015em; position:relative; gap:6px }
+nav button[aria-pressed=true] { color:var(--blue); font-weight:650 }
+nav button::before { content:""; position:absolute; inset:4px 0; border-radius:24px; z-index:-1 }
+nav button[aria-pressed=true]::before { background:var(--tint) }
+#count, #completed span { font-size:.84rem; font-variant-numeric:tabular-nums }
+#live { margin-left:auto; padding:0 10px; gap:5px; font-size:.88rem; color:var(--blue) }
+#live::before { border:1px solid var(--line); inset:5px 0 }
+#live[aria-pressed=true]::before { border-color:transparent; background:var(--button) }
+#live[aria-pressed=true] { color:white }
+#warning { color:var(--red); font-size:.9rem; padding:6px }
+#scroll { flex:1; overflow-y:auto; overscroll-behavior:contain; margin:0 -12px; padding:3px 12px 12px }
+article { display:flex; align-items:center; position:relative; min-height:68px }
+article + article::before { position:absolute; content:""; height:1px; top:0; left:38px; right:0; background:var(--line) }
+.check { margin-left:-10px; width:46px; align-self:stretch; flex:none; color:transparent }
+.check i { display:grid; place-items:center; width:24px; height:24px; border:1.65px solid var(--light); border-radius:50% }
+.check svg { width:16px; height:16px; stroke-width:3 }
+.edit { flex:1; padding:17px 2px; flex-direction:column; align-items:flex-start; text-align:left; min-width:0; gap:6px; align-self:stretch }
+.title { font-size:1.14rem; font-weight:500; letter-spacing:-.022em; overflow-wrap:anywhere; line-height:1.27 }
+.meta { display:flex; flex-wrap:wrap; align-items:center; gap:5px 12px; font-size:.84rem; color:var(--muted); font-weight:450 }
+.meta:empty { display:none }
+.meta span { display:flex; align-items:center; gap:5px }
+.meta svg { width:15px; height:15px; stroke-width:1.85 }
+.follow { color:var(--blue) }
+.late { color:var(--red) }
+.handle { width:44px; margin-right:-12px; flex:none; align-self:stretch; touch-action:none; color:var(--light); -webkit-touch-callout:none }
+.dragging { z-index:1; background:var(--paper); border-radius:14px; box-shadow:0 6px 20px #22224225 }
+.dragging::before { display:none }
+.dragging .handle { color:var(--blue) }
+#completed { width:100%; justify-content:start; color:var(--muted); border-top:1px solid var(--line); margin-top:8px; padding:18px 0 10px; font-size:.95rem; font-weight:550 }
+#completed[aria-expanded=true] i { transform:rotate(90deg) }
+#completed span { margin-left:1px; color:var(--muted); font-weight:400 }
+#done article { min-height:50px }
+#done .edit { padding-block:11px }
+#done .title { text-decoration:line-through; color:var(--muted); font-weight:400 }
+#done .check i { background:var(--blue); border:0; color:var(--paper) }
+#empty { text-align:center; color:var(--muted); padding:56px 6px; line-height:1.5 }
+#empty strong { font-size:1.15rem; color:var(--ink) }
+#empty p { margin-top:5px; font-size:.96rem }
+footer { padding:12px 0 var(--bottom) }
+.primary { min-height:56px; width:100%; border-radius:18px; font-size:1.1rem; font-weight:600; background:var(--button); color:white; box-shadow:0 5px 14px #4545cf23 }
+.primary svg { stroke-width:2.35 }
+dialog {
+  inset:auto 0 0; margin:0 auto; width:100%; max-width:600px;
+  bottom:var(--keyboard,0px); max-height:calc(100dvh - env(safe-area-inset-top) - var(--keyboard,0px) - 12px);
+  border:0; border-radius:26px 26px 0 0; padding:12px 23px var(--bottom);
+  color:var(--ink); background:var(--paper); overflow:auto; overscroll-behavior:contain;
+}
+dialog::backdrop { background:rgba(22,21,45,.28) }
+.bar { display:grid; grid-template-columns:1fr auto 1fr; align-items:center; margin-bottom:14px }
+.bar button, .cancel { color:var(--blue); min-width:44px; justify-self:start }
+h2 { font-size:1.08rem; font-weight:650; letter-spacing:-.025em; overflow-wrap:anywhere }
+#editHeading:focus { outline:none }
+#save { justify-self:end; font-weight:650; justify-content:end }
+input, textarea { width:100%; outline:0; -webkit-user-select:text; user-select:text }
+#title { font-weight:600; font-size:1.4rem; letter-spacing:-.03em; margin:7px 0 12px }
+textarea { font-size:1.05rem; resize:none; line-height:1.45; margin-bottom:12px }
+.date-row, .date-row label { display:flex; align-items:center; gap:12px }
+.date-row { border-top:1px solid var(--line); min-height:58px; justify-content:space-between }
+.date-row label { flex:1; min-height:54px; cursor:pointer }
+.date-row i { color:var(--blue) }
+input[role=switch] { width:49px; height:29px; background:var(--line); border-radius:20px; padding:3px; cursor:pointer }
+input[role=switch]::before { content:""; display:block; width:23px; height:23px; background:white; border-radius:50%; box-shadow:0 1px 4px #14134024 }
+input:checked { background:var(--button) }
+input:checked::before { transform:translateX(20px) }
+input[type=datetime-local] { min-height:46px; min-width:0; background:var(--field); border-radius:12px; padding:8px; margin:0 0 14px; text-align:center }
+input:focus-visible:not(#title) { outline:2px solid var(--blue) }
+#hint,#actions p { font-size:.92rem; color:var(--muted); line-height:1.45; margin:6px 0 18px }
+#delete, .danger { color:var(--red) }
+#delete { margin:auto }
+#actions { text-align:center; padding-top:26px }
+#actions button { width:100%; margin-top:10px; min-height:50px; border-radius:15px }
+#actions button:not(.primary) { background:var(--field) }
+#toast { position:fixed; inset:auto 22px calc(80px + var(--bottom)); margin:auto; max-width:500px; background:var(--ink); color:var(--paper); border-radius:16px; padding:14px; text-align:center }
+@media(max-width:375px) {
+  main { padding-inline:16px }
+  nav { gap:0 }
+  nav button, #live { padding:0 8px; font-size:.86rem }
+  #date { font-size:.82rem }
+}
+@media(max-height:540px) {
+  main { padding-top:env(safe-area-inset-top) }
+  header { display:none }
+  nav { padding:0 }
+  footer { padding:6px 0 max(8px,env(safe-area-inset-bottom)) }
+  .primary { min-height:44px }
+}

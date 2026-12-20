@@ -1,0 +1,598 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 46;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		0A111F8BB9958D81D44FC336 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 4713126678AE187380AE757E /* Assets.xcassets */; };
+		2A85BB2ED229FB918B0B1A39 /* DaylistAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3B0CFB572907324E45E8CFD9 /* DaylistAttributes.swift */; };
+		2F7D7B314D7B282901D41A8A /* Integrations.swift in Sources */ = {isa = PBXBuildFile; fileRef = 72DEF25839B7C5C217EE5701 /* Integrations.swift */; };
+		31C347C1964D5CA3FEF51FAC /* Web in Resources */ = {isa = PBXBuildFile; fileRef = FE950214CDE9CDB333CAF628 /* Web */; };
+		32F0568681AA2533A18580BC /* DaylistAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3B0CFB572907324E45E8CFD9 /* DaylistAttributes.swift */; };
+		89F8E857727752550D3D503B /* DaylistUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A794A0D788EE61D1AE429D8A /* DaylistUITests.swift */; };
+		AC1E79F7DE738C74F6EE35FD /* DaylistWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = 62FDCB98AEB8C114A09981FB /* DaylistWidget.swift */; };
+		BA0B445A4348291077A4A9A5 /* DaylistApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 48E6F4BCD5012A56D3B97038 /* DaylistApp.swift */; };
+		D502B85831B52165ABBF41BD /* DaylistLive.appex in Embed App Extensions */ = {isa = PBXBuildFile; fileRef = E01042A09C0BB95C2A685949 /* DaylistLive.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		E0A63073AFA18C9783723126 /* TaskList.swift in Sources */ = {isa = PBXBuildFile; fileRef = C60AFBD73817D6AF068548D4 /* TaskList.swift */; };
+		E0C5D5B61BB83F4166378661 /* TaskList.swift in Sources */ = {isa = PBXBuildFile; fileRef = C60AFBD73817D6AF068548D4 /* TaskList.swift */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		18ADFACAF7F8541230DD29E2 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 93D76C070F2D0DE65E375EA4 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 9B39B46665332C7BB3DD7E2F;
+			remoteInfo = DaylistLive;
+		};
+		C158198BDCC12969693A8535 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 93D76C070F2D0DE65E375EA4 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = C9DD239A858AC3AD3F65C55B;
+			remoteInfo = Daylist;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		1F2942037105524862CD83C0 /* Embed App Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				D502B85831B52165ABBF41BD /* DaylistLive.appex in Embed App Extensions */,
+			);
+			name = "Embed App Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
+
+/* Begin PBXFileReference section */
+		1981ED2939CF9D86B19F5DEF /* DaylistUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = DaylistUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		2BAF071BA6A8637DFEFE5F93 /* Daylist.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Daylist.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		3B0CFB572907324E45E8CFD9 /* DaylistAttributes.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = DaylistAttributes.swift; sourceTree = "<group>"; };
+		4713126678AE187380AE757E /* Assets.xcassets */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		48E6F4BCD5012A56D3B97038 /* DaylistApp.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = DaylistApp.swift; sourceTree = "<group>"; };
+		62FDCB98AEB8C114A09981FB /* DaylistWidget.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = DaylistWidget.swift; sourceTree = "<group>"; };
+		72DEF25839B7C5C217EE5701 /* Integrations.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = Integrations.swift; sourceTree = "<group>"; };
+		74E0C549CB9ED09BC09480EE /* Info.plist */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		A794A0D788EE61D1AE429D8A /* DaylistUITests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = DaylistUITests.swift; sourceTree = "<group>"; };
+		C40E0F81997F9C77AFDF1355 /* Info.plist */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		C60AFBD73817D6AF068548D4 /* TaskList.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = TaskList.swift; sourceTree = "<group>"; };
+		E01042A09C0BB95C2A685949 /* DaylistLive.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = DaylistLive.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		FE950214CDE9CDB333CAF628 /* Web */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = folder; path = Web; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		3BFF535858867F8A9CCD341C /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		6F2C6363EB6F7BC1C585FCBF /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		98700F6966E39B565177B633 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		1C526AB4200E354EDF1C90BC /* Shared */ = {
+			isa = PBXGroup;
+			children = (
+				3B0CFB572907324E45E8CFD9 /* DaylistAttributes.swift */,
+				C60AFBD73817D6AF068548D4 /* TaskList.swift */,
+			);
+			name = Shared;
+			path = Shared;
+			sourceTree = "<group>";
+		};
+		93D3CFD4AD6A035A232ED0DF /* Frameworks */ = {
+			isa = PBXGroup;
+			children = (
+			);
+			name = Frameworks;
+			sourceTree = "<group>";
+		};
+		9DE445EEC4BFB927A80FEDA3 /* App */ = {
+			isa = PBXGroup;
+			children = (
+				74E0C549CB9ED09BC09480EE /* Info.plist */,
+				48E6F4BCD5012A56D3B97038 /* DaylistApp.swift */,
+				72DEF25839B7C5C217EE5701 /* Integrations.swift */,
+				4713126678AE187380AE757E /* Assets.xcassets */,
+			);
+			name = App;
+			path = App;
+			sourceTree = "<group>";
+		};
+		B276C65765EC6E8A65F17039 /* Widget */ = {
+			isa = PBXGroup;
+			children = (
+				C40E0F81997F9C77AFDF1355 /* Info.plist */,
+				62FDCB98AEB8C114A09981FB /* DaylistWidget.swift */,
+			);
+			name = Widget;
+			path = Widget;
+			sourceTree = "<group>";
+		};
+		BF4F77E8AE868986107C7B42 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				2BAF071BA6A8637DFEFE5F93 /* Daylist.app */,
+				E01042A09C0BB95C2A685949 /* DaylistLive.appex */,
+				1981ED2939CF9D86B19F5DEF /* DaylistUITests.xctest */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		CFDA93E431C27B9568AE68CE = {
+			isa = PBXGroup;
+			children = (
+				BF4F77E8AE868986107C7B42 /* Products */,
+				93D3CFD4AD6A035A232ED0DF /* Frameworks */,
+				9DE445EEC4BFB927A80FEDA3 /* App */,
+				B276C65765EC6E8A65F17039 /* Widget */,
+				1C526AB4200E354EDF1C90BC /* Shared */,
+				FE950214CDE9CDB333CAF628 /* Web */,
+				DB17CEB9E167D1C54B7712C1 /* Tests */,
+			);
+			sourceTree = "<group>";
+		};
+		DB17CEB9E167D1C54B7712C1 /* Tests */ = {
+			isa = PBXGroup;
+			children = (
+				A794A0D788EE61D1AE429D8A /* DaylistUITests.swift */,
+			);
+			name = Tests;
+			path = Tests;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		019937480C341A622334D5FA /* DaylistUITests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 0A3D41778EC0F37D0ACED0FA /* Build configuration list for PBXNativeTarget "DaylistUITests" */;
+			buildPhases = (
+				0DB08E6B169C2DE3DFB3812C /* Sources */,
+				6F2C6363EB6F7BC1C585FCBF /* Frameworks */,
+				5EAE70CAD1FA982BF2E16063 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				93002DC49D571BB85AA54B71 /* PBXTargetDependency */,
+			);
+			name = DaylistUITests;
+			productName = DaylistUITests;
+			productReference = 1981ED2939CF9D86B19F5DEF /* DaylistUITests.xctest */;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
+		9B39B46665332C7BB3DD7E2F /* DaylistLive */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 534CC6B5834A6BDACCA1B444 /* Build configuration list for PBXNativeTarget "DaylistLive" */;
+			buildPhases = (
+				4521FAB4AD2792D25EC67F15 /* Sources */,
+				3BFF535858867F8A9CCD341C /* Frameworks */,
+				811FD23F9BD6F497F9105278 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = DaylistLive;
+			productName = DaylistLive;
+			productReference = E01042A09C0BB95C2A685949 /* DaylistLive.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
+		C9DD239A858AC3AD3F65C55B /* Daylist */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = A6FABC538A06BE457C59E616 /* Build configuration list for PBXNativeTarget "Daylist" */;
+			buildPhases = (
+				2EBBB7A13D7B4CA1D10B4A32 /* Sources */,
+				98700F6966E39B565177B633 /* Frameworks */,
+				709655AE9D36D19A8723C5DA /* Resources */,
+				1F2942037105524862CD83C0 /* Embed App Extensions */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				4305B109BBE190A8B7254582 /* PBXTargetDependency */,
+			);
+			name = Daylist;
+			productName = Daylist;
+			productReference = 2BAF071BA6A8637DFEFE5F93 /* Daylist.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		93D76C070F2D0DE65E375EA4 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				LastSwiftUpdateCheck = 1600;
+				LastUpgradeCheck = 1600;
+			};
+			buildConfigurationList = BF2DC47802EB0FC4AABA9DDF /* Build configuration list for PBXProject "Daylist" */;
+			compatibilityVersion = "Xcode 3.2";
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				en,
+				Base,
+			);
+			mainGroup = CFDA93E431C27B9568AE68CE;
+			minimizedProjectReferenceProxies = 0;
+			preferredProjectObjectVersion = 77;
+			productRefGroup = BF4F77E8AE868986107C7B42 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				C9DD239A858AC3AD3F65C55B /* Daylist */,
+				9B39B46665332C7BB3DD7E2F /* DaylistLive */,
+				019937480C341A622334D5FA /* DaylistUITests */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		5EAE70CAD1FA982BF2E16063 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		709655AE9D36D19A8723C5DA /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				0A111F8BB9958D81D44FC336 /* Assets.xcassets in Resources */,
+				31C347C1964D5CA3FEF51FAC /* Web in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		811FD23F9BD6F497F9105278 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		0DB08E6B169C2DE3DFB3812C /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				89F8E857727752550D3D503B /* DaylistUITests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		2EBBB7A13D7B4CA1D10B4A32 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				BA0B445A4348291077A4A9A5 /* DaylistApp.swift in Sources */,
+				2F7D7B314D7B282901D41A8A /* Integrations.swift in Sources */,
+				2A85BB2ED229FB918B0B1A39 /* DaylistAttributes.swift in Sources */,
+				E0A63073AFA18C9783723126 /* TaskList.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		4521FAB4AD2792D25EC67F15 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				AC1E79F7DE738C74F6EE35FD /* DaylistWidget.swift in Sources */,
+				32F0568681AA2533A18580BC /* DaylistAttributes.swift in Sources */,
+				E0C5D5B61BB83F4166378661 /* TaskList.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		4305B109BBE190A8B7254582 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			name = DaylistLive;
+			target = 9B39B46665332C7BB3DD7E2F /* DaylistLive */;
+			targetProxy = 18ADFACAF7F8541230DD29E2 /* PBXContainerItemProxy */;
+		};
+		93002DC49D571BB85AA54B71 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			name = Daylist;
+			target = C9DD239A858AC3AD3F65C55B /* Daylist */;
+			targetProxy = C158198BDCC12969693A8535 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		94A4B3CAFB8418005A423CF3 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CLANG_ENABLE_OBJC_WEAK = NO;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				INFOPLIST_FILE = Widget/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = io.github.mathewseng.daylist.live;
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Debug;
+		};
+		9C1075A00AAE20136CE4AFCB /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CLANG_ENABLE_OBJC_WEAK = NO;
+				CODE_SIGN_STYLE = Automatic;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				PRODUCT_BUNDLE_IDENTIFIER = io.github.mathewseng.daylist.uitests;
+				SDKROOT = iphoneos;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+				TEST_TARGET_NAME = Daylist;
+				VALIDATE_PRODUCT = YES;
+			};
+			name = Release;
+		};
+		AD80D3B8FFD5E4C07D8F7988 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Release;
+		};
+		AE4D67C89D96112D86F18556 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CLANG_ENABLE_OBJC_WEAK = NO;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				INFOPLIST_FILE = Widget/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = io.github.mathewseng.daylist.live;
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+				VALIDATE_PRODUCT = YES;
+			};
+			name = Release;
+		};
+		DFF8E5183B61C1EB9991DAAD /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CLANG_ENABLE_OBJC_WEAK = NO;
+				CODE_SIGN_STYLE = Automatic;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				PRODUCT_BUNDLE_IDENTIFIER = io.github.mathewseng.daylist.uitests;
+				SDKROOT = iphoneos;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+				TEST_TARGET_NAME = Daylist;
+			};
+			name = Debug;
+		};
+		E74BD449327CE73360F77458 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CLANG_ENABLE_OBJC_WEAK = NO;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				INFOPLIST_FILE = App/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = io.github.mathewseng.daylist;
+				SDKROOT = iphoneos;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Debug;
+		};
+		F23989579EA432BF77089B29 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CLANG_ENABLE_OBJC_WEAK = NO;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				INFOPLIST_FILE = App/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = io.github.mathewseng.daylist;
+				SDKROOT = iphoneos;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+				VALIDATE_PRODUCT = YES;
+			};
+			name = Release;
+		};
+		F7E9062E96D6D4E115E9327A /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"DEBUG=1",
+					"$(inherited)",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		0A3D41778EC0F37D0ACED0FA /* Build configuration list for PBXNativeTarget "DaylistUITests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				9C1075A00AAE20136CE4AFCB /* Release */,
+				DFF8E5183B61C1EB9991DAAD /* Debug */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		534CC6B5834A6BDACCA1B444 /* Build configuration list for PBXNativeTarget "DaylistLive" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				AE4D67C89D96112D86F18556 /* Release */,
+				94A4B3CAFB8418005A423CF3 /* Debug */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		A6FABC538A06BE457C59E616 /* Build configuration list for PBXNativeTarget "Daylist" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				F23989579EA432BF77089B29 /* Release */,
+				E74BD449327CE73360F77458 /* Debug */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		BF2DC47802EB0FC4AABA9DDF /* Build configuration list for PBXProject "Daylist" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				F7E9062E96D6D4E115E9327A /* Debug */,
+				AD80D3B8FFD5E4C07D8F7988 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = 93D76C070F2D0DE65E375EA4 /* Project object */;
+}
