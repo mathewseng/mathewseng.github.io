@@ -31,7 +31,7 @@ import {
   nutritionEntriesToMarkdown,
   workoutsToMarkdown,
 } from "../lib/markdownExport";
-import { exportDataAsJson, SCHEMA_VERSION, type PersistedGymData } from "../lib/storage";
+import { exportDataAsJson, readRawLocalData, SCHEMA_VERSION, type PersistedGymData } from "../lib/storage";
 import { useAppState } from "../state/AppState";
 
 function downloadText(filename: string, text: string, type: string) {
@@ -78,15 +78,32 @@ export default function Settings() {
   };
 
   function saveSettings() {
-    replaceLocalData({
-      ...localData,
-      settings: {
-        ...localData.settings,
-        creatineNoticeAcknowledged: acknowledged,
-        creatineTargetG: acknowledged ? creatineTarget : undefined,
-      },
-    });
-    toast("Settings saved in this browser.", "good");
+    try {
+      replaceLocalData({
+        ...localData,
+        settings: {
+          ...localData.settings,
+          creatineNoticeAcknowledged: acknowledged,
+          creatineTargetG: acknowledged ? creatineTarget : undefined,
+        },
+      });
+      toast("Settings saved in this browser.", "good");
+    } catch {
+      toast("Settings were not saved. Check the local data message above.", "alert");
+    }
+  }
+
+  function downloadRecoveryData() {
+    try {
+      const raw = readRawLocalData();
+      if (raw === null) {
+        toast("No browser data is available to download.", "alert");
+        return;
+      }
+      downloadText(`gym-raw-recovery-${today()}.txt`, raw, "text/plain;charset=utf-8");
+    } catch {
+      toast("Could not download recovery data. Do not clear browser storage.", "alert");
+    }
   }
 
   async function copyMarkdown() {
@@ -101,6 +118,12 @@ export default function Settings() {
   async function importFile(file: File | undefined) {
     if (!file) return;
     try {
+      if (recoveredFromInvalidData && !(await confirm({
+        title: "Replace unreadable browser data?",
+        description: "Restoring replaces the original if the backup is valid. Download the original first if you need a copy.",
+        confirmLabel: "Restore backup",
+        tone: "danger",
+      }))) return;
       const text = await file.text();
       const parsed = importLocalData(text);
       toast(
@@ -147,9 +170,15 @@ export default function Settings() {
           <div>
             <p className="text-sm font-bold">Local data needs attention</p>
             <p className="mt-1 text-xs leading-5 text-[var(--muted)]">
-              {storageError ??
-                "Invalid browser data was ignored so the seeded history could still load. Restore a known-good backup if available."}
+              {recoveredFromInvalidData
+                ? "Gym Tracker could not read your browser data. Normal saves are blocked to protect it. Download the original before restoring a known-good backup or clearing local data."
+                : storageError}
             </p>
+            {recoveredFromInvalidData && (
+              <Button className="mt-3" onClick={downloadRecoveryData}>
+                <Download size={15} aria-hidden="true" /> Download original browser data
+              </Button>
+            )}
           </div>
         </Surface>
       )}
@@ -193,7 +222,7 @@ export default function Settings() {
               <div>
                 <h3 className="text-sm font-bold">JSON backup</h3>
                 <p className="mt-0.5 text-xs text-[var(--muted)]">
-                  Best for complete restore
+                  Use Local-only backup to move browser entries. Full snapshot is for archiving.
                 </p>
               </div>
             </div>
@@ -240,7 +269,8 @@ export default function Settings() {
               <Info size={14} className="mt-0.5 shrink-0" aria-hidden="true" />
               <p className="text-xs leading-5 text-[var(--muted)]">
                 A malformed import fails before replacing valid browser data. Restoring a
-                valid backup replaces the local entries in this browser.
+                valid backup replaces the local entries in this browser. Restoring a full
+                snapshot can also override newer committed entries with matching IDs.
               </p>
             </div>
           </Surface>
@@ -335,7 +365,7 @@ export default function Settings() {
                 placeholder={acknowledged ? "Optional" : "Acknowledge notice first"}
               />
             </label>
-            <Button variant="primary" className="mt-4" onClick={saveSettings}>
+            <Button variant="primary" className="mt-4" onClick={saveSettings} disabled={recoveredFromInvalidData}>
               <Check size={14} aria-hidden="true" /> Save preference
             </Button>
           </Surface>

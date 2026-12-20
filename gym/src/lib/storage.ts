@@ -364,7 +364,30 @@ export function loadAppData(storage?: StorageLike): PersistedGymData {
   return loadAppDataWithStatus(storage).data;
 }
 
+export class UnreadableLocalDataError extends Error {
+  constructor() {
+    super("Browser data is unreadable. Download it, restore a backup, or clear local data in Settings before saving.");
+    this.name = "UnreadableLocalDataError";
+  }
+}
+
+export function readRawLocalData(storage?: StorageLike): string | null {
+  return storageOrGlobal(storage)?.getItem(STORAGE_KEY) ?? null;
+}
+
 export function saveAppData(
+  data: PersistedGymData,
+  storage?: StorageLike,
+): PersistedGymData {
+  const target = storageOrGlobal(storage);
+  if (loadAppDataWithStatus(target).recoveredFromInvalidData) {
+    throw new UnreadableLocalDataError();
+  }
+  return writeValidatedData(data, target);
+}
+
+// Used only after a normal write's recovery check or an explicit backup import.
+function writeValidatedData(
   data: PersistedGymData,
   storage?: StorageLike,
 ): PersistedGymData {
@@ -587,7 +610,7 @@ export function importDataFromJson(
     throw new Error("The selected backup is not valid JSON.");
   }
   const migrated = migrateAppData(parsed);
-  return saveAppData(migrated, storage);
+  return writeValidatedData(migrated, storage);
 }
 
 export const restoreFromBackup = importDataFromJson;

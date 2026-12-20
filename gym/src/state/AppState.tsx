@@ -17,6 +17,7 @@ import {
   importDataFromJson,
   loadAppDataWithStatus,
   saveAppData,
+  UnreadableLocalDataError,
   type PersistedGymData,
 } from "../lib/storage";
 import type { NutritionEntry, Workout } from "../lib/types";
@@ -54,6 +55,7 @@ function mergeById<T extends { id: string }>(
 export function AppStateProvider({ children }: PropsWithChildren) {
   const initial = useMemo(() => loadAppDataWithStatus(), []);
   const [localData, setLocalData] = useState<PersistedGymData>(initial.data);
+  const [recoveredFromInvalidData, setRecovery] = useState(initial.recoveredFromInvalidData);
   const [storageError, setStorageError] = useState<string | undefined>(
     initial.error?.message,
   );
@@ -62,8 +64,10 @@ export function AppStateProvider({ children }: PropsWithChildren) {
     try {
       const saved = saveAppData(next);
       setLocalData(saved);
+      setRecovery(false);
       setStorageError(undefined);
     } catch (error) {
+      if (error instanceof UnreadableLocalDataError) setRecovery(true);
       const message = error instanceof Error ? error.message : String(error);
       setStorageError(message);
       throw error;
@@ -81,7 +85,7 @@ export function AppStateProvider({ children }: PropsWithChildren) {
       workouts,
       nutritionEntries,
       localData,
-      recoveredFromInvalidData: initial.recoveredFromInvalidData,
+      recoveredFromInvalidData,
       storageError,
       isLocalWorkout: (id) => localData.workouts.some((item) => item.id === id),
       isLocalNutritionEntry: (id) =>
@@ -124,6 +128,7 @@ export function AppStateProvider({ children }: PropsWithChildren) {
       importLocalData: (json) => {
         const imported = importDataFromJson(json);
         setLocalData(imported);
+        setRecovery(false);
         setStorageError(undefined);
         return imported;
       },
@@ -131,10 +136,11 @@ export function AppStateProvider({ children }: PropsWithChildren) {
       clearAllLocalData: () => {
         clearLocalData();
         setLocalData(createEmptyAppData());
+        setRecovery(false);
         setStorageError(undefined);
       },
     };
-  }, [initial.recoveredFromInvalidData, localData, storageError]);
+  }, [recoveredFromInvalidData, localData, storageError]);
 
   return <AppStateContext.Provider value={value}>{children}</AppStateContext.Provider>;
 }

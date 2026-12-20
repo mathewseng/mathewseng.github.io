@@ -441,7 +441,7 @@ function pick(id) {
     }
     writeCards(target, [...cards, card]);
     if (target === 'hand' && cards.length >= 4 && readCards('up').length < capacity('up')) target = 'up';
-    else if (target === 'up' && cards.length + 1 === capacity('up') && readCards('hand').length < 5) target = 'hand';
+    else if (target === 'up' && cards.length + 1 === capacity('up') && readCards('hand').length < capacity('hand')) target = 'hand';
   }
   refresh();
 }

@@ -36,7 +36,7 @@
    A compact tab row above the toolbar; the Solver view hides the puzzle's
    action stage (its own buttons live in its panel). */
 .trainer-view-tabs > [role="tab"] {
-  min-height: 34px;
+  min-height: 44px;
 }
 
 .trainer-panel.is-solver > .trainer-actions {
