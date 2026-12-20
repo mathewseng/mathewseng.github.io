@@ -2,6 +2,10 @@
 
 All notable changes to the `/gym` project are recorded here.
 
+## 2026-12-19 — Push Workout
+
+- Logged the 90-minute session with three sets of eight at 95 lb on flat bench and 65 lb on incline.
+
 ## 2026-12-17 — Return from Prague
 
 - Logged the 65-minute full-body session and 150 lb weigh-in. Added front raises with unspecified equipment.

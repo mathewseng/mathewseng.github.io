@@ -1,0 +1,204 @@
+{
+  "id": "push-2026-12-19",
+  "date": "2026-12-19",
+  "startTime": "18:00",
+  "durationMinutes": 90,
+  "type": "push",
+  "title": "December 19 Push Workout",
+  "chronologyIndex": 36,
+  "dataQuality": "partial",
+  "exercises": [
+    {
+      "exerciseId": "smith-flat-bench",
+      "name": "Flat Bench",
+      "equipment": "Smith machine",
+      "dataQuality": "partial",
+      "sets": [
+        {
+          "id": "2026-12-19-smith-flat-bench-1",
+          "weightLb": 95,
+          "reps": 8,
+          "completed": true
+        },
+        {
+          "id": "2026-12-19-smith-flat-bench-2",
+          "weightLb": 95,
+          "reps": 8,
+          "completed": true
+        },
+        {
+          "id": "2026-12-19-smith-flat-bench-3",
+          "weightLb": 95,
+          "reps": 8,
+          "completed": true
+        }
+      ],
+      "notes": "Smith setup inferred from the workout plan and prior history."
+    },
+    {
+      "exerciseId": "smith-incline-bench",
+      "name": "Incline Bench",
+      "equipment": "Smith machine",
+      "dataQuality": "partial",
+      "sets": [
+        {
+          "id": "2026-12-19-smith-incline-bench-1",
+          "weightLb": 65,
+          "reps": 8,
+          "completed": true
+        },
+        {
+          "id": "2026-12-19-smith-incline-bench-2",
+          "weightLb": 65,
+          "reps": 8,
+          "completed": true
+        },
+        {
+          "id": "2026-12-19-smith-incline-bench-3",
+          "weightLb": 65,
+          "reps": 8,
+          "completed": true
+        }
+      ],
+      "notes": "Smith setup inferred from the workout plan and prior history."
+    },
+    {
+      "exerciseId": "overhead-triceps-extension",
+      "name": "Overhead Cable Triceps Extension",
+      "equipment": "Cable machine",
+      "dataQuality": "partial",
+      "sets": [
+        {
+          "id": "2026-12-19-overhead-triceps-extension-1",
+          "weightLb": 25,
+          "reps": 7,
+          "completed": true
+        },
+        {
+          "id": "2026-12-19-overhead-triceps-extension-2",
+          "weightLb": 25,
+          "reps": 7,
+          "completed": true
+        },
+        {
+          "id": "2026-12-19-overhead-triceps-extension-3",
+          "weightLb": 25,
+          "reps": 7,
+          "completed": true
+        },
+        {
+          "id": "2026-12-19-overhead-triceps-extension-4",
+          "weightLb": 25,
+          "reps": 7,
+          "completed": true
+        }
+      ],
+      "notes": "Cable setup and load convention unspecified."
+    },
+    {
+      "exerciseId": "cable-lateral-raise",
+      "name": "Cable Lateral Raise",
+      "equipment": "Cable machine",
+      "dataQuality": "partial",
+      "sets": [
+        {
+          "id": "2026-12-19-cable-lateral-raise-1",
+          "weightLb": 10,
+          "reps": 10,
+          "completed": true
+        },
+        {
+          "id": "2026-12-19-cable-lateral-raise-2",
+          "weightLb": 10,
+          "reps": 10,
+          "completed": true
+        },
+        {
+          "id": "2026-12-19-cable-lateral-raise-3",
+          "weightLb": 10,
+          "reps": 10,
+          "completed": true
+        },
+        {
+          "id": "2026-12-19-cable-lateral-raise-4",
+          "weightLb": 10,
+          "reps": 10,
+          "completed": true
+        }
+      ],
+      "notes": "Cable setup and load convention unspecified."
+    },
+    {
+      "exerciseId": "cable-front-raise",
+      "name": "Cable Front Raise",
+      "equipment": "Cable machine",
+      "dataQuality": "partial",
+      "sets": [
+        {
+          "id": "2026-12-19-cable-front-raise-1",
+          "weightLb": 10,
+          "reps": 10,
+          "completed": true
+        },
+        {
+          "id": "2026-12-19-cable-front-raise-2",
+          "weightLb": 10,
+          "reps": 10,
+          "completed": true
+        },
+        {
+          "id": "2026-12-19-cable-front-raise-3",
+          "weightLb": 10,
+          "reps": 10,
+          "completed": true
+        },
+        {
+          "id": "2026-12-19-cable-front-raise-4",
+          "weightLb": 10,
+          "reps": 10,
+          "completed": true
+        }
+      ],
+      "notes": "Cable setup and load convention unspecified."
+    },
+    {
+      "exerciseId": "cable-ab-crunch",
+      "name": "Cable Ab Crunch",
+      "equipment": "Cable machine",
+      "dataQuality": "partial",
+      "sets": [
+        {
+          "id": "2026-12-19-cable-ab-crunch-1",
+          "weightLb": 70,
+          "reps": 10,
+          "completed": true
+        },
+        {
+          "id": "2026-12-19-cable-ab-crunch-2",
+          "weightLb": 70,
+          "reps": 10,
+          "completed": true
+        },
+        {
+          "id": "2026-12-19-cable-ab-crunch-3",
+          "weightLb": 70,
+          "reps": 10,
+          "completed": true
+        },
+        {
+          "id": "2026-12-19-cable-ab-crunch-4",
+          "weightLb": 70,
+          "reps": 10,
+          "completed": true
+        },
+        {
+          "id": "2026-12-19-cable-ab-crunch-5",
+          "weightLb": 70,
+          "reps": 10,
+          "completed": true
+        }
+      ],
+      "notes": "Cable setup and load convention unspecified."
+    }
+  ]
+}

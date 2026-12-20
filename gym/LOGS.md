@@ -1575,6 +1575,19 @@ Duration: 65 minutes. Start time unspecified. Reported weight was 150 lb after t
 
 Bench and squat use the planned Smith mapping. Raise equipment, per-side loading, pull-up grip and strict form were unspecified.
 
+# 36. Push Workout — December 19, 2026
+
+Start: 6:00 PM. Duration: 90 minutes.
+
+- Flat Bench: 95 lb × 8, 8, 8
+- Incline Bench: 65 lb × 8, 8, 8
+- Overhead Cable Triceps Extension: 25 lb × 7, 7, 7, 7
+- Cable Lateral Raise: 10 lb × 10, 10, 10, 10
+- Cable Front Raise: 10 lb × 10, 10, 10, 10
+- Cable Ab Crunch: 70 lb × 10, 10, 10, 10, 10
+
+Smith setup inferred for both presses. Effort and cable load conventions were unspecified.
+
 # Current Benchmarks
 
 ## Smith-Machine Flat Bench
