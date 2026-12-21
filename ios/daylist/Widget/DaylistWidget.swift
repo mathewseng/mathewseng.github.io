@@ -20,25 +20,33 @@ private struct Titles: View {
     }
 }
 
+private struct LockScreenTasks: View {
+    @Environment(\.colorScheme) private var colorScheme
+    let state: Snapshot
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Titles(state: state)
+            if state.count > state.titles.count {
+                Text("+\(state.count - state.titles.count) more")
+                    .font(.caption.weight(.medium))
+                    .foregroundStyle(.secondary)
+            }
+        }
+        .foregroundStyle(.primary)
+        .shadow(color: (colorScheme == .dark ? Color.black : .white).opacity(0.5), radius: 2)
+        .padding(.horizontal, 18)
+        .padding(.vertical, 14)
+        .activityBackgroundTint(.clear)
+        .widgetURL(DaylistAttributes.url)
+    }
+}
+
 @main
 struct DaylistWidget: Widget {
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: DaylistAttributes.self) { context in
-            VStack(alignment: .leading, spacing: 9) {
-                HStack {
-                    Label("My tasks", systemImage: "checklist")
-                    Spacer()
-                    Text("\(context.state.count) open")
-                }
-                .font(.subheadline.bold())
-                .foregroundStyle(accent)
-                Titles(state: context.state)
-            }
-            .padding(16)
-            .foregroundStyle(Color(red: 0.14, green: 0.14, blue: 0.22))
-            .activityBackgroundTint(Color(red: 1, green: 0.995, blue: 0.975))
-            .activitySystemActionForegroundColor(accent)
-            .widgetURL(DaylistAttributes.url)
+            LockScreenTasks(state: context.state)
         } dynamicIsland: { context in
             DynamicIsland {
                 DynamicIslandExpandedRegion(.leading) {
