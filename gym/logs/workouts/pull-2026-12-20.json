@@ -10,7 +10,7 @@
   "exercises": [
     {
       "exerciseId": "strict-pull-up",
-      "name": "Pull-Up",
+      "name": "Overhand Pull-Up",
       "sets": [
         {
           "id": "2026-12-20-strict-pull-up-1",
@@ -29,7 +29,7 @@
         }
       ],
       "dataQuality": "partial",
-      "notes": "Grip and strict form unconfirmed."
+      "notes": "Overhand grip confirmed. Strict form unconfirmed."
     },
     {
       "exerciseId": "face-pull",

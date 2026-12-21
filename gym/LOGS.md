@@ -1592,14 +1592,14 @@ Smith setup inferred for both presses. Effort and cable load conventions were un
 
 Start: 11:15 PM. Duration: 70 minutes.
 
-- Pull-Up: 5, 4, 4
+- Overhand Pull-Up: 5, 4, 4
 - Face Pull: 60 lb × 10, 10, 10
 - Reverse Cable Fly: 10 lb × 10, 10, 10, 10
 - Incline Dumbbell Curl: 15 lb × 10, 10, 10, 10
 - Spider Dumbbell Curl: 20 lb × 10, 10, 10, 10
 - Cable Ab Crunch: 70 lb × 10, 10, 10, 10
 
-Pull-up grip and strict form were unspecified. Curl loads follow the prior per-dumbbell convention.
+Overhand grip confirmed. Strict form was unspecified. Curl loads follow the prior per-dumbbell convention.
 
 # Current Benchmarks
 

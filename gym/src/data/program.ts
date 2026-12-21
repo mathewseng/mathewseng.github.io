@@ -135,7 +135,7 @@ export const programTemplates: ProgramTemplate[] = [
     exercises: [
       {
         exerciseId: "strict-pull-up",
-        label: "Strict Pull-Up",
+        label: "Strict Overhand Pull-Up",
         sets: 5,
         reps: 3,
         notes:

@@ -31,7 +31,7 @@
 ## Main Goals
 
 1. Smith-machine bench press 145 lb.
-2. Perform 10 strict pull-ups.
+2. Perform 10 strict pull-ups. Use overhand grip by default from December 20, 2026 onward for consistent comparisons.
 3. Build muscle.
 4. Pick up and carry a 120 lb person comfortably.
 5. Train consistently on a 4–5 day Push / Pull / Legs schedule.

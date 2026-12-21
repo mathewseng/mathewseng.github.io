@@ -253,7 +253,7 @@ function healthyTemplate(type: WorkoutType): SuggestedExercise[] {
       ];
     case "pull":
       return [
-        exercise("strict-pull-up", "Strict pull-up", 5, [3, 4], [2, 3], {
+        exercise("strict-pull-up", "Strict overhand pull-up", 5, [3, 4], [2, 3], {
           notes:
             "Use submaximal sets and add one total repetition when form stays strict.",
         }),
