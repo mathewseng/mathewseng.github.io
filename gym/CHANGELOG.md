@@ -2,6 +2,10 @@
 
 All notable changes to the `/gym` project are recorded here.
 
+## 2026-12-20 — Pull Workout
+
+- Logged the 70-minute session with 13 pull-ups across three sets.
+
 ## 2026-12-19 — Push Workout
 
 - Logged the 90-minute session with three sets of eight at 95 lb on flat bench and 65 lb on incline.

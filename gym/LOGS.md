@@ -1588,6 +1588,19 @@ Start: 6:00 PM. Duration: 90 minutes.
 
 Smith setup inferred for both presses. Effort and cable load conventions were unspecified.
 
+# 37. Pull Workout — December 20, 2026
+
+Start: 11:15 PM. Duration: 70 minutes.
+
+- Pull-Up: 5, 4, 4
+- Face Pull: 60 lb × 10, 10, 10
+- Reverse Cable Fly: 10 lb × 10, 10, 10, 10
+- Incline Dumbbell Curl: 15 lb × 10, 10, 10, 10
+- Spider Dumbbell Curl: 20 lb × 10, 10, 10, 10
+- Cable Ab Crunch: 70 lb × 10, 10, 10, 10
+
+Pull-up grip and strict form were unspecified. Curl loads follow the prior per-dumbbell convention.
+
 # Current Benchmarks
 
 ## Smith-Machine Flat Bench

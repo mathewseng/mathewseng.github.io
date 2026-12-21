@@ -1,0 +1,200 @@
+{
+  "id": "pull-2026-12-20",
+  "date": "2026-12-20",
+  "startTime": "23:15",
+  "durationMinutes": 70,
+  "type": "pull",
+  "title": "December 20 Pull Workout",
+  "chronologyIndex": 37,
+  "dataQuality": "partial",
+  "exercises": [
+    {
+      "exerciseId": "strict-pull-up",
+      "name": "Pull-Up",
+      "sets": [
+        {
+          "id": "2026-12-20-strict-pull-up-1",
+          "reps": 5,
+          "completed": true
+        },
+        {
+          "id": "2026-12-20-strict-pull-up-2",
+          "reps": 4,
+          "completed": true
+        },
+        {
+          "id": "2026-12-20-strict-pull-up-3",
+          "reps": 4,
+          "completed": true
+        }
+      ],
+      "dataQuality": "partial",
+      "notes": "Grip and strict form unconfirmed."
+    },
+    {
+      "exerciseId": "face-pull",
+      "name": "Face Pull",
+      "sets": [
+        {
+          "id": "2026-12-20-face-pull-1",
+          "reps": 10,
+          "completed": true,
+          "weightLb": 60
+        },
+        {
+          "id": "2026-12-20-face-pull-2",
+          "reps": 10,
+          "completed": true,
+          "weightLb": 60
+        },
+        {
+          "id": "2026-12-20-face-pull-3",
+          "reps": 10,
+          "completed": true,
+          "weightLb": 60
+        }
+      ],
+      "dataQuality": "partial"
+    },
+    {
+      "exerciseId": "reverse-cable-fly",
+      "name": "Reverse Cable Fly",
+      "sets": [
+        {
+          "id": "2026-12-20-reverse-cable-fly-1",
+          "reps": 10,
+          "completed": true,
+          "weightLb": 10
+        },
+        {
+          "id": "2026-12-20-reverse-cable-fly-2",
+          "reps": 10,
+          "completed": true,
+          "weightLb": 10
+        },
+        {
+          "id": "2026-12-20-reverse-cable-fly-3",
+          "reps": 10,
+          "completed": true,
+          "weightLb": 10
+        },
+        {
+          "id": "2026-12-20-reverse-cable-fly-4",
+          "reps": 10,
+          "completed": true,
+          "weightLb": 10
+        }
+      ],
+      "dataQuality": "partial",
+      "equipment": "Cable machine",
+      "notes": "Setup and load convention unspecified."
+    },
+    {
+      "exerciseId": "incline-curl",
+      "name": "Incline Dumbbell Curl",
+      "sets": [
+        {
+          "id": "2026-12-20-incline-curl-1",
+          "reps": 10,
+          "completed": true,
+          "weightLb": 15,
+          "perSide": true
+        },
+        {
+          "id": "2026-12-20-incline-curl-2",
+          "reps": 10,
+          "completed": true,
+          "weightLb": 15,
+          "perSide": true
+        },
+        {
+          "id": "2026-12-20-incline-curl-3",
+          "reps": 10,
+          "completed": true,
+          "weightLb": 15,
+          "perSide": true
+        },
+        {
+          "id": "2026-12-20-incline-curl-4",
+          "reps": 10,
+          "completed": true,
+          "weightLb": 15,
+          "perSide": true
+        }
+      ],
+      "dataQuality": "partial",
+      "equipment": "Dumbbells",
+      "notes": "Per-dumbbell load follows prior logs."
+    },
+    {
+      "exerciseId": "spider-curl",
+      "name": "Spider Dumbbell Curl",
+      "sets": [
+        {
+          "id": "2026-12-20-spider-curl-1",
+          "reps": 10,
+          "completed": true,
+          "weightLb": 20,
+          "perSide": true
+        },
+        {
+          "id": "2026-12-20-spider-curl-2",
+          "reps": 10,
+          "completed": true,
+          "weightLb": 20,
+          "perSide": true
+        },
+        {
+          "id": "2026-12-20-spider-curl-3",
+          "reps": 10,
+          "completed": true,
+          "weightLb": 20,
+          "perSide": true
+        },
+        {
+          "id": "2026-12-20-spider-curl-4",
+          "reps": 10,
+          "completed": true,
+          "weightLb": 20,
+          "perSide": true
+        }
+      ],
+      "dataQuality": "partial",
+      "equipment": "Dumbbells",
+      "notes": "Per-dumbbell load follows prior logs."
+    },
+    {
+      "exerciseId": "cable-ab-crunch",
+      "name": "Cable Ab Crunch",
+      "sets": [
+        {
+          "id": "2026-12-20-cable-ab-crunch-1",
+          "reps": 10,
+          "completed": true,
+          "weightLb": 70
+        },
+        {
+          "id": "2026-12-20-cable-ab-crunch-2",
+          "reps": 10,
+          "completed": true,
+          "weightLb": 70
+        },
+        {
+          "id": "2026-12-20-cable-ab-crunch-3",
+          "reps": 10,
+          "completed": true,
+          "weightLb": 70
+        },
+        {
+          "id": "2026-12-20-cable-ab-crunch-4",
+          "reps": 10,
+          "completed": true,
+          "weightLb": 70
+        }
+      ],
+      "dataQuality": "partial",
+      "equipment": "Cable machine",
+      "notes": "Setup and load convention unspecified."
+    }
+  ]
+}
