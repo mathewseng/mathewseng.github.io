@@ -4,8 +4,91 @@ const { pathToFileURL } = require("node:url");
 const { launchQuietBrowser } = require("../../../scripts/quiet-browser.cjs");
 const playwright = require("playwright");
 
+async function checkReminderRouting(page, click) {
+  const task = (id, title, done = false) => ({id, title, done, notes:"", due:null, check:null});
+  const items = [task("a", "Alpha"), task("b", "Bravo"), task("c", "Charlie"), task("d", "Done", true)];
+  const open = id => page.evaluate(id => window.daylist.open(id), id);
+  const load = items => page.evaluate(items => window.daylist.load(items), items);
+  const editorClosed = async () => {
+    await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+    assert.equal(await page.locator("#editor").evaluate(node => node.open), false);
+  };
+  const title = async text => {
+    await page.waitForFunction(text => document.querySelector("#editor").open && document.querySelector("#title").value === text, text);
+  };
+  // A warm tap must not overwrite a draft, and cancelling should open the queued task once.
+  await click("#editor .cancel");
+  await load(items);
+  await open("a");
+  await page.fill("#notes", "Unfinished notes");
+  await open("b");
+  await open("b");
+  await title("Alpha");
+  assert.equal(await page.inputValue("#notes"), "Unfinished notes");
+  await click("#editor .cancel");
+  await title("Bravo");
+  await click("#editor .cancel");
+  await editorClosed();
+  await open("a");
+  await title("Alpha");
+  assert.equal(await page.inputValue("#notes"), "");
+
+  // A save keeps its own task and posts before the deferred task is shown; latest tap wins.
+  await page.fill("#title", "Alpha saved");
+  await open("b");
+  await open("c");
+  await open("");
+  await click("#save");
+  await title("Charlie");
+  const saved = await page.evaluate(() => window.messages.filter(m => m.action === "save").at(-1).tasks);
+  assert.equal(saved.find(t => t.id === "a").title, "Alpha saved");
+  assert.equal(saved.find(t => t.id === "c").title, "Charlie");
+  await click("#editor .cancel");
+
+  // Closing a confirmation alone must not jump away from the draft.
+  await open("a");
+  await click("#delete");
+  await open("b");
+  await click("#actions .cancel");
+  await title("Alpha saved");
+  await click("#editor .cancel");
+  await title("Bravo");
+
+  // A target deleted by a nested confirmation must not reopen, nor should a completed task.
+  await click("#delete");
+  await open("b");
+  await click("#actions .danger");
+  await open("d");
+  await open("b");
+  await editorClosed();
+  // Queued targets are resolved against current state when the dialog closes.
+  for (const changed of [[], [task("c", "Charlie", true)]]) {
+    await load(items);
+    await open("a");
+    await open("c");
+    await load([task("a", "Alpha"), ...changed]);
+    await click("#editor .cancel");
+    await editorClosed();
+  }
+
+  // A stand-alone action sheet also defers navigation until it closes.
+  await load(items);
+  await click(".handle");
+  await open("c");
+  assert.equal(await page.locator("#editor").evaluate(node => node.open), false);
+  await click("#actions .cancel");
+  await title("Charlie");
+
+  // Cold startup: notification bridge call arrives before initial data hydration.
+  await page.reload();
+  await open("c");
+  await load(items);
+  await title("Charlie");
+}
+
 async function check(type) {
-  const browser = await launchQuietBrowser(type);
+  const executablePath = type.name() === "chromium" ? process.env.DAYLIST_CHROMIUM_PATH : undefined;
+  const browser = await launchQuietBrowser(type, {executablePath});
   try {
     const context = await browser.newContext({
       viewport: {width: 390, height: 780}, isMobile: true, hasTouch: true
@@ -87,6 +170,7 @@ async function check(type) {
     await page.evaluate(id => { window.daylist.status(true, ""); window.daylist.open(id); }, saved.id);
     assert.equal(await page.inputValue("#title"), "Native save");
     assert.equal(await page.getAttribute("#live", "aria-pressed"), "true");
+    await checkReminderRouting(page, click);
     assert.deepEqual(errors, []);
     console.log(type.name(), "Daylist browser checks passed");
   } finally {
@@ -95,5 +179,6 @@ async function check(type) {
 }
 
 (async () => {
-  for (const type of [playwright.webkit, playwright.chromium]) await check(type);
+  const names = (process.env.DAYLIST_BROWSERS || "webkit,chromium").split(",");
+  for (const name of names) await check(playwright[name]);
 })();

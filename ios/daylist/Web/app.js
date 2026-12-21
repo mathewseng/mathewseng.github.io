@@ -22,6 +22,7 @@ for (const root of [document, $("#row").content]) {
 }
 
 let tasks = [], filter = "all", editing, active = false, dragging, toastTimer;
+let loaded = false, pendingReminder = "";
 const editor = $("#editor"), actions = $("#actions"), scrollArea = $("#scroll");
 const dates = ["due", "check"];
 const day = date => new Date(date).toDateString();
@@ -289,12 +290,34 @@ $("#live").onclick = () => {
     [[active ? "Stop Live Activity" : "Start Live Activity", () => native.postMessage({action:active ? "stop" : "start"}), "primary"]]);
 };
 
+function openFromHost(id) {
+  const item = id && tasks.find(t => t.id === id && !t.done);
+  if (id && !item) return;
+  filter = "all";
+  render();
+  scrollArea.scrollTop = 0;
+  if (item) edit(item);
+}
+
+function openPendingReminder() {
+  if (!loaded || !pendingReminder || editor.open || actions.open) return;
+  const id = pendingReminder;
+  pendingReminder = "";
+  openFromHost(id);
+}
+
+// Dialog close fires after the current save/delete handler finishes updating tasks.
+editor.addEventListener("close", openPendingReminder);
+actions.addEventListener("close", openPendingReminder);
+
 // The iPhone host owns the durable copy and all operating-system integrations.
 window.daylist = {
   load(items) {
     tasks = items;
     render();
     $("main").inert = false;
+    loaded = true;
+    openPendingReminder();
   },
   status(isActive, message) {
     active = isActive;
@@ -303,12 +326,14 @@ window.daylist = {
   },
   toast,
   open(id) {
-    if (editor.open || actions.open) return;
-    filter = "all";
-    render();
-    scrollArea.scrollTop = 0;
-    const item = tasks.find(t => t.id === id);
-    if (item) edit(item);
+    // A list-only Live Activity tap must not displace a queued reminder.
+    if (!id) {
+      if (loaded && !editor.open && !actions.open && !pendingReminder) openFromHost("");
+      return;
+    }
+    // Keep only the latest target. A duplicate for the visible editor needs no reopen.
+    pendingReminder = editor.open && editing?.id === id ? "" : id;
+    openPendingReminder();
   }
 };
 window.visualViewport?.addEventListener("resize", () => {
