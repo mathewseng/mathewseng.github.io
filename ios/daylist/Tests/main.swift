@@ -33,3 +33,27 @@ try file.save([])
 let empty = try file.load()
 precondition(empty.isEmpty)
 print("Daylist storage, reminder scheduling and Live Activity snapshots passed.")
+
+let suite = "Daylist.tests." + UUID().uuidString
+let defaults = UserDefaults(suiteName: suite)!
+defer { defaults.removePersistentDomain(forName: suite) }
+let preference = LivePreference(defaults: defaults, hasRunningActivity: false)
+precondition(!preference.shouldStart(snapshot, isActive: false, inForeground: true))
+preference.enabled = true
+let reopened = LivePreference(defaults: defaults, hasRunningActivity: false)
+precondition(reopened.shouldStart(snapshot, isActive: false, inForeground: true))
+precondition(!reopened.shouldStart(snapshot, isActive: true, inForeground: true))
+precondition(!reopened.shouldStart(snapshot, isActive: false, inForeground: false))
+precondition(!reopened.shouldStart(Snapshot([]), isActive: false, inForeground: true))
+precondition(reopened.shouldStart(snapshot, isActive: false, inForeground: true))
+reopened.enabled = false
+precondition(!LivePreference(defaults: defaults, hasRunningActivity: true).enabled)
+precondition(!LivePreference(defaults: defaults, hasRunningActivity: false).enabled)
+defaults.removePersistentDomain(forName: suite)
+precondition(LivePreference(defaults: defaults, hasRunningActivity: true).enabled)
+let widgetData = try JSONEncoder().encode(snapshot)
+let widget = try JSONDecoder().decode(Snapshot.self, from: widgetData)
+precondition(widget == snapshot)
+let fields = try JSONSerialization.jsonObject(with: widgetData) as! [String: Any]
+precondition(Set(fields.keys) == ["count", "titles"])
+print("Live restart, explicit stop and widget data checks passed.")

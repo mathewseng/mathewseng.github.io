@@ -167,6 +167,22 @@ async function check(type) {
     await click("#live");
     await click("#actions .primary");
     assert.equal(await page.evaluate(() => window.messages.at(-1).action), "start");
+    await page.evaluate(() => window.daylist.status(true, "", true));
+    await click("#live");
+    assert.match(await page.textContent("#actions p"), /restarts/);
+    await click("#actions .primary");
+    assert.equal(await page.evaluate(() => window.messages.at(-1).action), "stop");
+    // A failed restart or an empty list must still let the user disable Live.
+    await page.evaluate(() => window.daylist.status(false, "", true));
+    await click("#live");
+    await page.getByText("Turn off Live", {exact:true}).click();
+    assert.equal(await page.evaluate(() => window.messages.at(-1).action), "stop");
+    await page.evaluate(() => window.daylist.load([]));
+    await click("#live");
+    assert.match(await page.textContent("#actions p"), /resume/);
+    await page.getByText("Turn off Live", {exact:true}).click();
+    assert.equal(await page.evaluate(() => window.messages.at(-1).action), "stop");
+    await page.evaluate(item => window.daylist.load([item]), saved);
     await page.evaluate(id => { window.daylist.status(true, ""); window.daylist.open(id); }, saved.id);
     assert.equal(await page.inputValue("#title"), "Native save");
     assert.equal(await page.getAttribute("#live", "aria-pressed"), "true");

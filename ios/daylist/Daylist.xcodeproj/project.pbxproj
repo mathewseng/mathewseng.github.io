@@ -52,6 +52,7 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		46EA30E85DCC7C60E8601541 /* Daylist.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = Daylist.entitlements; sourceTree = "<group>"; };
 		1981ED2939CF9D86B19F5DEF /* DaylistUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = DaylistUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		2BAF071BA6A8637DFEFE5F93 /* Daylist.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Daylist.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		3B0CFB572907324E45E8CFD9 /* DaylistAttributes.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = DaylistAttributes.swift; sourceTree = "<group>"; };
@@ -95,6 +96,7 @@
 		1C526AB4200E354EDF1C90BC /* Shared */ = {
 			isa = PBXGroup;
 			children = (
+				46EA30E85DCC7C60E8601541 /* Daylist.entitlements */,
 				3B0CFB572907324E45E8CFD9 /* DaylistAttributes.swift */,
 				C60AFBD73817D6AF068548D4 /* TaskList.swift */,
 			);
@@ -331,7 +333,8 @@
 				APPLICATION_EXTENSION_API_ONLY = YES;
 				CLANG_ENABLE_OBJC_WEAK = NO;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
+				CODE_SIGN_ENTITLEMENTS = Shared/Daylist.entitlements;
+				CURRENT_PROJECT_VERSION = 2;
 				INFOPLIST_FILE = Widget/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
 				MARKETING_VERSION = 1.0;
@@ -421,7 +424,8 @@
 				APPLICATION_EXTENSION_API_ONLY = YES;
 				CLANG_ENABLE_OBJC_WEAK = NO;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
+				CODE_SIGN_ENTITLEMENTS = Shared/Daylist.entitlements;
+				CURRENT_PROJECT_VERSION = 2;
 				INFOPLIST_FILE = Widget/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
 				MARKETING_VERSION = 1.0;
@@ -457,7 +461,8 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CLANG_ENABLE_OBJC_WEAK = NO;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
+				CODE_SIGN_ENTITLEMENTS = Shared/Daylist.entitlements;
+				CURRENT_PROJECT_VERSION = 2;
 				INFOPLIST_FILE = App/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
 				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
@@ -477,7 +482,8 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CLANG_ENABLE_OBJC_WEAK = NO;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
+				CODE_SIGN_ENTITLEMENTS = Shared/Daylist.entitlements;
+				CURRENT_PROJECT_VERSION = 2;
 				INFOPLIST_FILE = App/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
 				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";

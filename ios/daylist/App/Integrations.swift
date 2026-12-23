@@ -1,6 +1,8 @@
 import ActivityKit
 import UserNotifications
 import Foundation
+import UIKit
+import WidgetKit
 
 @MainActor
 final class Integrations {
@@ -8,58 +10,96 @@ final class Integrations {
     private let center = UNUserNotificationCenter.current()
     private var syncTask: Task<Void, Never>?
     private var warning = ""
-    var onStatus: ((Bool, String) -> Void)?
+    private lazy var live = LivePreference(hasRunningActivity: !running.isEmpty)
+    private let widgetQueue = DispatchQueue(label: "Daylist.widget")
+    private var widgetSnapshot: Snapshot?
+    var onStatus: ((Bool, String, Bool) -> Void)?
     var onError: ((String) -> Void)?
 
     private var running: [Live] {
         Live.activities.filter { $0.activityState == .active || $0.activityState == .stale }
     }
 
+    private func reportStatus() {
+        onStatus?(!running.isEmpty, warning, live.enabled)
+    }
+
     func setLive(_ enabled: Bool, items: [ListItem]) {
-        if enabled {
-            guard running.isEmpty, items.contains(where: { !$0.done }) else { return }
+        live.enabled = enabled
+        refresh(items)
+    }
+
+    private func updateWidget(_ snapshot: Snapshot) {
+        guard widgetSnapshot != snapshot else { return }
+        widgetSnapshot = snapshot
+        widgetQueue.async { [weak self] in
+            guard WidgetSnapshot.read() != snapshot else { return }
+            do {
+                try WidgetSnapshot.write(snapshot)
+                WidgetCenter.shared.reloadTimelines(ofKind: WidgetSnapshot.kind)
+            } catch {
+                DispatchQueue.main.async { [weak self] in
+                    guard let self, self.widgetSnapshot == snapshot else { return }
+                    self.widgetSnapshot = nil
+                    self.onError?("Couldn’t refresh the Lock Screen widget. Reopen Daylist to retry.")
+                }
+            }
+        }
+    }
+
+    private func updateLive(_ snapshot: Snapshot) async {
+        let current = running
+        if live.shouldStart(snapshot, isActive: !current.isEmpty,
+                            inForeground: UIApplication.shared.applicationState == .active) {
             guard ActivityAuthorizationInfo().areActivitiesEnabled else {
+                live.enabled = false
                 onError?("Allow Live Activities in Settings for Daylist.")
                 return
             }
             do {
                 _ = try Live.request(attributes: DaylistAttributes(),
-                                     content: ActivityContent(state: Snapshot(items), staleDate: nil),
+                                     content: ActivityContent(state: snapshot, staleDate: nil),
                                      pushType: nil)
-                onStatus?(true, warning)
             } catch {
                 onError?("Couldn’t start the Live Activity. \(error.localizedDescription)")
             }
-        } else {
-            Task {
-                for activity in running { await activity.end(nil, dismissalPolicy: .immediate) }
-                onStatus?(false, warning)
+        }
+        for activity in current {
+            guard !Task.isCancelled else { return }
+            if !live.enabled || snapshot.count == 0 {
+                await activity.end(nil, dismissalPolicy: .immediate)
+            } else if activity.content.state != snapshot {
+                await activity.update(ActivityContent(state: snapshot, staleDate: nil))
             }
         }
     }
 
-    // Serialize refreshes so a slow permission prompt cannot restore an old reminder.
+    // Keep activity changes independent of notification permission prompts.
+    private var liveTask: Task<Void, Never>?
+
     func refresh(_ items: [ListItem]) {
+        let snapshot = Snapshot(items)
+        updateWidget(snapshot)
+        let lastLive = liveTask
+        lastLive?.cancel()
+        liveTask = Task {
+            await lastLive?.value
+            guard !Task.isCancelled else { return }
+            await updateLive(snapshot)
+            if !Task.isCancelled { reportStatus() }
+        }
+
         let previous = syncTask
         previous?.cancel()
         syncTask = Task {
             await previous?.value
             guard !Task.isCancelled else { return }
-            let snapshot = Snapshot(items)
-            for activity in running {
-                if snapshot.count == 0 {
-                    await activity.end(nil, dismissalPolicy: .immediate)
-                } else if activity.content.state != snapshot {
-                    await activity.update(ActivityContent(state: snapshot, staleDate: nil))
-                }
-            }
-            onStatus?(!running.isEmpty, warning)
             do {
                 warning = try await reconcile(items)
             } catch {
                 warning = "Couldn’t schedule alerts. Check notification settings."
             }
-            if !Task.isCancelled { onStatus?(!running.isEmpty, warning) }
+            if !Task.isCancelled { reportStatus() }
         }
     }
 

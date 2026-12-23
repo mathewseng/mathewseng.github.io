@@ -81,8 +81,8 @@ final class TaskScreen: UIViewController, WKNavigationDelegate, WKScriptMessageH
         browser.autoresizingMask = [.flexibleWidth, .flexibleHeight]
         browser.frame = view.bounds
         view.addSubview(browser)
-        integrations.onStatus = { [weak self] active, warning in
-            self?.send("status", [active, warning])
+        integrations.onStatus = { [weak self] active, warning, enabled in
+            self?.send("status", [active, warning, enabled])
         }
         integrations.onError = { [weak self] message in self?.send("toast", [message]) }
         loadPage()

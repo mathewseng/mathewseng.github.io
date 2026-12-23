@@ -64,3 +64,25 @@ struct TaskFile {
         try JSONEncoder().encode(items).write(to: url, options: .atomic)
     }
 }
+
+// Keep the user's choice separate from the lifetime of an ActivityKit session.
+struct LivePreference {
+    private let defaults: UserDefaults
+    private let key = "restartLiveActivity"
+
+    init(defaults: UserDefaults = .standard, hasRunningActivity: Bool) {
+        self.defaults = defaults
+        if defaults.object(forKey: key) == nil && hasRunningActivity {
+            enabled = true
+        }
+    }
+
+    var enabled: Bool {
+        get { defaults.bool(forKey: key) }
+        nonmutating set { defaults.set(newValue, forKey: key) }
+    }
+
+    func shouldStart(_ snapshot: Snapshot, isActive: Bool, inForeground: Bool) -> Bool {
+        enabled && !isActive && inForeground && snapshot.count > 0
+    }
+}

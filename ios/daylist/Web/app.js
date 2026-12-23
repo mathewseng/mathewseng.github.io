@@ -21,7 +21,7 @@ for (const root of [document, $("#row").content]) {
   root.querySelectorAll("[data-icon]").forEach(i => i.innerHTML = icon(i.dataset.icon));
 }
 
-let tasks = [], filter = "all", editing, active = false, dragging, toastTimer;
+let tasks = [], filter = "all", editing, active = false, liveEnabled = false, dragging, toastTimer;
 let loaded = false, pendingReminder = "";
 const editor = $("#editor"), actions = $("#actions"), scrollArea = $("#scroll");
 const dates = ["due", "check"];
@@ -284,10 +284,19 @@ function toast(message) {
 $("#warning").onclick = () => native?.postMessage({action:"settings"});
 $("#live").onclick = () => {
   if (!native) return choose("Live Activity", "Open Daylist on iPhone to show tasks on your Lock Screen.", []);
-  if (!active && !tasks.some(t => !t.done)) return choose("Live Activity", "Add a task to get started.", [["Add task", () => edit(), "primary"]]);
-  choose("Live Activity", active ? "Your first three open tasks appear on the Lock Screen. Tap the activity to return here." :
-    "Show your first three open tasks on the Lock Screen and the count in the Dynamic Island for up to 8 hours.",
-    [[active ? "Stop Live Activity" : "Start Live Activity", () => native.postMessage({action:active ? "stop" : "start"}), "primary"]]);
+  const hasTasks = tasks.some(t => !t.done);
+  const start = ["Start Live Activity", () => native.postMessage({action:"start"}), "primary"];
+  const stop = () => native.postMessage({action:"stop"});
+  const add = ["Add task", () => edit(), "primary"];
+  if (!hasTasks) {
+    return choose("Live Activity", liveEnabled ? "Live will resume when you add a task." : "Add a task to get started.",
+      liveEnabled ? [add, ["Turn off Live", stop]] : [add]);
+  }
+  if (active) {
+    return choose("Live Activity", "Live restarts when you reopen Daylist after it expires. Stop here to turn it off. For an always-visible list, add the Daylist widget to your Lock Screen.", [["Stop Live Activity", stop, "primary"]]);
+  }
+  choose("Live Activity", "Show up to three task titles on your Lock Screen. After 8 hours, Live restarts the next time you open Daylist.",
+    liveEnabled ? [start, ["Turn off Live", stop]] : [start]);
 };
 
 function openFromHost(id) {
@@ -319,7 +328,8 @@ window.daylist = {
     loaded = true;
     openPendingReminder();
   },
-  status(isActive, message) {
+  status(isActive, message, enabled = isActive) {
+    liveEnabled = enabled;
     active = isActive;
     $("#live").setAttribute("aria-pressed", active);
     warning(message);
