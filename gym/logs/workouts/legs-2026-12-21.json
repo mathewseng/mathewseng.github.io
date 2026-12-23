@@ -1,0 +1,71 @@
+{
+  "id": "legs-2026-12-21",
+  "date": "2026-12-21",
+  "durationMinutes": 30,
+  "type": "legs",
+  "title": "December 21 Legs Workout",
+  "chronologyIndex": 38,
+  "dataQuality": "partial",
+  "exercises": [
+    {
+      "exerciseId": "hip-thrust",
+      "name": "Barbell Hip Thrust",
+      "equipment": "Barbell",
+      "dataQuality": "partial",
+      "sets": [
+        {
+          "id": "2026-12-21-hip-thrust-1",
+          "weightLb": 25,
+          "reps": 10,
+          "completed": true
+        },
+        {
+          "id": "2026-12-21-hip-thrust-2",
+          "weightLb": 45,
+          "reps": 10,
+          "completed": true
+        },
+        {
+          "id": "2026-12-21-hip-thrust-3",
+          "weightLb": 45,
+          "reps": 10,
+          "completed": true
+        },
+        {
+          "id": "2026-12-21-hip-thrust-4",
+          "weightLb": 45,
+          "reps": 10,
+          "completed": true
+        }
+      ],
+      "notes": "Bar inclusion unspecified."
+    },
+    {
+      "exerciseId": "smith-squat",
+      "name": "Squat",
+      "dataQuality": "partial",
+      "sets": [
+        {
+          "id": "2026-12-21-smith-squat-1",
+          "weightLb": 115,
+          "reps": 10,
+          "completed": true
+        },
+        {
+          "id": "2026-12-21-smith-squat-2",
+          "weightLb": 115,
+          "reps": 10,
+          "completed": true
+        },
+        {
+          "id": "2026-12-21-smith-squat-3",
+          "weightLb": 115,
+          "reps": 10,
+          "completed": true
+        }
+      ],
+      "notes": "Mapped to the existing Smith squat history. Equipment and bar inclusion not reconfirmed."
+    }
+  ],
+  "notes": "Late night. Exact start time unspecified."
+}

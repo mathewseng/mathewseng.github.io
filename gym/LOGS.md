@@ -1601,7 +1601,16 @@ Start: 11:15 PM. Duration: 70 minutes.
 
 Overhand grip confirmed. Strict form was unspecified. Curl loads follow the prior per-dumbbell convention.
 
-# 38. Push Workout — December 22, 2026
+# 38. Legs Workout — December 21, 2026
+
+Start: Late night, exact time unspecified. Duration: 30 minutes.
+
+- Barbell Hip Thrust: 25 lb × 10, then 45 lb × 10, 10, 10
+- Squat: 115 lb × 10, 10, 10
+
+Squat mapped to prior Smith history. Bar inclusion unspecified.
+
+# 39. Push Workout — December 22, 2026
 
 Start: 11:20 PM. Duration: 45 minutes.
 

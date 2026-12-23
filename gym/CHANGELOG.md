@@ -6,6 +6,10 @@ All notable changes to the `/gym` project are recorded here.
 
 - Logged 13 sets in 45 minutes, including four sets of five at 105 lb on flat bench.
 
+## 2026-12-21 — Legs Workout
+
+- Added the 30-minute session with barbell hip thrusts and squats.
+
 ## 2026-12-20 — Pull Workout
 
 - Logged the 70-minute session with 13 pull-ups across three sets.
