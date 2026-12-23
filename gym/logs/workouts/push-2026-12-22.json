@@ -1,0 +1,126 @@
+{
+  "id": "push-2026-12-22",
+  "date": "2026-12-22",
+  "startTime": "23:20",
+  "durationMinutes": 45,
+  "type": "push",
+  "title": "December 22 Push Workout",
+  "chronologyIndex": 38,
+  "dataQuality": "partial",
+  "exercises": [
+    {
+      "exerciseId": "smith-flat-bench",
+      "name": "Flat Bench",
+      "equipment": "Smith machine",
+      "dataQuality": "partial",
+      "sets": [
+        {
+          "id": "2026-12-22-smith-flat-bench-1",
+          "weightLb": 105,
+          "reps": 5,
+          "completed": true
+        },
+        {
+          "id": "2026-12-22-smith-flat-bench-2",
+          "weightLb": 105,
+          "reps": 5,
+          "completed": true
+        },
+        {
+          "id": "2026-12-22-smith-flat-bench-3",
+          "weightLb": 105,
+          "reps": 5,
+          "completed": true
+        },
+        {
+          "id": "2026-12-22-smith-flat-bench-4",
+          "weightLb": 105,
+          "reps": 5,
+          "completed": true
+        }
+      ],
+      "notes": "Smith setup inferred from the workout plan and prior history."
+    },
+    {
+      "exerciseId": "smith-incline-bench",
+      "name": "Incline Bench",
+      "equipment": "Smith machine",
+      "dataQuality": "partial",
+      "sets": [
+        {
+          "id": "2026-12-22-smith-incline-bench-1",
+          "weightLb": 75,
+          "reps": 5,
+          "completed": true
+        },
+        {
+          "id": "2026-12-22-smith-incline-bench-2",
+          "weightLb": 75,
+          "reps": 5,
+          "completed": true
+        },
+        {
+          "id": "2026-12-22-smith-incline-bench-3",
+          "weightLb": 75,
+          "reps": 5,
+          "completed": true
+        }
+      ],
+      "notes": "Smith setup inferred from the workout plan and prior history."
+    },
+    {
+      "exerciseId": "cable-lateral-raise",
+      "name": "Cable Lateral Raise",
+      "equipment": "Cable machine",
+      "dataQuality": "partial",
+      "sets": [
+        {
+          "id": "2026-12-22-cable-lateral-raise-1",
+          "weightLb": 15,
+          "reps": 10,
+          "completed": true
+        },
+        {
+          "id": "2026-12-22-cable-lateral-raise-2",
+          "weightLb": 15,
+          "reps": 10,
+          "completed": true
+        },
+        {
+          "id": "2026-12-22-cable-lateral-raise-3",
+          "weightLb": 15,
+          "reps": 10,
+          "completed": true
+        }
+      ],
+      "notes": "Cable setup and load convention unspecified."
+    },
+    {
+      "exerciseId": "dumbbell-triceps-extension",
+      "name": "Overhead Dumbbell Triceps Extension",
+      "equipment": "Dumbbell",
+      "dataQuality": "partial",
+      "sets": [
+        {
+          "id": "2026-12-22-dumbbell-triceps-extension-1",
+          "weightLb": 15,
+          "reps": 10,
+          "completed": true
+        },
+        {
+          "id": "2026-12-22-dumbbell-triceps-extension-2",
+          "weightLb": 20,
+          "reps": 10,
+          "completed": true
+        },
+        {
+          "id": "2026-12-22-dumbbell-triceps-extension-3",
+          "weightLb": 25,
+          "reps": 10,
+          "completed": true
+        }
+      ],
+      "notes": "Per-hand versus total load unspecified."
+    }
+  ]
+}

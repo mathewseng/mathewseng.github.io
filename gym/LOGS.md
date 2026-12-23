@@ -1601,6 +1601,17 @@ Start: 11:15 PM. Duration: 70 minutes.
 
 Overhand grip confirmed. Strict form was unspecified. Curl loads follow the prior per-dumbbell convention.
 
+# 38. Push Workout — December 22, 2026
+
+Start: 11:20 PM. Duration: 45 minutes.
+
+- Flat Bench: 105 lb × 5, 5, 5, 5
+- Incline Bench: 75 lb × 5, 5, 5
+- Cable Lateral Raise: 15 lb × 10, 10, 10
+- Overhead Dumbbell Triceps Extension: 15, 20, 25 lb × 10 each
+
+Smith machine inferred for both presses. Dumbbell load convention unspecified.
+
 # Current Benchmarks
 
 ## Smith-Machine Flat Bench
