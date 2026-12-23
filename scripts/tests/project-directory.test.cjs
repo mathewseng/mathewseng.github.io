@@ -75,7 +75,8 @@ test("the catalog represents every published project index", () => {
   const indexes = [...new Set(execFileSync("git", ["ls-files", "--cached", "--others", "--exclude-standard", "index.html", "*/index.html"], { cwd: root, encoding: "utf8" }).trim().split("\n"))];
   const categoryIndexes = new Set(map.categories.map((category) => fileFor(category.path)));
   const catalogFiles = new Set(map.projects.filter((project) => project.path.startsWith("/")).map((project) => fileFor(project.path)));
-  const excluded = /^(?:_site|node_modules|scripts|shared\/preview|jazz-piano-ml)\/|\/(?:tests|node_modules|dist)\//;
+  // Native iOS bundles are excluded from Pages by scripts/assemble-site.sh.
+  const excluded = /^(?:_site|node_modules|scripts|shared\/preview|jazz-piano-ml|ios)\/|\/(?:tests|node_modules|dist)\//;
   const missing = indexes.filter((file) => file && file !== "index.html" && !categoryIndexes.has(file) && !excluded.test(file) && !catalogFiles.has(file));
   assert.deepEqual(missing, [], "every app, report, gallery and tool is reachable from the directory");
 });

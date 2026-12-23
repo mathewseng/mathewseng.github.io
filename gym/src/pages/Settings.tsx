@@ -31,7 +31,12 @@ import {
   nutritionEntriesToMarkdown,
   workoutsToMarkdown,
 } from "../lib/markdownExport";
-import { exportDataAsJson, readRawLocalData, SCHEMA_VERSION, type PersistedGymData } from "../lib/storage";
+import {
+  exportDataAsJson,
+  readRawLocalData,
+  SCHEMA_VERSION,
+  type PersistedGymData,
+} from "../lib/storage";
 import { useAppState } from "../state/AppState";
 
 function downloadText(filename: string, text: string, type: string) {
@@ -118,12 +123,17 @@ export default function Settings() {
   async function importFile(file: File | undefined) {
     if (!file) return;
     try {
-      if (recoveredFromInvalidData && !(await confirm({
-        title: "Replace unreadable browser data?",
-        description: "Restoring replaces the original if the backup is valid. Download the original first if you need a copy.",
-        confirmLabel: "Restore backup",
-        tone: "danger",
-      }))) return;
+      if (
+        recoveredFromInvalidData &&
+        !(await confirm({
+          title: "Replace unreadable browser data?",
+          description:
+            "Restoring replaces the original if the backup is valid. Download the original first if you need a copy.",
+          confirmLabel: "Restore backup",
+          tone: "danger",
+        }))
+      )
+        return;
       const text = await file.text();
       const parsed = importLocalData(text);
       toast(
@@ -222,7 +232,8 @@ export default function Settings() {
               <div>
                 <h3 className="text-sm font-bold">JSON backup</h3>
                 <p className="mt-0.5 text-xs text-[var(--muted)]">
-                  Use Local-only backup to move browser entries. Full snapshot is for archiving.
+                  Use Local-only backup to move browser entries. Full snapshot is for
+                  archiving.
                 </p>
               </div>
             </div>
@@ -365,7 +376,12 @@ export default function Settings() {
                 placeholder={acknowledged ? "Optional" : "Acknowledge notice first"}
               />
             </label>
-            <Button variant="primary" className="mt-4" onClick={saveSettings} disabled={recoveredFromInvalidData}>
+            <Button
+              variant="primary"
+              className="mt-4"
+              onClick={saveSettings}
+              disabled={recoveredFromInvalidData}
+            >
               <Check size={14} aria-hidden="true" /> Save preference
             </Button>
           </Surface>

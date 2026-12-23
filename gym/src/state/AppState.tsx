@@ -55,7 +55,9 @@ function mergeById<T extends { id: string }>(
 export function AppStateProvider({ children }: PropsWithChildren) {
   const initial = useMemo(() => loadAppDataWithStatus(), []);
   const [localData, setLocalData] = useState<PersistedGymData>(initial.data);
-  const [recoveredFromInvalidData, setRecovery] = useState(initial.recoveredFromInvalidData);
+  const [recoveredFromInvalidData, setRecovery] = useState(
+    initial.recoveredFromInvalidData,
+  );
   const [storageError, setStorageError] = useState<string | undefined>(
     initial.error?.message,
   );

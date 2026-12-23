@@ -366,7 +366,9 @@ export function loadAppData(storage?: StorageLike): PersistedGymData {
 
 export class UnreadableLocalDataError extends Error {
   constructor() {
-    super("Browser data is unreadable. Download it, restore a backup, or clear local data in Settings before saving.");
+    super(
+      "Browser data is unreadable. Download it, restore a backup, or clear local data in Settings before saving.",
+    );
     this.name = "UnreadableLocalDataError";
   }
 }
