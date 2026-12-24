@@ -1,5 +1,5 @@
 const assert=require('node:assert/strict');
-const {waitWork}=require('./play-helpers.cjs');
+const {waitForAsync,waitWork}=require('./play-helpers.cjs');
 module.exports=async(browser,base)=>{
  const ctx=await browser.newContext({viewport:{width:1366,height:768},reducedMotion:'reduce',serviceWorkers:'block'});
  const page=await ctx.newPage(),errors=[];
@@ -19,16 +19,22 @@ module.exports=async(browser,base)=>{
   await page.locator('#edit-position').click();await page.locator('#editor-context').click();
   const decision=page.getByLabel('Decision',{exact:true});
   assert.equal(await decision.locator('[aria-pressed="true"]').getAttribute('data-choice'),'beaver');
+  // Change a valid money-game score to distinguish the editor write from
+  // the already-persisted imported position.
+  await page.getByLabel('White score',{exact:true}).fill('1');
   await page.getByRole('button',{name:'Apply context',exact:true}).click();
-  await page.waitForFunction(async()=>{
+  // Wait for that editor save and dialog close, not global network quiet.
+  // Background asset requests need not finish to use the saved state.
+  await page.locator('dialog[open]').waitFor({state:'hidden'});
+  const edited=await waitForAsync(page,async()=>{
    const saved=await(await import('/backgammon/core/storage.mjs')).get('work','solver');
-   return saved?.state.pending?.depth===5;
+   return saved?.state.scores[0]===1 ? saved.state : false;
   });
-  const edited=await page.evaluate(async()=>(await(await import('/backgammon/core/storage.mjs')).get('work','solver')).state);
+  assert.deepEqual(edited.scores,[1,0]);
+  assert.equal(edited.pending.depth,5);
   assert.equal(edited.rules.immediateRedoubles,-1);
   assert.equal(edited.pending.by,1);
   assert.equal(edited.cube.owner,1);
-  await page.waitForLoadState('networkidle');
   // Resume that same repeated offer and Take it. The original roller keeps the turn.
   await page.evaluate(async s=>{
    const st=await import('/backgammon/core/storage.mjs'),{localConfig}=await import('/backgammon/core/play-session.mjs');
@@ -40,8 +46,9 @@ module.exports=async(browser,base)=>{
   await page.keyboard.press('t');
   const taken=await waitWork(page,w=>w?.game.events.some(e=>e.action.type==='take'));
   assert.equal(taken.game.state.turn,0);
+  assert.deepEqual(taken.game.state.scores,[1,0]);
   assert.deepEqual(taken.game.state.cube,{value:64,owner:1});
-  await page.waitForLoadState('networkidle');
+  await page.locator('#take-cube').waitFor({state:'hidden'});
   assert.deepEqual(errors,[]);
   return {editorPreservesDepth:edited.pending.depth,takeCube:taken.game.state.cube};
  }finally{await ctx.close();}
