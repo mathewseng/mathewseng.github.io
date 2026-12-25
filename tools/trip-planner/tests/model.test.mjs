@@ -85,3 +85,22 @@ test("roundtrip backup and invalid data", () => {
   assert.throws(() => parseCSV("name,people\nBad", "flights"));
   assert.throws(() => parseCSV("name,url\nBad,javascript:bad", "places"));
 });
+import { cities, cityTrip } from "../cities.mjs";
+test("city budgets include both passengers and one room without counting bundled outings twice", () => {
+  for (const [i, c] of cities.entries())
+    for (const n of [6, 12]) {
+      const t = validate(cityTrip(c, n, sample())),
+        p = t.plans[0];
+      assert.equal(
+        summary(p).low,
+        2 * c.fare +
+          n * (c.hotel + 2 * c.food + 2 * c.transit + c.outings) +
+          760,
+      );
+      assert.equal(summary(p).missing, 0);
+      assert.equal(p.items.length, n + 1);
+      assert.equal(t.flights[0].end, c.observedReturn);
+      assert.equal(p.flightsQuery.end, p.end);
+      assert.ok(!JSON.stringify(t).includes("PQC"));
+    }
+});

@@ -67,6 +67,19 @@ async function run() {
         fullPage: width > 400,
       });
       await check();
+      assert.equal(await page.locator(".cityTitle").count(), 3);
+      assert.doesNotMatch(await page.innerText("main"), /Phú Quốc/);
+      await click("12 nights");
+      assert.equal(await page.locator(".cityList em").count(), 2);
+      await click("Listed dates");
+      await page.locator(".cityList summary").nth(1).click();
+      assert.match(await page.innerText(".cityList"), /International flights/);
+      await page.locator(".cityList>article>button").nth(1).click();
+      await click("Budget");
+      assert.match(await page.innerText("main"), /4,564/);
+      await click("My trips");
+      await click("Add Vietnam preset");
+      await click("Overview");
       assert.equal(await page.locator(".home .primary").count(), 1);
       assert.equal(await page.locator(".home .routes").count(), 0);
       await page.locator(".journey button").nth(1).click();
@@ -142,7 +155,7 @@ async function run() {
       await fill("name", "Tea");
       await click("Save");
       assert.match(await page.innerText("#results"), /Tea/);
-      await page.selectOption("#trip", "0");
+      await page.selectOption("#trip", "2");
       await click("Explore");
       assert.doesNotMatch(await page.innerText("#results"), /\bTea\b/);
       page.on("dialog", (d) => d.accept());
@@ -165,7 +178,7 @@ async function run() {
       await click("Export JSON");
       await page.setInputFiles("#file", await (await download).path());
       await page.waitForFunction(
-        () => document.querySelector("#trip").length === 3,
+        () => document.querySelector("#trip").length === 5,
       );
       await page.evaluate(() => navigator.serviceWorker.ready.then(() => true));
       await page.context().setOffline(true);

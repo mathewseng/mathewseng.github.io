@@ -1,3 +1,4 @@
+import { cities, cityTrip } from "./cities.mjs";
 import {
   blank,
   preset,
@@ -140,8 +141,8 @@ function render() {
   app.innerHTML = `<a class="skip-link" href="#main">Skip to planner</a><header class="topbar"><div class="row"><a href="../" aria-label="Back to tools">←</a><strong><span class="mark" aria-hidden="true">✈</span> Trip Explorer</strong></div>
  ${row(undo ? btn("Undo", "undo", "undo") : "", state.trips.length > 1 ? '<select id="trip" aria-label="Current trip">' + options(state.trips, state.current) + "</select>" : "", btn("+ New trip", "new", "plain"))}</header>
  <div class="layout"><nav>${navigation()}<small>${volatile ? "Storage unavailable • export before leaving" : "Saved on this device"}</small></nav>
- <main id="main" tabindex="-1">${view && view !== 8 ? `<section class="planbar">${row('<select id="plan" aria-label="Current plan">' + options(t.plans, t.active) + "</select>", btn("Edit", "plan"))}<span>${range(p)}, ${p.end.slice(0, 4)}</span></section>` : ""}
- ${[overview, explore, itinerary, () => quotes("flights"), () => quotes("hotels"), compare, budget, checklist, library][view]()}</main></div>`;
+ <main id="main" tabindex="-1">${view && view < 8 ? `<section class="planbar">${row('<select id="plan" aria-label="Current plan">' + options(t.plans, t.active) + "</select>", btn("Edit", "plan"))}<span>${range(p)}, ${p.end.slice(0, 4)}</span></section>` : ""}
+ ${[overview, explore, itinerary, () => quotes("flights"), () => quotes("hotels"), compare, budget, checklist, library, cityOptions][view]()}</main></div>`;
 }
 const palette = [
   "var(--watermelon)",
@@ -168,7 +169,7 @@ function navigation() {
   const icon = (i) =>
     `<svg aria-hidden="true" viewBox="0 0 24 24"><path d="${icons[i]}"/></svg>`;
   const tab = (i) =>
-    `<button data-act="nav:${i}" ${view === i ? 'class="active" aria-current="page"' : ""}>${icon(i)}${tabs[i]}</button>`;
+    `<button data-act="nav:${i}" ${view === i || (view === 9 && i === 5) ? 'class="active" aria-current="page"' : ""}>${icon(i)}${tabs[i]}</button>`;
   const extra = [3, 4, 6, 7, 8];
   return (
     [0, 1, 2, 5].map(tab).join("") +
@@ -300,6 +301,50 @@ function calendar(hotel) {
     .join("")}</div></article>`;
 }
 
+let lengthMode = 0;
+function cityOptions() {
+  const modes = ["Listed dates", "12 nights", "6 nights"];
+  return `<section class="options"><h1>Where should we go?</h1>
+ <p>From Atlanta · Feb 23, 2027 · 2 adults · USD</p>
+ <div class="durations">${modes.map((label, i) => btn(label, "length:" + i, lengthMode === i ? "active" : "")).join("")}</div>
+ <p>${lengthMode ? "Return " + (lengthMode === 1 ? "Mar 8" : "Mar 2") + ". “Other dates” uses a different return fare." : "Round-trip fares for different stay lengths."}</p>
+ <div class="cityList">${cities
+   .map((c, i) => {
+     const n = lengthMode
+       ? [0, 12, 6][lengthMode]
+       : c.observedReturn.endsWith("08")
+         ? 12
+         : 6;
+     const trip = cityTrip(c, n, seed),
+       plan = trip.plans[0],
+       cost = summary(plan).low,
+       air = c.fare * 2;
+     const mismatch = c.observedReturn !== plan.end;
+     const same = state.trips.some((x) => x.cityOption === trip.cityOption);
+     return `<article><div class="cityTitle"><div><h3>${c.name}</h3><span>${c.country} · ${n} nights</span></div><div><strong>${usd(cost)}</strong><span>est. for two</span></div></div>
+ <div class="split" aria-hidden="true"><i style="width:${(100 * air) / cost}%"></i></div>
+ <div class="cityPair"><span>Flights ${usd(air)}</span><span>Other costs ${usd(cost - air)}</span></div>
+ <p>${c.airline} · ${mismatch ? "<em>Other dates</em> · " : ""}Feb 23 – ${date(c.observedReturn)}</p>
+ <details><summary>See all costs</summary><p>ATL ↔ ${c.code} · from ${usd(c.fare)} per person. ${mismatch ? "Fare for other dates used as a placeholder." : ""}Confirm two seats and fees.</p>
+ ${plan.costs.map((x) => `<div class="cityPair"><span>${esc(x.name)}</span><b>${usd(x.amount)}</b></div>`).join("")}
+ <div class="cityPair"><b>Per traveler</b><b>${usd(cost / 2)}</b></div>
+ <p>One room in ${c.area} or nearby, ${range(plan)}. City averages per night or day: ${usd(c.hotel)} per room, ${usd(c.food)} for meals and ${usd(c.transit)} for rides per person. Other lines are planning allowances.</p>
+ <p>${esc(c.ideas.slice(0, 3).join(" · "))}</p>
+ ${row(link(c.source, "Airline fare page"), link(c.guide, "City averages"), searchLink(plan.flightsQuery, "flights"), searchLink(plan.hotelsQuery, "hotels"))}
+ </details>
+ ${btn(same && raw !== null ? "Open saved trip" : "Plan this trip", "chooseCity:" + i + ":" + n)}
+ </article>`;
+   })
+   .join("")}</div>
+ <p>Planning estimates from Dec 24, 2026. Economy starting fares doubled for two, subject to availability. Assuming arrival Feb 24 and one daily spending allowance per night. Hotel rates and two seats are unconfirmed. Opening a saved trip keeps your edits.</p></section>`;
+}
+const usd = (v) =>
+  v.toLocaleString("en-US", {
+    style: "currency",
+    currency: "USD",
+    minimumFractionDigits: 0,
+  });
+
 function overview() {
   const favorites = t.places.filter((x) => x.star).length;
   const stops = routeStops(p);
@@ -313,14 +358,14 @@ function overview() {
   <p>${range(p)}, ${p.end.slice(0, 4)}<br>${n} night${n === 1 ? "" : "s"} · ${p.people} traveler${p.people === 1 ? "" : "s"}</p>
   ${btn(started ? "View itinerary →" : "Plan my days →", "nav:2", "primary")}
   </div></section>
-  <div class="homeSections"><section><div class="heading"><h2>Your route</h2>${btn("Compare routes", "nav:5", "plain")}</div>
+  <div class="homeSections"><section><div class="heading"><h2>Your route</h2>${t.cityOption ? btn("Compare cities", "nav:9", "plain") : btn("Compare routes", "nav:5", "plain")}</div>
   <article class="journey">
   ${stops.map((x) => `<button data-act="showDay:${x.start}"><span><b>${esc(x.city === "Open" ? "Choose a city" : x.city)}</b><span>${date(x.start)} – ${date(day(x.start, x.count))}</span></span><span>${x.count} night${x.count === 1 ? "" : "s"}</span></button>`).join("") || "Day trip"}
   ${btn("Edit plan", "plan", "plain")}
   </article>
   ${favorites ? btn("♥ " + favorites + " saved " + (favorites === 1 ? "idea" : "ideas"), "favorites", "favorites") : ""}
   </section><section><h2>Trip details</h2><article class="summaryList">
-  ${line("Flights", t.flights.length ? t.flights.length + " saved fares" : "Find fares", 3)}
+  ${line("Flights", t.flights.length ? t.flights.length + (t.flights.length === 1 ? " saved fare" : " saved fares") : "Find fares", 3)}
   ${line("Hotels", b.overlap ? b.overlap + " overlapping nights" : b.gaps ? b.gaps + " nights to cover" : "Covered", 4)}
   ${line("Budget", total(b) === "Unknown" ? "Add costs" : total(b) + " subtotal", 6)}
   ${line("Checklist", remaining ? remaining + " left" : "All done", 7)}
@@ -334,7 +379,9 @@ function planCard(q, i) {
 }
 function compare() {
   return (
-    "<h2>Compare plans</h2><p>Nights are grouped by the first city listed each day.</p>" +
+    '<div class="heading"><h2>Compare plans</h2>' +
+    btn("Compare cities", "nav:9", "plain") +
+    "</div><p>Nights are grouped by the first city listed each day.</p>" +
     routes() +
     planChart() +
     '<div class="grid">' +
@@ -490,7 +537,7 @@ function searchLink(x, k) {
             group_adults: people,
             no_rooms: x.rooms || 1,
             group_children: 0,
-            selected_currency: t.currency,
+            selected_currency: view === 9 ? "USD" : t.currency,
           }),
         "Booking",
       ) +
@@ -529,7 +576,7 @@ function searchLink(x, k) {
       "https://www.google.com/travel/flights?q=" +
         enc(q) +
         "&curr=" +
-        t.currency,
+        (view === 9 ? "USD" : t.currency),
       "Google Flights",
     ) +
     " " +
@@ -618,6 +665,7 @@ function checklist() {
 function library() {
   return (
     "<h2>My trips</h2>" +
+    btn("Compare cities", "nav:9", "plain") +
     state.trips
       .map(
         (x, i) =>
@@ -1255,8 +1303,22 @@ document.addEventListener("click", (e) => {
         return document
           .querySelector('[data-day="' + k + '"]')
           .scrollIntoView();
+      case "length":
+        lengthMode = i;
+        return render();
+      case "chooseCity": {
+        const trip = cityTrip(cities[i], +j, seed);
+        const index = state.trips.findIndex(
+          (x) => x.cityOption === trip.cityOption,
+        );
+        change(() => {
+          if (index === -1) addTrip(trip);
+          else state.current = index;
+        });
+        return nav(0);
+      }
       case "nav":
-        return nav(i);
+        return nav(i === 5 && view === 9 ? 9 : i);
       case "close":
         return dialog.close();
       case "undo": {
@@ -1459,10 +1521,16 @@ try {
 try {
   state =
     raw == null
-      ? { version: 1, current: 0, trips: [preset(structuredClone(seed))] }
+      ? { version: 1, current: 0, trips: [cityTrip(cities[0], 12, seed)] }
       : JSON.parse(raw);
   if (state.version !== 1) throw Error();
   state.trips.forEach(validate);
+  if (
+    location.hash === "#cities" ||
+    raw == null ||
+    state.trips[state.current].sample
+  )
+    view = 9;
   render();
   if ("serviceWorker" in navigator)
     navigator.serviceWorker.register("sw.js").catch(() => {});

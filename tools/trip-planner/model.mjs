@@ -147,7 +147,9 @@ export function price(x, p, high = false) {
 export function summary(p) {
   const rows = [
     ...p.costs,
-    ...p.items.filter((x) => x.type !== "Rest" || known(x.amount)),
+    ...p.items.filter(
+      (x) => (x.type !== "Rest" && !x.included) || known(x.amount),
+    ),
   ];
   const total = (high) =>
     rows.reduce((s, x) => s + Math.round(100 * price(x, p, high)), 0) / 100;

@@ -4,6 +4,7 @@ const files = [
   "index.html",
   "app.js",
   "model.mjs",
+  "cities.mjs",
   "vietnam.json",
   "styles.css",
   "postcard.svg",
