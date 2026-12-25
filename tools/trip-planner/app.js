@@ -1,0 +1,1205 @@
+import {
+  blank,
+  preset,
+  parseCSV,
+  validate,
+  day,
+  nights,
+  price,
+  summary,
+  known,
+} from "./model.mjs";
+const $ = (s) => document.querySelector(s),
+  app = $("#app"),
+  dialog = $("dialog"),
+  form = $("form");
+const key = "trip-explorer-v1",
+  seed = await fetch("vietnam.json").then((r) => r.json());
+const esc = (x) =>
+  String(x ?? "")
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;")
+    .replaceAll("'", "&#39;");
+const enc = encodeURIComponent;
+const link = (url, label) =>
+  /^https?:\/\//i.test(url)
+    ? `<a target="_blank" rel="noopener noreferrer" href="${esc(url)}">${esc(label)} ↗</a>`
+    : "";
+const maps = (x) =>
+  link(
+    "https://www.google.com/maps/search/?api=1&query=" +
+      enc([x.name, x.city].filter(Boolean).join(", ")),
+    "Map",
+  );
+const btn = (label, action, cls = "") =>
+  `<button type="button" class="${cls}" data-act="${esc(action)}">${esc(label)}</button>`;
+const row = (...a) => '<div class="row">' + a.join("") + "</div>";
+const date = (s) =>
+  s
+    ? new Date(s).toLocaleDateString("en-US", {
+        month: "short",
+        day: "numeric",
+        timeZone: "UTC",
+      })
+    : "Unconfirmed";
+const range = (x) => date(x.start) + " – " + date(x.end);
+const today = () => new Date().toISOString().slice(0, 10);
+const tabs = [
+  "Overview",
+  "Explore",
+  "Itinerary",
+  "Flights",
+  "Hotels",
+  "Compare",
+  "Budget",
+  "Checklist",
+  "My trips",
+];
+let state,
+  t,
+  p,
+  b,
+  view = 0,
+  undo,
+  raw,
+  filter = "",
+  city = "",
+  kind = "",
+  saved = false,
+  sort = "",
+  drag,
+  volatile = false;
+const fmt = (v) =>
+  known(v)
+    ? new Intl.NumberFormat("en-US", {
+        style: "currency",
+        currency: t.currency,
+        minimumFractionDigits: Number.isInteger(+v) ? 0 : 2,
+        maximumFractionDigits: 2,
+      }).format(v)
+    : "Unknown";
+const amount = (x, plan = p) =>
+  fmt(price(x, plan)) +
+  (known(x.high) && +x.high !== +x.amount
+    ? " – " + fmt(price(x, plan, true))
+    : "");
+const total = (s) =>
+  s.rows.some((x) => known(x.amount) && x.status !== "Unavailable")
+    ? fmt(s.low) + (s.high !== s.low ? " – " + fmt(s.high) : "")
+    : "Unknown";
+const days = () =>
+  Array.from({ length: nights(p.start, p.end) + 1 }, (_, i) => day(p.start, i));
+const list = (k) => (["tasks", "items", "costs"].includes(k) ? p[k] : t[k]);
+const options = (xs, v) =>
+  xs
+    .map(
+      (x, i) =>
+        `<option value="${i}" ${i === v ? "selected" : ""}>${esc(x.name)}</option>`,
+    )
+    .join("");
+function change(fn) {
+  const prev = structuredClone(state);
+  try {
+    fn();
+    if (!state.trips[state.current]) throw Error("Select a trip");
+    state.trips.forEach(validate);
+    if (!volatile) {
+      if (localStorage.getItem(key) !== raw)
+        throw Error("Data changed in another tab. Reload before editing.");
+      const next = JSON.stringify(state);
+      localStorage.setItem(key, next);
+      raw = next;
+    }
+    undo = prev;
+    render();
+  } catch (e) {
+    state = prev;
+    render();
+    throw e;
+  }
+}
+function nav(i) {
+  view = +i;
+  filter = city = kind = sort = "";
+  saved = false;
+  render();
+  window.scrollTo(0, 0);
+}
+function render() {
+  t = state.trips[state.current];
+  p = t.plans[t.active];
+  b = summary(p);
+  app.innerHTML = `<a class="skip-link" href="#main">Skip to planner</a><header class="topbar"><div class="row"><a href="../" aria-label="Back to tools">←</a><strong>✈  Trip Explorer</strong></div>
+ ${row(undo ? btn("Undo", "undo") : "", '<select id="trip" aria-label="Current trip">' + options(state.trips, state.current) + "</select>", btn("+ New trip", "new"))}</header>
+ <div class="layout"><nav>${tabs.map((x, i) => btn(x, "nav:" + i, i === view ? "active" : "")).join("")}<small>${volatile ? "Storage unavailable • export before leaving" : "Saved on this device"}</small></nav>
+ <main id="main" tabindex="-1"><section class="planbar">${row('<select id="plan" aria-label="Current plan">' + options(t.plans, t.active) + "</select>", btn("Edit", "plan"))}<span>${range(p)}, ${p.end.slice(0, 4)}　·　${p.people} travelers</span><strong>${total(b)} <small>subtotal</small></strong></section>
+ ${[overview, explore, itinerary, () => quotes("flights"), () => quotes("hotels"), compare, budget, checklist, library][view]()}</main></div>`;
+}
+function overview() {
+  return `<section class="hero ${t.sample ? "bay" : ""}"><small>${t.sample ? "VIETNAM PRESET" : "TRIP OVERVIEW"}　 /　${nights(p.start, p.end)} NIGHTS</small>
+ <h1>${esc(t.name)}</h1><p>${esc([...new Set(p.items.map((x) => x.city).filter(Boolean))].join("  →  ") || p.name)}</p>
+ ${row(btn("Explore destinations", "nav:1", "primary"), btn("Build itinerary", "nav:2"))}</section>
+ <div class="heading"><h2>Route options</h2>${btn("Compare plans →", "nav:5", "plain")}</div>
+ <div class="grid">${t.plans.map((q, i) => planCard(q, i, false)).join("")}</div>
+ <h2>Next steps</h2><div class="grid"><article><small>FLIGHTS</small><h3>${t.flights.length} saved fares</h3><p>Check dates and baggage fees.</p>${row(btn("Compare flights", "nav:3"), btn("+ Add quote", "add:flights"))}</article>
+ <article><small>STAYS</small><h3>${b.gaps} nights uncovered</h3><p>${b.overlap} overlapping nights</p>${btn("Find hotels", "nav:4")}</article>
+ <article><small>BUDGET</small><h3>${t.cap ? Math.round((b.low / t.cap) * 100) + "% of " + fmt(t.cap) : total(b)}</h3><p>${b.missing} unpriced items excluded</p>${btn("Review budget", "nav:6")}</article></div>
+ <h2>Travel checklist</h2>${btn(p.tasks.filter((x) => !x.done).length + " tasks left →", "nav:7")}`;
+}
+function planCard(q, i, full) {
+  const s = summary(q),
+    stops = [];
+  for (let k = 0; k < nights(q.start, q.end); k++) {
+    let c =
+      q.items.find((x) => x.start === day(q.start, k) && x.city)?.city ||
+      "Open";
+    if (stops.at(-1)?.name === c) stops.at(-1).n++;
+    else stops.push({ name: c, n: 1 });
+  }
+  return `<article class="${i === t.active ? "picked" : ""}"><small>PLAN ${i + 1}　${i === t.active ? "● ACTIVE" : ""}</small><h3>${esc(q.name)}</h3>
+ <div class="strip">${stops.map((x) => '<i style="flex:' + x.n + '"></i>').join("")}</div>
+ <p>${stops.map((x) => esc(x.name) + " " + x.n + "n").join(" · ") || "Day trip"}</p>
+ ${full ? `<b>${total(s)}</b><p>${range(q)} · ${q.people} travelers<br>${s.missing} unknown costs · ${s.gaps} nights uncovered<br>${s.overlap} overlapping nights<br>${q.items.filter((x) => x.type === "Transfer").length} transfers<br>${q.items.reduce((a, x) => a + (+x.buffer || 0) + (x.type === "Transfer" ? +x.minutes || 0 : 0), 0)} min recorded transit<br>${t.cap ? fmt(t.cap - s.high) + " left before unknowns" : ""}</p>${q.costs.map((x) => esc(x.name) + " · " + amount(x, q)).join("<br>")}<hr>` : ""}
+ ${row(i === t.active ? btn("View itinerary →", "nav:2", "plain") : btn("Use plan", "use:" + i, "plain"), full ? btn("Duplicate", "clone:" + i) : "", full && t.plans.length > 1 ? btn("Delete", "drop:" + i) : "")}</article>`;
+}
+function compare() {
+  return (
+    '<h2>Compare plans</h2><p>In saved order. Subtotals include estimates and historical benchmarks. Unpriced items are excluded. Nights use the first city listed each day.</p><div class="grid">' +
+    t.plans.map((q, i) => planCard(q, i, true)).join("") +
+    "</div>"
+  );
+}
+function controls(k) {
+  let select = (id, label, values, current) =>
+    `<select id="${id}" aria-label="${label}"><option value="">${label}</option>${[...new Set(values.filter(Boolean))].map((v) => `<option ${v === current ? "selected" : ""}>${esc(v)}</option>`).join("")}</select>`;
+  return row(
+    `<input id="search" aria-label="Search" placeholder="Search names or notes" value="${esc(filter)}">`,
+    select(
+      "city",
+      "All cities",
+      t[k].map((x) => x.city),
+      city,
+    ),
+    select(
+      "kind",
+      "All types",
+      t[k].map((x) => x.category || x.status),
+      kind,
+    ),
+    select("sort", "Sort by", ["Price", "Duration"], sort),
+    btn(saved ? "★ Saved" : "☆ Saved", "saved", saved ? "active" : ""),
+  );
+}
+const normalize = (s) =>
+  s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().replaceAll("đ", "d");
+function results(k) {
+  let xs = t[k].filter(
+    (x) =>
+      (!city || city === x.city) &&
+      (!kind || kind === (x.category || x.status)) &&
+      (!saved || x.star) &&
+      normalize(
+        [
+          x.name,
+          x.city,
+          x.notes,
+          x.details,
+          t.dest.find((y) => y.name === x.city)?.notes,
+        ].join(" "),
+      ).includes(normalize(filter)),
+  );
+  const score = (x) =>
+    sort === "Price" ? (price(x, p) ?? Infinity) : +x.minutes || Infinity;
+  if (sort) xs.sort((x, y) => score(x) - score(y));
+  return (
+    xs
+      .map((x) => {
+        let i = t[k].indexOf(x),
+          a = k + ":" + i,
+          flight = k === "flights",
+          place = k === "places";
+        return `<article><div class="heading"><small>${esc([x.city, x.category, x.status || (!place ? "Lead" : "")].filter(Boolean).join(" · "))}</small>${btn(x.star ? "★" : "☆", "star:" + a, "star")}</div>
+ <h3>${esc(x.name)}</h3><p>${x.start ? (x.end ? range(x) : date(x.start)) + " " + x.start.slice(0, 4) + " · " : ""}${x.minutes ? esc(x.minutes) + " min · " : ""}${amount(x)}
+ ${price(x, p) !== null && flight ? " · " + fmt(price(x, p) / x.people) + " each" : ""}
+ ${x.rooms && known(x.amount) ? " · " + fmt(price(x, p) / nights(x.start, x.end) / x.rooms) + "/room/night" : ""}</p>
+ <p>${esc([x.legs, x.details, x.fees, x.protection, x.notes, x.checked && "Checked " + x.checked, known(x.stops) ? x.stops + (x.stops === 1 ? " stop" : " stops") : "", x.people && x.people + " travelers", x.rooms && x.rooms + " rooms"].filter(Boolean).join(" · "))}</p>
+ ${row(link(x.url, "Source"), flight ? "" : maps(x), !place ? searchLink(x, k) : "")}
+ ${row(place ? btn("+ Add to day", "schedule:" + i) : btn(known(x.amount) ? "Use quote" : "Add rate", "select:" + a), btn("Edit", "edit:" + a), btn("Copy", "copy:" + a))}</article>`;
+      })
+      .join("") || "<p>No matches. Add a new record or clear your filters.</p>"
+  );
+}
+function explore() {
+  return `<div class="heading"><h2>Destinations</h2>${btn("+ City", "add:dest")}</div><div class="grid">${t.dest.map((x, i) => `<article><small>${esc(x.airport)}</small><h3>${esc(x.name)}</h3><p>${esc(x.notes)}</p>${row(maps(x), link(x.url, "Guide"), link(x.climate, "Climate"), btn("Explore", "focus:" + i), btn("Edit", "edit:dest:" + i))}</article>`).join("")}</div>
+ <div class="heading"><h2 id="places">Activities</h2>${btn("+ Activity", "add:places", "primary")}</div>
+ <p>Time blocks are estimates. Confirm access, hours and weather before going. Climate averages are seasonal.</p>${controls("places")}<div class="grid" id="results">${results("places")}</div>`;
+}
+
+function itinerary() {
+  let stars = t.places
+    .map((x, i) =>
+      x.star && !p.items.some((y) => y.place === x.id)
+        ? btn("+ " + x.name, "schedule:" + i)
+        : "",
+    )
+    .join("");
+  return (
+    "<h3>" +
+    esc(t.name) +
+    " · " +
+    esc(p.name) +
+    "</h3><p>" +
+    esc(p.notes) +
+    '</p><div class="heading"><h2>Itinerary</h2>' +
+    btn("+ Add event", "event:" + p.start, "primary") +
+    "</div><p>Local dates · " +
+    b.gaps +
+    " nights without a selected stay · " +
+    b.overlap +
+    " overlaps. Drag events between days or use Edit to move them.</p>" +
+    row(stars) +
+    days()
+      .map((d, k) => {
+        const events = p.items.filter((x) => x.start === d);
+        const stays = p.costs.filter(
+          (x) => x.type === "Hotel" && x.start <= d && x.end > d,
+        );
+        let end = 0;
+        return `<article data-day="${d}"><div class="heading"><h3>${date(d)} · ${esc([...new Set(events.map((x) => x.city).filter(Boolean))].join(" / ") || "Open day")}</h3>${btn("+ Event", "event:" + d)}</div>
+ <p>${esc(stays.map((x) => x.name).join(" + ") || (d === p.end ? "Departure day" : "Stay undecided"))} · ${events.reduce((s, x) => s + (+x.minutes || 0) + (+x.buffer || 0), 0)} min scheduled</p>
+ ${events
+   .map((x) => {
+     const i = p.items.indexOf(x),
+       [h, m] = (x.time || "").split(":").map(Number),
+       start = h * 60 + m;
+     const warning =
+       start + Number(x.minutes) > 1440
+         ? "Overnight • verify arrival date and zone"
+         : start - (+x.buffer || 0) < end
+           ? "Time conflict"
+           : h >= 21 && x.type === "Transfer"
+             ? "Late travel • check hotel access"
+             : x.type === "Transfer" && !x.minutes
+               ? "Verify transit time"
+               : "";
+     if (x.time) end = Math.max(end, start + (+x.minutes || 0));
+     const next = p.items[i + 1];
+     return `<section draggable="true" data-index="${i}" class="event"><div><small>${esc(x.time || "Flexible")} · ${esc(x.status)} ${x.minutes ? "· " + esc(x.minutes) + " min" : ""} ${x.buffer ? " + " + esc(x.buffer) + " min travel" : ""}</small><h4>${esc(x.name)}</h4>${esc(x.notes)} <em>${warning}</em></div>${row(maps(x), next && next.city && x.city ? link("https://www.google.com/maps/dir/?api=1&origin=" + enc(x.name + " " + x.city) + "&destination=" + enc(next.name + " " + next.city), "Route") : "", btn("↑", "up:" + i), btn("↓", "down:" + i), btn("Edit", "edit:items:" + i))}</section>`;
+   })
+   .join("")}</article>`;
+      })
+      .join("")
+  );
+}
+function searchLink(x, k) {
+  let people = x.people || p.people,
+    start =
+      x.start || (k === "hotels" ? p.hotelsQuery?.start : null) || p.start,
+    end = x.start ? x.end : p.hotelsQuery?.end || p.end;
+  if (k === "hotels") {
+    people = x.people || p.hotelsQuery?.people || p.people;
+    x = { ...x, rooms: x.rooms || p.hotelsQuery?.rooms || 1 };
+    let q = [x.name, x.city].filter(Boolean).join(" ");
+    return (
+      link(
+        "https://www.booking.com/searchresults.html?" +
+          new URLSearchParams({
+            ss: q,
+            checkin: start,
+            checkout: end,
+            group_adults: people,
+            no_rooms: x.rooms || 1,
+            group_children: 0,
+            selected_currency: t.currency,
+          }),
+        "Booking",
+      ) +
+      " " +
+      link(
+        "https://www.google.com/travel/search?q=" +
+          enc(
+            q +
+              " hotels " +
+              start +
+              " to " +
+              end +
+              " " +
+              people +
+              " adults " +
+              (x.rooms || 1) +
+              " rooms",
+          ),
+        "Google Hotels",
+      )
+    );
+  }
+  let q = [
+    x.name,
+    start,
+    end,
+    x.legs,
+    people + " adults",
+    x.cabin || "Economy",
+    x.preferences,
+  ]
+    .filter(Boolean)
+    .join(" ");
+  return (
+    link(
+      "https://www.google.com/travel/flights?q=" +
+        enc(q) +
+        "&curr=" +
+        t.currency,
+      "Google Flights",
+    ) +
+    " " +
+    link(
+      "https://www.google.com/search?q=" +
+        enc("site:skyscanner.com flights " + q),
+      "Find on Skyscanner",
+    )
+  );
+}
+function quotes(k) {
+  let flight = k === "flights",
+    q = p[k + "Query"];
+  return `<div class="heading"><h2>${flight ? "Flights" : "Hotels"}</h2>${btn("+ Add quote", "add:" + k, "primary")}</div>
+ <article><h3>Search providers</h3><p>Opens an external search. Confirm dates, party, fees and availability there. Prices here are saved observations only.</p>
+ ${row(btn("Set route & dates", "query:" + k), q ? searchLink(q, k) : "", flight && t.sample ? link("https://www.vietnamairlines.com/en-vn/flights-from-ho-chi-minh-city-to-phu-quoc", "SGN → PQC") : "")}
+ ${q ? "<p>" + esc([q.name, q.start, q.end, q.legs, q.people + " adults", q.cabin, q.preferences].filter(Boolean).join(" · ")) + "</p>" : ""}
+ ${
+   flight && q?.end && !q.legs
+     ? "<h3>Same length · " +
+       nights(q.start, q.end) +
+       " nights between flights</h3>" +
+       [-2, -1, 0, 1, 2]
+         .map((n) => {
+           let start = day(q.start, n),
+             end = day(q.end, n),
+             xs = t.flights.filter(
+               (x) =>
+                 x.name === q.name &&
+                 !x.legs &&
+                 x.start === start &&
+                 x.end === end &&
+                 x.people === q.people &&
+                 (x.cabin || "Economy") === q.cabin,
+             );
+           return row(
+             "<b>" + range({ start, end }) + "</b>",
+             xs.map((x) => amount(x) + " " + esc(x.status)).join(", ") ||
+               "Unknown",
+             searchLink({ ...q, start, end }, k),
+           );
+         })
+         .join("")
+     : ""
+ }
+ ${!flight ? "<p>" + b.gaps + " uncovered nights · " + b.overlap + " overlapping nights</p>" : ""}</article>
+ ${controls(k)}<div class="grid" id="results">${results(k)}</div>`;
+}
+function budget() {
+  return `<div class="heading"><h2>Budget · ${esc(t.currency)}</h2>${btn("+ Cost", "add:costs", "primary")}</div>
+ <article><small>GROUP SUBTOTAL</small><h2>${total(b)}</h2><p>${total(b) === "Unknown" ? "Unknown" : fmt(b.low / p.people) + " – " + fmt(b.high / p.people)} each · ${b.missing} unknowns excluded · target ${fmt(t.cap)}</p>
+ <p>Includes selected estimates and historical prices. Replace allowances as you add exact costs. Review transfer events against flight charges.</p></article>
+ ${b.rows
+   .map((x) => {
+     let cost = p.costs.includes(x),
+       k = cost ? "costs" : "items";
+     return `<section class="event"><div><small>${esc(x.status || "Estimate")} · ${esc(x.basis || "Group")} ${esc(x.start || "")}</small><h4>${esc(x.name)}</h4>${esc(x.notes)}${x.rate ? " · " + esc(x.amount) + " " + esc(x.local) + " × " + esc(x.rate) + " " + esc(x.checked) : ""}</div>${row("<strong>" + amount(x) + "</strong>", btn("Edit", "edit:" + k + ":" + list(k).indexOf(x)))}</section>`;
+   })
+   .join("")}${row(btn("Export CSV", "csv"), btn("Print plan", "print"))}`;
+}
+function checklist() {
+  return (
+    '<div class="heading"><h2>Checklist</h2>' +
+    btn("+ Task", "add:tasks") +
+    "</div><p>Confirm requirements with official sources. Keep sensitive documents and payment details out of this planner.</p>" +
+    p.tasks
+      .map(
+        (x, i) =>
+          '<section class="event">' +
+          row(
+            '<span class="printTask">' + esc(x.name) + "</span>",
+            btn(
+              (x.done ? "✓ " : "○ ") + x.name,
+              "done:" + i,
+              x.done ? "active" : "",
+            ),
+            esc(x.notes),
+            link(x.url, "Reference"),
+          ) +
+          btn("Edit", "edit:tasks:" + i) +
+          "</section>",
+      )
+      .join("")
+  );
+}
+function library() {
+  return (
+    "<h2>My trips</h2>" +
+    state.trips
+      .map(
+        (x, i) =>
+          "<article>" +
+          row(
+            "<h3>" + esc(x.name) + "</h3>",
+            btn("Open", "open:" + i),
+            btn("Duplicate", "duplicate:" + i),
+            btn("Delete", "delete:" + i),
+          ) +
+          "</article>",
+      )
+      .join("") +
+    "<h2>Current trip</h2>" +
+    row(
+      btn("Settings", "settings"),
+      btn("Export JSON", "export"),
+      btn("Print itinerary & costs", "print"),
+      btn("Add Vietnam preset", "preset"),
+    ) +
+    '<p>Backups include private notes. Save yours before clearing browser data. Imports add a separate trip.</p><label>Import trip JSON<input type="file" id="file" accept=".json"></label><h2>Import CSV</h2><p>Use the trip currency. Include name, city, notes and url. Activities can include category and minutes. Quotes need start, people, amount and basis (Group or Person). Hotels require end and rooms, with Group or Night basis. Use YYYY-MM-DD dates. Add checked, details and status for price history.</p><select id="collection" aria-label="Import into"><option value="places">Activities</option><option value="flights">Flights</option><option value="hotels">Hotels</option></select><input type="file" id="csvfile" aria-label="Import CSV" accept=".csv">'
+  );
+}
+const field = (key, label, type = "text", required = false) => ({
+  key,
+  label,
+  type,
+  required,
+});
+const name = field("name", "Name", "text", true),
+  start = field("start", "Start date", "date", true),
+  end = field("end", "End date", "date", true),
+  people = field("people", "Adults", "count", true),
+  rooms = field("rooms", "Rooms", "count", true),
+  notes = field("notes", "Notes", "textarea"),
+  url = field("url", "Source URL", "url"),
+  locationField = field("city", "City"),
+  duration = field("minutes", "Duration (minutes)", "number"),
+  checked = field("checked", "Checked on", "date"),
+  money = field("amount", "Amount • blank if unknown", "number"),
+  basis = field("basis", "Price per", ["Group", "Person"]),
+  status = field("status", "Evidence", [
+    "Manual",
+    "Estimate",
+    "Booked",
+    "Historical",
+    "Unavailable",
+  ]);
+function modal(title, x, fields, save, remove) {
+  form.innerHTML =
+    "<h2>" +
+    esc(title) +
+    '</h2><div class="fields">' +
+    fields
+      .map(({ key, label, type, required }) => {
+        let v = esc(x[key]),
+          attrs = ' name="' + key + '" ' + (required ? "required" : "");
+        return (
+          "<label>" +
+          esc(label) +
+          (Array.isArray(type)
+            ? "<select" +
+              attrs +
+              ">" +
+              type
+                .map(
+                  (o) =>
+                    "<option " +
+                    (o === x[key] ? "selected" : "") +
+                    ">" +
+                    esc(o) +
+                    "</option>",
+                )
+                .join("") +
+              "</select>"
+            : type === "textarea"
+              ? "<textarea" + attrs + ">" + v + "</textarea>"
+              : "<input" +
+                attrs +
+                ' type="' +
+                (type === "count" ? "number" : type) +
+                '" value="' +
+                v +
+                '" ' +
+                (type === "number"
+                  ? 'min="0" step="any"'
+                  : type === "count"
+                    ? 'min="1" max="999"'
+                    : key === "city"
+                      ? 'list="cities"'
+                      : "") +
+                ">") +
+          "</label>"
+        );
+      })
+      .join("") +
+    '</div><datalist id="cities">' +
+    t.dest.map((x) => "<option>" + esc(x.name) + "</option>").join("") +
+    '</datalist><p role="alert"></p>' +
+    row(
+      '<button class="primary">Save</button>',
+      btn("Cancel", "close"),
+      remove ? btn("Delete", "remove") : "",
+    );
+  form.onsubmit = (e) => {
+    e.preventDefault();
+    try {
+      let next = { ...x };
+      for (let f of fields) {
+        let v = form.elements.namedItem(f.key).value.trim();
+        if (f.required && !v) throw Error("Enter " + f.label);
+        if (f.type === "url" && v && !/^https?:\/\//i.test(v))
+          throw Error("Use an http or https link");
+        next[f.key] = ["number", "count"].includes(f.type) && v !== "" ? +v : v;
+      }
+      change(() => save(next));
+      dialog.close();
+    } catch (e) {
+      $("form p").textContent = e.message;
+    }
+  };
+  if (remove)
+    $('[data-act="remove"]').onclick = () => {
+      if (confirm("Delete this record?")) {
+        change(remove);
+        dialog.close();
+      }
+    };
+  dialog.showModal();
+}
+
+function editor(k, i = -1, defaults = {}) {
+  let a = list(k),
+    flight = k === "flights",
+    hotel = k === "hotels",
+    x = a[i] || {
+      ...(flight || hotel
+        ? {
+            ...p[k + "Query"],
+            people: p[k + "Query"]?.people || p.people,
+            checked: today(),
+            ...(hotel
+              ? {
+                  rooms: p.hotelsQuery?.rooms || 1,
+                  start: p.hotelsQuery?.start || p.start,
+                  end: p.hotelsQuery?.end || p.end,
+                  type: "Hotel",
+                }
+              : {}),
+          }
+        : {}),
+      ...defaults,
+    };
+  if (hotel && !x.start) {
+    const q = p.hotelsQuery;
+    const dates = days().filter((d) =>
+      p.items.some((y) => y.start === d && y.city === x.city),
+    );
+    const first = q?.start || dates[0] || p.start;
+    let last = first;
+    while (dates.includes(last) && last < p.end) last = day(last, 1);
+    x = {
+      ...x,
+      start: first,
+      end: q?.end || (last === first ? p.end : last),
+      people: q?.people || p.people,
+      rooms: q?.rooms || 1,
+      checked: today(),
+    };
+  }
+  const fields = {
+    dest: [
+      name,
+      field("airport", "Airport"),
+      field("zone", "IANA time zone"),
+      notes,
+      url,
+    ],
+    places: [
+      name,
+      locationField,
+      field("category", "Category"),
+      duration,
+      money,
+      basis,
+      notes,
+      url,
+    ],
+    items: [
+      name,
+      locationField,
+      start,
+      field("time", "Local start", "time"),
+      duration,
+      field("buffer", "Travel before (min)", "number"),
+      field("type", "Type", ["Activity", "Transfer", "Rest", "Meal", "Other"]),
+      field("status", "Status", ["Idea", "Planned", "Booked", "Done"]),
+      money,
+      basis,
+      notes,
+      url,
+    ],
+    costs: [
+      name,
+      ...(x.type === "Hotel" ? [start, end, rooms, people] : []),
+      money,
+      field("high", "High estimate", "number"),
+      field(
+        "basis",
+        "Price per",
+        x.type === "Hotel" ? ["Group", "Night"] : ["Group", "Person", "Daily"],
+      ),
+      status,
+      field("local", "Local currency code (optional)"),
+      field("rate", "Base currency per local unit", "number"),
+      checked,
+      notes,
+      url,
+    ],
+    tasks: [name, notes, url],
+    flights: [
+      field("name", "Route e.g. ATL ↔ SGN", "text", true),
+      start,
+      field("end", "Return departure", "date"),
+      people,
+      field("cabin", "Cabin"),
+      field("scope", "Journey", ["International", "Domestic", "Other"]),
+      field("legs", "Extra legs, dates & airports", "textarea"),
+      money,
+      basis,
+      status,
+      field("stops", "Stops each way", "number"),
+      duration,
+      field("details", "Carrier, segments, local times & zones", "textarea"),
+      field("fees", "Baggage, seat fees & fare rules"),
+      field("protection", "Connection protection", [
+        "Unknown",
+        "Protected",
+        "Separate tickets",
+      ]),
+      notes,
+      checked,
+      url,
+    ],
+    hotels: [
+      name,
+      locationField,
+      start,
+      end,
+      rooms,
+      people,
+      money,
+      field("basis", "Price per", ["Group", "Night"]),
+      status,
+      field(
+        "details",
+        "Room, view, amenities, taxes & cancellation",
+        "textarea",
+      ),
+      notes,
+      checked,
+      url,
+    ],
+  };
+  modal(
+    (i < 0 ? "Add " : "Edit ") +
+      {
+        flights: "flight",
+        hotels: "stay",
+        items: "event",
+        places: "activity",
+        dest: "destination",
+        tasks: "task",
+        costs: "cost",
+      }[k] +
+      " · " +
+      t.currency,
+    x,
+    fields[k],
+    (y) => {
+      if (hotel) y.type = "Hotel";
+      if (
+        k === "costs" &&
+        (y.local || y.rate) &&
+        (!y.rate || !y.checked || !y.local)
+      )
+        throw Error(
+          "Enter the local currency code, FX rate and reference date together.",
+        );
+      if ((hotel || flight) && known(y.amount) && !y.checked)
+        throw Error("Add the date this price was checked.");
+
+      if (k === "places" && i < 0) y.id = crypto.randomUUID();
+      if (
+        k === "items" &&
+        y.place &&
+        a.some((z, j) => j !== i && z.place === y.place && z.start === y.start)
+      )
+        throw Error("Already scheduled on this day.");
+      if (i < 0) a.push(y);
+      else a[i] = y;
+      if (k === "items") a.sort((a, b) => a.start.localeCompare(b.start));
+    },
+    i >= 0 ? () => a.splice(i, 1) : null,
+  );
+}
+function addTrip(x) {
+  state.trips.push(x);
+  state.current = state.trips.length - 1;
+}
+function editTrip(fresh) {
+  modal(
+    fresh ? "New trip" : "Trip settings",
+    fresh
+      ? { start: today(), end: day(today(), 7), people: 2, currency: "USD" }
+      : t,
+    [
+      name,
+      field("origin", "Home airport"),
+      field("cap", "Group budget", "number"),
+      ...(fresh
+        ? [field("currency", "Currency code", "text", true), start, end, people]
+        : []),
+    ],
+    (x) => {
+      if (fresh)
+        addTrip(
+          blank(
+            x.name,
+            x.start,
+            x.end,
+            x.people,
+            x.currency.toUpperCase(),
+            x.origin,
+            x.cap,
+          ),
+        );
+      else Object.assign(t, x);
+      view = 0;
+    },
+  );
+}
+function editPlan() {
+  modal(
+    "Plan · date or party changes create a copy",
+    p,
+    [name, start, end, people, notes],
+    (x) => {
+      if (x.start === p.start && x.end === p.end && x.people === p.people) {
+        Object.assign(p, x);
+        return;
+      }
+      let q = structuredClone(x);
+      if (q.name === p.name) q.name += " (variant)";
+      let offset = nights(p.start, q.start);
+      q.items = q.items
+        .map((y) => ({ ...y, start: day(y.start, offset) }))
+        .filter((y) => y.start <= q.end);
+      q.costs = q.costs.filter((y) => !y.type && y.status !== "Historical");
+      delete q.flightsQuery;
+      delete q.hotelsQuery;
+      if (
+        !confirm(
+          "Create a separate plan? Events past the new end and dated flight or hotel selections will be omitted. Review remaining allowances.",
+        )
+      )
+        throw Error("No changes saved.");
+      t.active = t.plans.push(q) - 1;
+    },
+  );
+}
+function query(k) {
+  let flight = k === "flights";
+  modal(
+    "Provider search",
+    p[k + "Query"] || {
+      name: flight
+        ? [t.origin, t.dest[0]?.airport].filter(Boolean).join(" ↔ ")
+        : t.dest[0]?.name || "",
+      start: flight && t.sample ? day(p.start, -1) : p.start,
+      end: p.end,
+      rooms: 1,
+      people: p.people,
+      cabin: "Economy",
+    },
+    [
+      field(
+        "name",
+        flight
+          ? "Route • use → for one-way or ↔ for return"
+          : "City or property",
+        "text",
+        true,
+      ),
+      start,
+      flight ? field("end", "Return departure (optional)", "date") : end,
+      people,
+      ...(flight
+        ? [
+            field("cabin", "Cabin"),
+            field("legs", "Extra legs, dates & airports", "textarea"),
+            field("preferences", "Bags, stops, time limits"),
+          ]
+        : [rooms]),
+    ],
+    (x) => {
+      if (x.end && x.end <= x.start) throw Error("Check the date range");
+      p[k + "Query"] = x;
+    },
+  );
+}
+function selectQuote(k, i) {
+  let x = t[k][i],
+    hotel = k === "hotels";
+  if (x.status === "Unavailable") throw Error("Update availability first.");
+  if (!known(x.amount) || !x.start) return editor(k, i);
+  if (
+    hotel &&
+    p.costs.some(
+      (y) => y.type === "Hotel" && y.start < x.end && y.end > x.start,
+    ) &&
+    !confirm("These nights overlap an existing stay. Include both?")
+  )
+    return;
+  if (hotel && (x.start < p.start || x.end > p.end))
+    throw Error("Stay is outside this plan. Edit the dates first.");
+  if (
+    p.costs.some(
+      (y) => y.name === x.name && x.start === y.start && x.end === y.end,
+    )
+  )
+    throw Error(
+      "Already selected. Remove the prior selection in Budget first.",
+    );
+  let replace = p.costs.filter((y) =>
+    hotel
+      ? y.name === "Accommodation"
+      : (x.scope !== "Domestic" && y.name === "International flights") ||
+        y.name === x.name,
+  );
+  let old = replace.find((y) => y.name === x.name) || replace[0];
+  let remove =
+    old &&
+    confirm(
+      hotel
+        ? "Adjust the accommodation allowance for the remaining nights? Cancel keeps the full allowance."
+        : "Replace " + old.name + " with this quote? Cancel keeps both lines.",
+    );
+  if (
+    !confirm(
+      (x.status === "Historical" ? "Historical only. " : "") +
+        "Add " +
+        amount(x) +
+        " for " +
+        x.people +
+        " travelers to this plan? Verify dates, party and inclusions.",
+    )
+  )
+    return;
+  change(() => {
+    if (remove) {
+      const covered = days().filter(
+        (d) =>
+          d >= x.start &&
+          d < x.end &&
+          !p.costs.some((y) => y.type === "Hotel" && y.start <= d && y.end > d),
+      ).length;
+      if (hotel && covered < b.gaps) {
+        const fraction = (b.gaps - covered) / b.gaps;
+        for (const key of ["amount", "high"])
+          if (known(old[key]))
+            old[key] = Math.round(old[key] * fraction * 100) / 100;
+        old.notes =
+          "Prorated estimate for remaining nights. Review after changing stays.";
+      } else p.costs.splice(p.costs.indexOf(old), 1);
+    }
+    p.costs.push({ ...x, type: hotel ? "Hotel" : "Flight" });
+  });
+  nav(6);
+}
+function download(filename, content) {
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(
+    new Blob([content], { type: "text/plain;charset=utf-8" }),
+  );
+  a.download = filename;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+function csv() {
+  const rows = [
+    ["Name", "Status", "Date", "Currency", "Low", "High"],
+    ...b.rows.map((x) => [
+      x.name,
+      x.status,
+      x.start,
+      t.currency,
+      price(x, p),
+      price(x, p, true),
+    ]),
+  ];
+  download(
+    "budget.csv",
+    rows
+      .map((r) =>
+        r
+          .map(
+            (v) =>
+              '"' +
+              String(v ?? "")
+                .replace(/^[\s]*[=+@-]/, "'$&")
+                .replaceAll('"', '""') +
+              '"',
+          )
+          .join(","),
+      )
+      .join("\r\n"),
+  );
+}
+function move(i, d, index) {
+  change(() => {
+    let x = p.items.splice(i, 1)[0];
+    x.start = d;
+    if (x.place && p.items.some((y) => y.place === x.place && y.start === d))
+      throw Error("Already scheduled on this day.");
+    p.items.splice(index ?? p.items.length, 0, x);
+    p.items.sort((a, b) => a.start.localeCompare(b.start));
+  });
+}
+app.ondragstart = (e) => {
+  drag = e.target.closest("[data-index]")?.dataset.index;
+};
+app.ondragover = (e) => {
+  if (e.target.closest("[data-day]")) e.preventDefault();
+};
+app.ondrop = (e) => {
+  const d = e.target.closest("[data-day]");
+  if (d && drag != null) {
+    e.preventDefault();
+    try {
+      move(
+        +drag,
+        d.dataset.day,
+        e.target.closest("[data-index]")?.dataset.index,
+      );
+    } catch (err) {
+      alert(err.message);
+    }
+    drag = null;
+  }
+};
+document.addEventListener("click", (e) => {
+  const target = e.target.closest("[data-act]");
+  if (!target) return;
+  const [action, k, j] = target.dataset.act.split(":"),
+    i = +k;
+  try {
+    switch (action) {
+      case "nav":
+        return nav(i);
+      case "close":
+        return dialog.close();
+      case "undo": {
+        let u = undo;
+        change(() => (state = u));
+        undo = null;
+        return nav(0);
+      }
+      case "new":
+        return editTrip(true);
+      case "settings":
+        return editTrip(false);
+      case "plan":
+        return editPlan();
+      case "query":
+        return query(k);
+      case "use":
+        return change(() => (t.active = i));
+      case "open":
+        change(() => (state.current = i));
+        return nav(0);
+      case "clone":
+        return change(() => {
+          let q = structuredClone(t.plans[i]);
+          q.name += " copy";
+          t.active = t.plans.push(q) - 1;
+        });
+      case "drop":
+        if (confirm("Delete plan?"))
+          change(() => {
+            t.plans.splice(i, 1);
+            if (t.active >= i) t.active = Math.max(0, t.active - 1);
+          });
+        break;
+      case "duplicate":
+        return change(() => {
+          let q = structuredClone(state.trips[i]);
+          q.name += " copy";
+          addTrip(q);
+        });
+      case "delete":
+        if (state.trips.length === 1)
+          throw Error("Create another trip before removing the last one.");
+        if (confirm("Delete this trip and all its plans?"))
+          change(() => {
+            state.trips.splice(i, 1);
+            state.current = 0;
+          });
+        break;
+      case "preset":
+        return change(() => addTrip(preset(structuredClone(seed))));
+      case "print": {
+        let old = view;
+        view = 2;
+        render();
+        $("main").insertAdjacentHTML("beforeend", budget() + checklist());
+        window.print();
+        view = old;
+        return render();
+      }
+      case "export":
+        return download(
+          "trip.json",
+          JSON.stringify({ version: 1, trip: t }, null, 2),
+        );
+      case "csv":
+        return csv();
+      case "star":
+        return change(() => (list(k)[j].star = !list(k)[j].star));
+      case "done":
+        return change(() => (p.tasks[i].done = !p.tasks[i].done));
+      case "saved":
+        saved = !saved;
+        return render();
+      case "focus":
+        city = t.dest[i].name;
+        filter = kind = "";
+        saved = false;
+        render();
+        return $("#places").scrollIntoView();
+      case "add":
+        return editor(k);
+      case "edit":
+        return editor(k, +j);
+      case "copy":
+        return editor(k, -1, { ...list(k)[j] });
+      case "event":
+        return editor("items", -1, { start: k });
+      case "schedule": {
+        let x = t.places[i];
+        return editor("items", -1, {
+          name: x.name,
+          city: x.city,
+          place: x.id,
+          minutes: x.minutes,
+          start: p.start,
+          basis: x.basis || "Group",
+          amount: x.amount ?? "",
+          url: x.url || "",
+        });
+      }
+      case "select":
+        return selectQuote(k, +j);
+      case "up":
+      case "down": {
+        let n = i + (action === "up" ? -1 : 1);
+        if (p.items[n]) move(i, p.items[n].start, n);
+        break;
+      }
+    }
+  } catch (e) {
+    alert(e.message);
+  }
+});
+function refresh() {
+  $("#results").innerHTML = results(
+    view === 1 ? "places" : view === 3 ? "flights" : "hotels",
+  );
+}
+app.oninput = (e) => {
+  if (e.target.id === "search") {
+    filter = e.target.value;
+    refresh();
+  }
+};
+app.onchange = async (e) => {
+  const { id, value, files } = e.target;
+  try {
+    if (id === "trip") {
+      change(() => (state.current = +value));
+      nav(0);
+    }
+    if (id === "plan") change(() => (t.active = +value));
+    if (id === "city") {
+      city = value;
+      refresh();
+    }
+    if (id === "kind") {
+      kind = value;
+      refresh();
+    }
+    if (id === "sort") {
+      sort = value;
+      refresh();
+    }
+    if (id === "csvfile" && files.length) {
+      const k = $("#collection").value,
+        rows = parseCSV(await files[0].text(), k);
+      validate({ ...t, [k]: [...t[k], ...rows] });
+      if (
+        confirm(
+          "Append " +
+            rows.length +
+            " records to " +
+            k +
+            "?\n" +
+            rows
+              .slice(0, 5)
+              .map((x) => x.name + " · " + amount(x))
+              .join("\n"),
+        )
+      )
+        change(() => t[k].push(...rows));
+    }
+    if (id === "file" && files.length) {
+      const data = JSON.parse(await files[0].text());
+      if (data.version !== 1) throw Error("Unsupported backup version");
+      const trip = validate(data.trip);
+      if (
+        confirm(
+          "Import " +
+            trip.name +
+            " with " +
+            trip.plans.length +
+            " plans as a separate trip?",
+        )
+      )
+        change(() => addTrip(trip));
+    }
+  } catch (e) {
+    alert(e.message);
+  }
+};
+try {
+  raw = localStorage.getItem(key);
+} catch {
+  volatile = true;
+}
+try {
+  state =
+    raw == null
+      ? { version: 1, current: 0, trips: [preset(structuredClone(seed))] }
+      : JSON.parse(raw);
+  if (state.version !== 1) throw Error();
+  state.trips.forEach(validate);
+  render();
+  if ("serviceWorker" in navigator)
+    navigator.serviceWorker.register("sw.js").catch(() => {});
+} catch (e) {
+  console.error(e);
+  app.textContent =
+    "Could not open planner data. Saved data was left untouched.";
+}

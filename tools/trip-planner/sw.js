@@ -1,0 +1,30 @@
+const cacheName = "trip-explorer-1";
+const files = [
+  "./",
+  "index.html",
+  "app.js",
+  "model.mjs",
+  "vietnam.json",
+  "styles.css",
+  "bay.svg",
+  "../../shared/app.css",
+  "../../shared/tokens.css",
+];
+self.addEventListener("install", (e) =>
+  e.waitUntil(caches.open(cacheName).then((c) => c.addAll(files))),
+);
+self.addEventListener("fetch", (e) => {
+  if (!files.some((f) => new URL(f, self.location).href === e.request.url))
+    return;
+  e.respondWith(
+    fetch(e.request)
+      .then(async (r) => {
+        if (r.ok) {
+          const c = await caches.open(cacheName);
+          await c.put(e.request, r.clone());
+        }
+        return r;
+      })
+      .catch(() => caches.open(cacheName).then((c) => c.match(e.request))),
+  );
+});

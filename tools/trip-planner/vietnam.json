@@ -1,0 +1,598 @@
+{
+  "dest": [
+    {
+      "name": "Saigon",
+      "airport": "SGN",
+      "notes": "Ho Chi Minh City · HCMC · District 1 • February 91/74°F, typically dry",
+      "zone": "Asia/Ho_Chi_Minh",
+      "url": "https://vietnam.travel/place-to-go/southeastern-vietnam/ho-chi-minh-city/",
+      "climate": "https://worldweather.wmo.int/en/city.html?cityId=309"
+    },
+    {
+      "name": "Hanoi",
+      "airport": "HAN",
+      "notes": "Old Quarter · Hoàn Kiếm • February 70/61°F, frequent drizzle",
+      "zone": "Asia/Ho_Chi_Minh",
+      "url": "https://vietnam.travel/place-to-go/red-river-delta/ha-noi/",
+      "climate": "https://worldweather.wmo.int/en/city.html?cityId=308"
+    },
+    {
+      "name": "Phú Quốc",
+      "airport": "PQC",
+      "notes": "Long Beach for sunsets, Ông Lang for quiet. Check sea conditions.",
+      "zone": "Asia/Ho_Chi_Minh",
+      "url": "https://vietnam.travel/place-to-go/mekong-delta/phu-quoc/"
+    },
+    {
+      "name": "Ninh Bình",
+      "airport": "HAN",
+      "notes": "Limestone valleys and temples • day trip from Hanoi",
+      "zone": "Asia/Ho_Chi_Minh",
+      "url": "https://vietnam.travel/place-to-go/red-river-delta/ninh-binh/"
+    },
+    {
+      "name": "Đà Nẵng",
+      "airport": "DAD",
+      "notes": "Mỹ Khê beach and riverfront",
+      "zone": "Asia/Ho_Chi_Minh",
+      "url": "https://vietnam.travel/place-to-go/south-central-coast-central-highlands/da-nang/"
+    },
+    {
+      "name": "Hội An",
+      "airport": "DAD",
+      "notes": "Ancient town and An Bàng beach",
+      "zone": "Asia/Ho_Chi_Minh",
+      "url": "https://vietnam.travel/place-to-go/central-vietnam/hoi-an/"
+    }
+  ],
+  "hotels": [
+    {
+      "city": "Saigon",
+      "name": "Sanouva Saigon",
+      "notes": "Value central; explicitly select windowed room • Archive only, Dec 2026 holiday stays • Not verified",
+      "url": "https://www.booking.com/hotel/vn/sanouva.html"
+    },
+    {
+      "city": "Saigon",
+      "name": "Silverland Bến Thành",
+      "notes": "Rooftop pool; premium compare • Archive only, Dec 2026 holiday stays • Dec 30–Jan 2 ~$945 snapshot",
+      "url": "https://silverlandhotels.com/silverland-ben-thanh-hotel/"
+    },
+    {
+      "city": "Saigon",
+      "name": "Anpha Boutique Hotel near Bến Thành",
+      "notes": "Central, city-view king or balcony, good value • Archive only, Dec 2026 holiday stays • Dec 20–29 9 nights ~$1,040 / balcony $1,185, old refundable/pay at hotel"
+    },
+    {
+      "city": "Saigon",
+      "name": "NiK Hotel Thi Sach",
+      "notes": "City view, breakfast and tea • Archive only, Dec 2026 holiday stays • Dec 20–29 9 nights ~$1,140",
+      "url": "https://www.booking.com/hotel/vn/nik-thi-sach.html"
+    },
+    {
+      "city": "Saigon",
+      "name": "KiN Hotel Thi Sach Edition",
+      "notes": "More upscale, rooftop pool • Archive only, Dec 2026 holiday stays • Dec 20–29 9 nights ~$1,510",
+      "url": "https://www.booking.com/hotel/vn/kin-thi-sach.html"
+    },
+    {
+      "city": "Saigon",
+      "name": "Fusion Original Saigon Centre",
+      "notes": "Premium D1, pool, walkable, king with breakfast • Archive only, Dec 2026 holiday stays • Dec 20–29 ~$2,480 nonrefundable / ~$2,750 flexible",
+      "url": "https://www.booking.com/hotel/vn/fusion-original-saigon-centre.html"
+    },
+    {
+      "city": "Saigon",
+      "name": "Fusion Suites Saigon",
+      "notes": "Alternative upper-midrange • Archive only, Dec 2026 holiday stays • Dec 30–Jan 2 ~$503 snapshot"
+    },
+    {
+      "city": "Hanoi",
+      "name": "La Selva Premium",
+      "notes": "Value Old Quarter, window/city-view king suite • Archive only, Dec 2026 holiday stays • Dec 21–28 7 nights ~$950; high-floor balcony ~$1,515",
+      "url": "https://www.booking.com/hotel/vn/la-selva-premium.html"
+    },
+    {
+      "city": "Hanoi",
+      "name": "La Siesta Premium Hang Be",
+      "notes": "High-quality Old Quarter, avoid windowless rooms • Archive only, Dec 2026 holiday stays • Dec 21–28 ~$2,110 nonrefundable/$2,345 flexible",
+      "url": "https://www.booking.com/hotel/vn/la-siesta-classic-hang-be.html"
+    },
+    {
+      "name": "Cassia Cottage",
+      "city": "Phú Quốc",
+      "url": "https://cassiacottage.com/"
+    },
+    {
+      "name": "Mango Bay",
+      "city": "Phú Quốc",
+      "url": "https://mangobayphuquoc.com/en/"
+    },
+    {
+      "name": "Green Bay",
+      "city": "Phú Quốc",
+      "url": "https://www.greenbayphuquoc.com/"
+    },
+    {
+      "name": "La Veranda",
+      "city": "Phú Quốc",
+      "url": "https://laverandaresorts.com/"
+    },
+    {
+      "name": "Salinda",
+      "city": "Phú Quốc",
+      "url": "https://www.salindaresort.com/"
+    },
+    {
+      "name": "Sea Sense",
+      "city": "Phú Quốc",
+      "url": "https://seasenseresort.vn/"
+    },
+    {
+      "name": "Pullman",
+      "city": "Phú Quốc",
+      "url": "https://pullmanphuquoc.com/"
+    },
+    {
+      "name": "InterContinental Long Beach",
+      "city": "Phú Quốc",
+      "url": "https://phuquoc.intercontinental.com/"
+    }
+  ],
+  "places": [
+    {
+      "name": "Independence Palace (Dinh Độc Lập)",
+      "city": "Saigon",
+      "category": "History",
+      "minutes": 90,
+      "notes": "History, 1–2h • Earlier research only • 80,000 VND/person palace + exhibition previously reported; official palace",
+      "url": "https://dinhdoclap.gov.vn/en/contact/",
+      "id": 1
+    },
+    {
+      "name": "War Remnants Museum",
+      "city": "Saigon",
+      "category": "History",
+      "minutes": 120,
+      "notes": "History, 1.5–2h • Earlier research only • ~$5/2 historical; official tickets",
+      "url": "https://ticket.baotangchungtichchientranh.vn/terms-and-conditions-en.html",
+      "id": 2
+    },
+    {
+      "name": "Central Post Office + Book Street",
+      "city": "Saigon",
+      "category": "Culture",
+      "minutes": 60,
+      "notes": "Architecture/café, 1h • Earlier research only • Walk/browse; verify any ticket for specific attraction",
+      "id": 3,
+      "url": "https://vietnam.travel/place-to-go/southeastern-vietnam/ho-chi-minh-city/"
+    },
+    {
+      "name": "Nguyễn Huệ walking street + Café Apartment",
+      "city": "Saigon",
+      "category": "Walk",
+      "minutes": 90,
+      "notes": "Coffee / evening walk, 1–2h • Earlier research only • Free stroll; drinks extra",
+      "id": 4,
+      "url": "https://vietnam.travel/place-to-go/southeastern-vietnam/ho-chi-minh-city/"
+    },
+    {
+      "name": "Bến Thành Market + Saigon Square",
+      "city": "Saigon",
+      "category": "Market",
+      "minutes": 150,
+      "notes": "Shopping/food, 2–3h • Earlier research only • User-set spending; no assumed admission",
+      "id": 5,
+      "url": "https://vietnam.travel/place-to-go/southeastern-vietnam/ho-chi-minh-city/"
+    },
+    {
+      "name": "Huỳnh Hoa bánh mì",
+      "city": "Saigon",
+      "category": "Food",
+      "minutes": 45,
+      "notes": "Local food • Earlier research only • Meal budget; menu prices need current check",
+      "id": 6,
+      "url": "https://vietnam.travel/place-to-go/southeastern-vietnam/ho-chi-minh-city/"
+    },
+    {
+      "name": "Chợ Lớn / Bình Tây Market",
+      "city": "Saigon",
+      "category": "Market",
+      "minutes": 240,
+      "notes": "Chinatown, food & culture half-day • Earlier research only • Walk/browse; local ride/food",
+      "id": 7,
+      "url": "https://vietnam.travel/place-to-go/southeastern-vietnam/ho-chi-minh-city/"
+    },
+    {
+      "name": "Cơm tấm, Vietnamese iced milk coffee, bánh xèo, hủ tiếu",
+      "city": "Saigon",
+      "category": "Food",
+      "minutes": 90,
+      "notes": "Food discovery / food map • Earlier research only • Vietnam Tourism food guide",
+      "url": "https://vietnam.travel/things-to-do/21-must-try-vietnamese-dishes",
+      "id": 8
+    },
+    {
+      "name": "Saigon Adventure scooter street-food tour",
+      "city": "Saigon",
+      "category": "Food",
+      "minutes": 210,
+      "notes": "Guided food tour, 3–4h • Earlier research only • From $58/2 Dec 13 observation",
+      "url": "https://saigonadventure.com/street-food-lover",
+      "id": 9
+    },
+    {
+      "name": "Bến Tre Mekong Delta day trip",
+      "city": "Saigon",
+      "category": "Nature",
+      "minutes": 540,
+      "notes": "River/coconut canals, full day • Earlier research only • Earlier $56/2 listing; Dec 13 operator tours estimate $118/2. Different product/date; verify inclusion and current rate, not a price range for one exact product",
+      "url": "https://saigonadventure.com/mekong-delta-1-day-tour-small-group-tour",
+      "id": 10
+    },
+    {
+      "name": "Củ Chi tunnels + Mekong combo",
+      "city": "Saigon",
+      "category": "History",
+      "minutes": 600,
+      "notes": "Full day • Earlier research only • Earlier $80/2; alternative, not additive if replaced Mekong",
+      "url": "https://saigonadventure.com/cu-chi-tunnel-and-mekong-delta-1-day",
+      "id": 11
+    },
+    {
+      "name": "À Ố Show / Lune Production",
+      "city": "Saigon",
+      "category": "Show",
+      "minutes": 90,
+      "notes": "Opera House bamboo circus/date night, ~1–2h • Earlier research only • From 800,000 VND/person historically; exact performances/seats vary",
+      "url": "https://www.luneproduction.com/ao-show",
+      "id": 12
+    },
+    {
+      "name": "Legato jazz",
+      "city": "Saigon",
+      "category": "Show",
+      "minutes": 120,
+      "notes": "Live music / evening • Earlier research only • Historical ~$7/2 cover before drinks; verify event calendar",
+      "url": "https://www.barlegato.com/",
+      "id": 13
+    },
+    {
+      "name": "Miu Miu Spa",
+      "city": "Saigon",
+      "category": "Wellness",
+      "minutes": 90,
+      "notes": "Couples massage, 1–2h • Earlier research only • ~$42/2 historical",
+      "url": "https://www.miumiuspa.com/feature-10/massage-toan-than-miumius-signature",
+      "id": 14
+    },
+    {
+      "city": "Hanoi",
+      "name": "Hoàn Kiếm Lake",
+      "category": "Walk",
+      "minutes": 60,
+      "notes": "Follow the lakeside path early for a quiet start.",
+      "id": 15,
+      "url": "https://vietnam.travel/place-to-go/red-river-delta/ha-noi/"
+    },
+    {
+      "city": "Hanoi",
+      "name": "Old Quarter",
+      "category": "Walk",
+      "minutes": 150,
+      "notes": "Browse the craft streets and shopfronts.",
+      "id": 16,
+      "url": "https://vietnam.travel/place-to-go/red-river-delta/ha-noi/"
+    },
+    {
+      "city": "Hanoi",
+      "name": "Egg coffee",
+      "category": "Food",
+      "minutes": 45,
+      "notes": "Pause for a rich local café specialty.",
+      "id": 17,
+      "url": "https://vietnam.travel/place-to-go/red-river-delta/ha-noi/"
+    },
+    {
+      "city": "Hanoi",
+      "name": "Đồng Xuân Market",
+      "category": "Market",
+      "minutes": 90,
+      "notes": "Explore the covered market and nearby food lanes.",
+      "id": 18,
+      "url": "https://vietnam.travel/place-to-go/red-river-delta/ha-noi/"
+    },
+    {
+      "city": "Hanoi",
+      "name": "Temple of Literature",
+      "category": "History",
+      "minutes": 90,
+      "notes": "Walk the courtyards of the historic academy.",
+      "id": 19,
+      "url": "https://vietnam.travel/place-to-go/red-river-delta/ha-noi/"
+    },
+    {
+      "city": "Hanoi",
+      "name": "Museum of Ethnology",
+      "category": "Culture",
+      "minutes": 150,
+      "notes": "Explore traditional houses and regional crafts.",
+      "id": 20,
+      "url": "https://vietnam.travel/place-to-go/red-river-delta/ha-noi/"
+    },
+    {
+      "city": "Hanoi",
+      "name": "Thăng Long water puppets",
+      "category": "Show",
+      "minutes": 60,
+      "notes": "Watch a traditional performance. Check showtimes.",
+      "id": 21,
+      "url": "https://vietnam.travel/place-to-go/red-river-delta/ha-noi/"
+    },
+    {
+      "city": "Hanoi",
+      "name": "Hanoi street food tour",
+      "category": "Food",
+      "minutes": 180,
+      "notes": "Sample local dishes with a guide.",
+      "id": 22,
+      "url": "https://vietnam.travel/place-to-go/red-river-delta/ha-noi/"
+    },
+    {
+      "city": "Hanoi",
+      "name": "Hạ Long Bay cruise",
+      "category": "Nature",
+      "minutes": 660,
+      "notes": "Allow a full day with transfers, subject to weather.",
+      "id": 23,
+      "url": "https://vietnam.travel/place-to-go/red-river-delta/ha-noi/"
+    },
+    {
+      "city": "Ninh Bình",
+      "name": "Tràng An & Hoa Lư",
+      "category": "Nature",
+      "minutes": 540,
+      "notes": "Take a cave boat ride and visit the ancient capital from Hanoi.",
+      "id": 24,
+      "url": "https://vietnam.travel/place-to-go/red-river-delta/ninh-binh/"
+    },
+    {
+      "city": "Ninh Bình",
+      "name": "Múa Cave",
+      "category": "Nature",
+      "minutes": 120,
+      "notes": "Climb for valley views in cooler hours.",
+      "id": 25,
+      "url": "https://vietnam.travel/place-to-go/red-river-delta/ninh-binh/"
+    },
+    {
+      "city": "Phú Quốc",
+      "name": "Long Beach sunset",
+      "category": "Walk",
+      "minutes": 90,
+      "notes": "Walk the west shore at golden hour.",
+      "id": 26,
+      "url": "https://vietnam.travel/place-to-go/mekong-delta/phu-quoc/"
+    },
+    {
+      "city": "Phú Quốc",
+      "name": "Ông Lang beach",
+      "category": "Nature",
+      "minutes": 180,
+      "notes": "Leave time for a quiet swim if conditions allow.",
+      "id": 27,
+      "url": "https://vietnam.travel/place-to-go/mekong-delta/phu-quoc/"
+    },
+    {
+      "city": "Phú Quốc",
+      "name": "Sao Beach",
+      "category": "Nature",
+      "minutes": 180,
+      "notes": "Explore the pale sand on the southern coast.",
+      "id": 28,
+      "url": "https://vietnam.travel/place-to-go/mekong-delta/phu-quoc/"
+    },
+    {
+      "city": "Phú Quốc",
+      "name": "Dương Đông night market",
+      "category": "Market",
+      "minutes": 120,
+      "notes": "Try seafood and browse evening stalls.",
+      "id": 29,
+      "url": "https://vietnam.travel/place-to-go/mekong-delta/phu-quoc/"
+    },
+    {
+      "city": "Phú Quốc",
+      "name": "Dinh Cậu",
+      "category": "Culture",
+      "minutes": 60,
+      "notes": "Visit the shrine by the harbor.",
+      "id": 30,
+      "url": "https://vietnam.travel/place-to-go/mekong-delta/phu-quoc/"
+    },
+    {
+      "city": "Phú Quốc",
+      "name": "Hàm Ninh",
+      "category": "Food",
+      "minutes": 150,
+      "notes": "Stop in the fishing village for seafood.",
+      "id": 31,
+      "url": "https://vietnam.travel/place-to-go/mekong-delta/phu-quoc/"
+    },
+    {
+      "city": "Phú Quốc",
+      "name": "Hòn Thơm cable car",
+      "category": "Nature",
+      "minutes": 240,
+      "notes": "Ride over the islands. Verify ticket bundles and wind.",
+      "id": 32,
+      "url": "https://vietnam.travel/place-to-go/mekong-delta/phu-quoc/"
+    },
+    {
+      "city": "Phú Quốc",
+      "name": "An Thới snorkeling",
+      "category": "Nature",
+      "minutes": 360,
+      "notes": "Choose a boat tour with safe sea conditions.",
+      "id": 33,
+      "url": "https://vietnam.travel/place-to-go/mekong-delta/phu-quoc/"
+    },
+    {
+      "city": "Phú Quốc",
+      "name": "Pepper farm",
+      "category": "Food",
+      "minutes": 90,
+      "notes": "Learn how island pepper is grown.",
+      "id": 34,
+      "url": "https://vietnam.travel/place-to-go/mekong-delta/phu-quoc/"
+    },
+    {
+      "city": "Hội An",
+      "name": "Ancient town lantern walk",
+      "category": "Walk",
+      "minutes": 120,
+      "notes": "Explore the lanes around dusk.",
+      "id": 35,
+      "url": "https://vietnam.travel/place-to-go/central-vietnam/hoi-an/"
+    },
+    {
+      "city": "Hội An",
+      "name": "Cao lầu and white rose dumplings",
+      "category": "Food",
+      "minutes": 90,
+      "notes": "Taste two local specialties.",
+      "id": 36,
+      "url": "https://vietnam.travel/place-to-go/central-vietnam/hoi-an/"
+    },
+    {
+      "city": "Hội An",
+      "name": "Thu Bồn River",
+      "category": "Nature",
+      "minutes": 60,
+      "notes": "Watch boats from the waterfront.",
+      "id": 37,
+      "url": "https://vietnam.travel/place-to-go/central-vietnam/hoi-an/"
+    },
+    {
+      "city": "Hội An",
+      "name": "An Bàng Beach",
+      "category": "Nature",
+      "minutes": 180,
+      "notes": "Plan a slow morning on the coast.",
+      "id": 38,
+      "url": "https://vietnam.travel/place-to-go/central-vietnam/hoi-an/"
+    },
+    {
+      "city": "Hội An",
+      "name": "Mỹ Sơn Sanctuary",
+      "category": "History",
+      "minutes": 300,
+      "notes": "See Cham temple ruins on a half-day excursion.",
+      "id": 39,
+      "url": "https://vietnam.travel/place-to-go/central-vietnam/hoi-an/"
+    },
+    {
+      "city": "Đà Nẵng",
+      "name": "Mỹ Khê Beach",
+      "category": "Nature",
+      "minutes": 120,
+      "notes": "Take a morning shoreline walk.",
+      "id": 40,
+      "url": "https://vietnam.travel/place-to-go/south-central-coast-central-highlands/da-nang/"
+    },
+    {
+      "city": "Đà Nẵng",
+      "name": "Marble Mountains",
+      "category": "History",
+      "minutes": 180,
+      "notes": "Explore cave shrines and stairs.",
+      "id": 41,
+      "url": "https://vietnam.travel/place-to-go/south-central-coast-central-highlands/da-nang/"
+    },
+    {
+      "city": "Đà Nẵng",
+      "name": "Dragon Bridge",
+      "category": "Walk",
+      "minutes": 60,
+      "notes": "Walk along the Hàn River after dark.",
+      "id": 42,
+      "url": "https://vietnam.travel/place-to-go/south-central-coast-central-highlands/da-nang/"
+    },
+    {
+      "city": "Đà Nẵng",
+      "name": "Sơn Trà Peninsula",
+      "category": "Nature",
+      "minutes": 240,
+      "notes": "Look out across the coast.",
+      "id": 43,
+      "url": "https://vietnam.travel/place-to-go/south-central-coast-central-highlands/da-nang/"
+    },
+    {
+      "city": "Đà Nẵng",
+      "name": "Bà Nà Hills",
+      "category": "Nature",
+      "minutes": 480,
+      "notes": "Save a full day for the Golden Bridge and cable cars.",
+      "id": 44,
+      "url": "https://vietnam.travel/place-to-go/south-central-coast-central-highlands/da-nang/"
+    }
+  ],
+  "flights": [
+    {
+      "name": "ATL ↔ SGN",
+      "start": "2027-01-01",
+      "end": "2027-01-09",
+      "amount": 4033,
+      "notes": "United / ANA · home Jan 10, 19:44",
+      "people": 2,
+      "stops": 2,
+      "checked": "2026-12-13",
+      "status": "Historical",
+      "url": "https://helloaxel.com/",
+      "basis": "Group",
+      "details": "Axel • Economy • fees unverified"
+    },
+    {
+      "name": "ATL ↔ SGN",
+      "start": "2027-01-19",
+      "end": "2027-01-30",
+      "amount": 2737,
+      "notes": "United / ANA · return 07:30",
+      "people": 2,
+      "stops": 2,
+      "checked": "2026-12-13",
+      "status": "Historical",
+      "url": "https://helloaxel.com/",
+      "basis": "Group",
+      "details": "Axel • Economy • fees unverified"
+    },
+    {
+      "name": "ATL ↔ SGN",
+      "start": "2027-02-23",
+      "end": "2027-03-08",
+      "amount": 2651,
+      "notes": "United / ANA · arrive Feb 24, 21:55 · home Mar 8, 16:20",
+      "people": 2,
+      "stops": 2,
+      "checked": "2026-12-13",
+      "status": "Historical",
+      "url": "https://helloaxel.com/",
+      "basis": "Group",
+      "details": "Axel • Economy • fees unverified"
+    },
+    {
+      "name": "ATL ↔ SGN",
+      "start": "2027-02-23",
+      "end": "",
+      "amount": 3436,
+      "notes": "Turkish · home Mar 9 via Istanbul, long layovers · confirm return departure",
+      "people": 2,
+      "stops": 1,
+      "checked": "2026-12-13",
+      "status": "Historical",
+      "url": "https://helloaxel.com/",
+      "basis": "Group",
+      "details": "Axel • Economy • fees unverified"
+    }
+  ]
+}
