@@ -1,0 +1,193 @@
+{
+  "id": "pull-2026-12-25",
+  "date": "2026-12-25",
+  "startTime": "16:15",
+  "durationMinutes": 70,
+  "type": "pull",
+  "title": "December 25 Pull Workout",
+  "chronologyIndex": 40,
+  "dataQuality": "partial",
+  "exercises": [
+    {
+      "exerciseId": "strict-pull-up",
+      "name": "Overhand Pull-Up",
+      "sets": [
+        {
+          "id": "2026-12-25-strict-pull-up-1",
+          "reps": 5,
+          "completed": true
+        },
+        {
+          "id": "2026-12-25-strict-pull-up-2",
+          "reps": 4,
+          "completed": true
+        },
+        {
+          "id": "2026-12-25-strict-pull-up-3",
+          "reps": 4,
+          "completed": true
+        },
+        {
+          "id": "2026-12-25-strict-pull-up-4",
+          "reps": 3,
+          "completed": true
+        }
+      ],
+      "dataQuality": "partial",
+      "notes": "Overhand grip inferred from stated preference. Strict form unconfirmed."
+    },
+    {
+      "exerciseId": "standing-cable-row",
+      "name": "Standing Two-Arm Cable Row",
+      "sets": [
+        {
+          "id": "2026-12-25-standing-cable-row-1",
+          "reps": 10,
+          "completed": true,
+          "weightLb": 35
+        },
+        {
+          "id": "2026-12-25-standing-cable-row-2",
+          "reps": 10,
+          "completed": true,
+          "weightLb": 35
+        },
+        {
+          "id": "2026-12-25-standing-cable-row-3",
+          "reps": 10,
+          "completed": true,
+          "weightLb": 35
+        },
+        {
+          "id": "2026-12-25-standing-cable-row-4",
+          "reps": 10,
+          "completed": true,
+          "weightLb": 35
+        }
+      ],
+      "dataQuality": "partial",
+      "equipment": "Cable machine",
+      "notes": "Setup and load convention unspecified."
+    },
+    {
+      "exerciseId": "reverse-cable-fly",
+      "name": "Reverse Cable Fly",
+      "sets": [
+        {
+          "id": "2026-12-25-reverse-cable-fly-1",
+          "reps": 10,
+          "completed": true,
+          "weightLb": 12.5
+        },
+        {
+          "id": "2026-12-25-reverse-cable-fly-2",
+          "reps": 10,
+          "completed": true,
+          "weightLb": 12.5
+        },
+        {
+          "id": "2026-12-25-reverse-cable-fly-3",
+          "reps": 10,
+          "completed": true,
+          "weightLb": 12.5
+        },
+        {
+          "id": "2026-12-25-reverse-cable-fly-4",
+          "reps": 10,
+          "completed": true,
+          "weightLb": 12.5
+        }
+      ],
+      "dataQuality": "partial",
+      "equipment": "Cable machine",
+      "notes": "Setup and load convention unspecified."
+    },
+    {
+      "exerciseId": "cable-ab-crunch",
+      "name": "Cable Ab Crunch",
+      "sets": [
+        {
+          "id": "2026-12-25-cable-ab-crunch-1",
+          "reps": 10,
+          "completed": true,
+          "weightLb": 70
+        },
+        {
+          "id": "2026-12-25-cable-ab-crunch-2",
+          "reps": 10,
+          "completed": true,
+          "weightLb": 70
+        },
+        {
+          "id": "2026-12-25-cable-ab-crunch-3",
+          "reps": 10,
+          "completed": true,
+          "weightLb": 70
+        }
+      ],
+      "dataQuality": "partial",
+      "equipment": "Cable machine",
+      "notes": "Setup and load convention unspecified."
+    },
+    {
+      "exerciseId": "incline-curl",
+      "name": "Incline Dumbbell Curl",
+      "sets": [
+        {
+          "id": "2026-12-25-incline-curl-1",
+          "reps": 12,
+          "completed": true,
+          "weightLb": 15,
+          "perSide": true
+        },
+        {
+          "id": "2026-12-25-incline-curl-2",
+          "reps": 12,
+          "completed": true,
+          "weightLb": 15,
+          "perSide": true
+        },
+        {
+          "id": "2026-12-25-incline-curl-3",
+          "reps": 12,
+          "completed": true,
+          "weightLb": 15,
+          "perSide": true
+        }
+      ],
+      "dataQuality": "partial",
+      "equipment": "Dumbbells",
+      "notes": "Per-dumbbell load follows prior logs."
+    },
+    {
+      "exerciseId": "spider-curl",
+      "name": "Spider Dumbbell Curl",
+      "sets": [
+        {
+          "id": "2026-12-25-spider-curl-1",
+          "reps": 12,
+          "completed": true,
+          "weightLb": 20,
+          "perSide": true
+        },
+        {
+          "id": "2026-12-25-spider-curl-2",
+          "reps": 12,
+          "completed": true,
+          "weightLb": 20,
+          "perSide": true
+        },
+        {
+          "id": "2026-12-25-spider-curl-3",
+          "reps": 12,
+          "completed": true,
+          "weightLb": 20,
+          "perSide": true
+        }
+      ],
+      "dataQuality": "partial",
+      "equipment": "Dumbbells",
+      "notes": "Per-dumbbell load follows prior logs."
+    }
+  ]
+}

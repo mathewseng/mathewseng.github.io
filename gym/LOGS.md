@@ -1621,6 +1621,19 @@ Start: 11:20 PM. Duration: 45 minutes.
 
 Smith machine inferred for both presses. Dumbbell load convention unspecified.
 
+# 40. Pull Workout — December 25, 2026
+
+Start: 4:15 PM. Duration: 70 minutes.
+
+- Overhand Pull-Up: 5, 4, 4, 3
+- Standing Two-Arm Cable Row: 35 lb × 10, 10, 10, 10
+- Reverse Cable Fly: 12.5 lb × 10, 10, 10, 10
+- Cable Ab Crunch: 70 lb × 10, 10, 10
+- Incline Dumbbell Curl: 15 lb × 12, 12, 12
+- Spider Dumbbell Curl: 20 lb × 12, 12, 12
+
+Overhand grip inferred from stated preference. Curl loads follow the usual per-dumbbell convention.
+
 # Current Benchmarks
 
 ## Smith-Machine Flat Bench
