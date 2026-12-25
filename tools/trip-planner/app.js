@@ -575,7 +575,8 @@ function searchLink(x, k) {
       )
     );
   }
-  let q = [
+  const simple = x.name?.match(/^([A-Z]{3})\s*(→|↔)\s*([A-Z]{3})$/);
+  let q = simple && !x.legs ? (simple[2] === "↔" && end ? "Round-trip flights from "+simple[1]+" to "+simple[3]+" departing "+start+" returning "+end : "One-way flights from "+simple[1]+" to "+simple[3]+" on "+start)+" for "+people+" adults "+(x.cabin || "Economy") : [
     x.name,
     start,
     end,
