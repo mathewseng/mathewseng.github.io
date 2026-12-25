@@ -391,3 +391,436 @@ textarea {
     display: inline;
   }
 }
+nav svg {
+  width: 19px;
+  height: 19px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+nav button,
+nav summary {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+nav details {
+  display: none;
+}
+.desktopLinks {
+  display: grid;
+  gap: 5px;
+}
+.meters {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  margin-top: 14px;
+}
+.meters button {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  justify-content: center;
+  background: var(--surface);
+  border-radius: 15px;
+}
+.meters span {
+  padding: 4px;
+  border-radius: 50%;
+  background: conic-gradient(var(--shade) var(--portion), var(--surface-3) 0);
+}
+.meters b {
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  width: 54px;
+  height: 54px;
+  background: var(--surface);
+  color: var(--shade);
+}
+.legend,
+.legend span,
+.routes button > span,
+.series > div:first-child {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.legend {
+  flex-wrap: wrap;
+  gap: 12px;
+  font-size: 13px;
+  color: var(--muted);
+  padding-bottom: 8px;
+}
+.legend span:last-child {
+  margin-left: auto;
+}
+.legend i {
+  height: 9px;
+  width: 9px;
+  border-radius: 50%;
+}
+.routes button {
+  display: grid;
+  width: 100%;
+  background: none;
+  border: 0;
+  border-top: 1px solid var(--line);
+  border-radius: 0;
+  padding: 10px 0;
+  gap: 7px;
+  text-align: left;
+}
+.routes button:hover,
+.meters button:hover {
+  background: var(--surface-2);
+}
+.routes button > span,
+.series > div:first-child {
+  justify-content: space-between;
+}
+.routes .ribbon {
+  gap: 3px;
+  border-radius: 6px;
+  overflow: hidden;
+}
+.ribbon strong {
+  text-align: center;
+  color: var(--on-accent);
+  font-size: 13px;
+  line-height: 22px;
+  min-width: 0;
+}
+.plot,
+.calendar {
+  grid-column: 1/-1;
+  margin: 12px 0;
+}
+.plot h3,
+.calendar h3 {
+  margin: 0;
+}
+.series {
+  margin-top: 14px;
+  font-size: 14px;
+}
+.series strong {
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+.series small {
+  color: var(--muted);
+  letter-spacing: 0;
+  font-weight: 500;
+}
+.track {
+  height: 11px;
+  position: relative;
+  background: var(--surface-3);
+  border-radius: 4px;
+  margin: 5px 0;
+}
+.track span,
+.track b,
+.track i {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: var(--shade);
+  border-radius: 4px;
+}
+.track span {
+  opacity: 0.36;
+}
+.track i {
+  width: 2px;
+  top: -3px;
+  bottom: -3px;
+  height: auto;
+  background: var(--ink);
+}
+.calendar > div {
+  display: grid;
+  gap: 5px;
+  grid-template-columns: repeat(auto-fit, minmax(58px, 1fr));
+}
+.calendar button,
+.calendar span {
+  display: grid;
+  text-align: center;
+  align-content: center;
+  font-size: 12px;
+  min-height: 50px;
+  border-radius: 8px;
+  padding: 4px 0;
+  border: 1px solid var(--line-strong);
+  background: linear-gradient(
+    to top,
+    color-mix(in srgb, var(--shade) 22%, transparent) var(--portion),
+    var(--surface-2) 0
+  );
+}
+.calendar b {
+  color: var(--shade);
+}
+[data-day] {
+  scroll-margin-top: 88px;
+}
+@media (max-width: 980px) {
+  .desktopLinks {
+    display: none;
+  }
+  nav {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    overflow: visible;
+    padding: 5px 4px calc(5px + env(safe-area-inset-bottom));
+    gap: 1px;
+  }
+  nav details {
+    display: block;
+    min-width: 0;
+  }
+  nav summary::-webkit-details-marker {
+    display: none;
+  }
+  nav > button,
+  nav summary {
+    flex-direction: column;
+    gap: 3px;
+    padding: 5px 0;
+    justify-content: center;
+    font: 600 12px/1.2 system-ui;
+    color: var(--muted);
+    border-radius: 10px;
+    min-height: 48px;
+    cursor: pointer;
+  }
+  nav details > div {
+    position: absolute;
+    right: 8px;
+    bottom: calc(100% + 5px);
+    width: 190px;
+    background: var(--surface-2);
+    padding: 8px;
+    display: grid;
+    border: 1px solid var(--line-strong);
+    border-radius: 14px;
+    box-shadow: 0 8px 30px var(--page);
+  }
+  [data-day] {
+    scroll-margin-top: 8px;
+  }
+}
+@media (max-width: 700px) {
+  #app {
+    padding: 0 12px calc(78px + env(safe-area-inset-bottom));
+  }
+  body {
+    font-size: 13px;
+    line-height: 1.4;
+  }
+  .topbar {
+    min-height: 54px;
+    font-size: 15px;
+    padding: 5px 0;
+    gap: 4px;
+  }
+  header a {
+    font-size: 18px;
+    margin: 0;
+  }
+  header .row {
+    gap: 5px;
+  }
+  button {
+    font-size: 13px;
+    padding: 7px 10px;
+  }
+  header button {
+    font-size: 12px;
+    padding: 6px;
+  }
+  #trip,
+  #plan {
+    font-size: 14px;
+    border: 0;
+    padding: 6px 2px;
+    background: transparent;
+  }
+  #trip {
+    max-width: 26vw;
+  }
+  #plan {
+    max-width: 44vw;
+  }
+  .planbar {
+    padding: 3px 0 8px;
+    gap: 4px;
+    font-size: 12px;
+    background: transparent;
+  }
+  .planbar .row {
+    width: auto;
+    gap: 2px;
+  }
+  .planbar strong {
+    display: flex;
+    gap: 5px;
+    align-items: center;
+  }
+  .planbar small {
+    letter-spacing: 0;
+    color: var(--muted);
+  }
+  .planbar button {
+    border: none;
+    background: transparent;
+    color: var(--family-backgammon);
+    padding: 4px;
+  }
+  .hero {
+    padding: 16px;
+    border-radius: 16px;
+  }
+  .hero h1 {
+    font-size: 44px;
+    margin: 2px 0;
+  }
+  .hero p {
+    font-size: 14px;
+    margin-bottom: 14px;
+  }
+  .hero button {
+    padding: 6px 10px;
+    font-size: 12px;
+  }
+  small {
+    font-size: 12px;
+    letter-spacing: 0.02em;
+  }
+  h2 {
+    font-size: 18px;
+    margin: 14px 0 10px;
+  }
+  h3 {
+    font-size: 16px;
+    margin: 4px 0;
+  }
+  p {
+    margin: 5px 0 10px;
+  }
+  article {
+    padding: 13px;
+    border-radius: 14px;
+  }
+  .meters {
+    gap: 6px;
+    margin-top: 8px;
+  }
+  .meters button {
+    flex-direction: column;
+    gap: 4px;
+    font-size: 12px;
+    padding: 8px 2px;
+  }
+  .meters b {
+    height: 43px;
+    width: 43px;
+    font-size: 12px;
+  }
+  .routes {
+    padding: 11px 13px 4px;
+  }
+  .routes button {
+    padding: 8px 0;
+    gap: 5px;
+  }
+  .legend,
+  .series {
+    font-size: 12px;
+  }
+  .grid {
+    gap: 8px;
+  }
+  .event {
+    padding: 9px 0;
+    gap: 6px;
+  }
+  .event .row {
+    gap: 6px;
+  }
+  .calendar > div {
+    grid-template-columns: repeat(auto-fit, minmax(48px, 1fr));
+  }
+  dialog {
+    padding: 14px;
+  }
+  .fields {
+    gap: 9px;
+  }
+}
+@media (max-width: 370px) {
+  header strong {
+    font-size: 13px;
+  }
+  header .row {
+    gap: 2px;
+  }
+  nav > button,
+  nav summary {
+    font-size: 11px;
+  }
+  .hero {
+    padding: 12px;
+  }
+  .hero button {
+    padding: 6px;
+  }
+}
+.providers {
+  background: var(--surface);
+  padding: 0 14px;
+  border-radius: 13px;
+  border: 1px solid var(--line-strong);
+  margin-bottom: 12px;
+}
+.providers summary {
+  cursor: pointer;
+  line-height: 44px;
+  font-weight: 650;
+  color: var(--family-backgammon);
+}
+.providers[open] {
+  padding-bottom: 14px;
+}
+.providers > .row {
+  margin-top: 8px;
+}
+@media (max-width: 700px) {
+  #results {
+    margin-top: 10px;
+  }
+  #results .plot {
+    margin: 0;
+  }
+  .providers summary {
+    font-size: 14px;
+  }
+  .topbar:has(.undo) strong {
+    font-size: 0;
+  }
+  .topbar:has(.undo) strong:after {
+    content: "✈";
+    font-size: 20px;
+  }
+}
+@media (max-width: 980px) and (max-height: 400px) {
+  nav details > div {
+    max-height: calc(100dvh - 77px);
+    overflow: auto;
+  }
+}

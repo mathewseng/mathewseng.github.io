@@ -32,9 +32,9 @@ async function run() {
     if (!live)
       await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
     const base = live || "http://127.0.0.1:" + server.address().port;
-    for (let width of [1360, 390]) {
+    for (let width of [390, 1360, 320, 844]) {
       const page = await browser.newPage({
-        viewport: { width, height: width === 390 ? 844 : 960 },
+        viewport: { width, height: width === 844 ? 390 : 844 },
       });
       page.setDefaultTimeout(3500);
       const errors = [];
@@ -42,8 +42,16 @@ async function run() {
         errors.push(e);
         console.error(e);
       });
-      const click = (name) =>
-        page.getByRole("button", { name, exact: true }).first().click();
+      const click = async (name) => {
+        if (
+          width <= 980 &&
+          ["Budget", "Checklist", "My trips", "Hotels", "Flights"].includes(
+            name,
+          )
+        )
+          await page.locator("nav summary").click();
+        await page.getByRole("button", { name, exact: true }).first().click();
+      };
       const fill = (key, v) => page.locator("form [name=" + key + "]").fill(v);
       const check = async () =>
         assert(
@@ -53,6 +61,7 @@ async function run() {
         );
       await page.goto(base + "/tools/trip-planner/");
       await page.locator("h1").waitFor();
+      await page.waitForLoadState("networkidle");
       await page.screenshot({
         path: "/tmp/trip-" + width + ".png",
         fullPage: width > 400,
@@ -68,6 +77,13 @@ async function run() {
         "Explore",
       ]) {
         await click(tab);
+        if (["Compare", "Budget", "Flights"].includes(tab)) {
+          assert((await page.locator(".series").count()) > 0);
+          if (width === 390)
+            await page.screenshot({ path: "/tmp/trip-" + tab + ".png" });
+        }
+        if (tab === "Hotels")
+          assert.equal(await page.locator(".calendar span").count(), 12);
         await check();
         if (tab === "Flights")
           assert.match(await page.innerText("main"), /1,325.50/);
