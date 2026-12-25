@@ -166,7 +166,7 @@ export function price(x, p, high = false) {
     Group: 1,
   }[x.basis || "Group"];
   if (!Number.isFinite(multiplier) || multiplier < 0) return null;
-  return Math.round(v * multiplier * (+x.rate || 1) * 100) / 100;
+  return Math.round(v * multiplier * (+x.rate || 1) * (1 + (+x.taxPercent || 0)/100) * 100) / 100;
 }
 export function summary(p) {
   const rows = [
@@ -177,7 +177,7 @@ export function summary(p) {
   ];
   const total = (high) =>
     rows.reduce((s, x) => s + Math.round(100 * price(x, p, high)), 0) / 100;
-  const stays = p.costs.filter((x) => x.type === "Hotel" && !x.review);
+  const stays = p.costs.filter(isCoveredStay);
   const coverage = Array.from(
     { length: nights(p.start, p.end) },
     (_, i) =>
@@ -224,9 +224,10 @@ export function validate(t) {
             ["number", "string", "boolean"].includes(typeof v),
           ),
       );
-      for (let k of ["amount", "high", "minutes", "rate", "buffer", "stops"])
+      for (let k of ["amount", "high", "minutes", "rate", "buffer", "stops", "taxPercent"])
         if (x[k] !== undefined && x[k] !== "") check(known(x[k]) && +x[k] >= 0);
       if (known(x.rate)) check(+x.rate > 0);
+      if (known(x.taxPercent)) check(+x.taxPercent <= 100);
       if (known(x.high)) check(known(x.amount) && +x.high >= +x.amount);
       if (x.basis)
         check(["Group", "Person", "Night", "Daily", "Trip night", "Person-night", "Uncovered night"].includes(x.basis));
@@ -277,9 +278,10 @@ export function validate(t) {
 }
 
 // Estimates use plan inputs; observations retain the original search context.
+export const isCoveredStay = x => x.type === "Hotel" && !x.review && x.status !== "Unavailable" && known(x.amount);
 export function coveredNights(p) {
   return Array.from({ length: nights(p.start, p.end) }, (_, i) => day(p.start, i))
-    .filter(d => p.costs.some(x => x.type === "Hotel" && !x.review && x.start <= d && x.end > d)).length;
+    .filter(d => p.costs.some(x => isCoveredStay(x) && x.start <= d && x.end > d)).length;
 }
 const cityKey = s => String(s || "").normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().replace(/[^a-z]/g, "").replace(/^hochiminhcity$/, "saigon");
 const routeKey = s => String(s || "").toUpperCase().replace(/\s+/g, "").replace(/⇄|↔/g, "↔").replace(/->|→/g, "→");
@@ -309,15 +311,16 @@ export function quoteMatch(x, t, p, hotel = false) {
     if (!x.start || !x.end) unknown.push("stay dates");
     else if (x.start < p.start || x.end > p.end || x.start >= x.end) mismatch.push("stay dates");
     if (p.hotelsQuery?.rooms) compare("rooms", x.rooms, p.hotelsQuery.rooms);
-    if (x.city && x.start && x.end && p.items.length) {
-      const relevant = p.items.filter(y => y.start >= x.start && y.start < x.end && y.city && y.type !== "Transfer");
-      if (relevant.length && !relevant.some(y => cityKey(y.city) === cityKey(x.city))) mismatch.push("city");
+    if (x.city && x.start && x.end && p.items.length && x.start >= p.start && x.end <= p.end) {
+      for (let d=x.start; d<x.end; d=day(d,1)) {
+        const cities=[...new Set(p.items.filter(y=>y.start===d && y.city).map(y=>cityKey(y.city)))];
+        if (cities.length && !cities.includes(cityKey(x.city))) { mismatch.push("city on "+d); break; }
+        if (cities.length > 1) { unknown.push("overnight city on "+d); break; }
+      }
     }
   } else {
     const intended = defaultFlightQuery(t, p);
-    let q = (t.sample || t.cityOption || t.template === "tokyo-vietnam") && intended
-      ? {...p.flightsQuery, ...intended, cabin: p.flightsQuery?.cabin || intended.cabin, preferences: p.flightsQuery?.preferences || ""}
-      : p.flightsQuery || intended;
+    let q = p.flightsQuery || intended;
     if (x.scope === "Domestic" || x.scope === "Other") {
       const item = p.items.find(y => y.type === "Transfer" && routeKey(y.name.split("·")[0].trim()) === routeKey(x.route || x.name) && y.start === x.start);
       if (item) q = {name: x.route || x.name, start: item.start, people: p.people, cabin: q?.cabin || "Economy"};
@@ -327,6 +330,7 @@ export function quoteMatch(x, t, p, hotel = false) {
     else {
       compare("route", routeKey(x.route || x.name), routeKey(q.name));
       compare("departure", x.start, q.start);
+      if (q.end && (q.start < day(p.start,-3) || q.start > p.start || q.end < day(p.end,-2) || q.end > day(p.end,1))) mismatch.push("search dates outside plan");
       if (q.end || x.end) compare("return", x.end, q.end);
       if (q.legs || x.legs) compare("legs", routeKey(x.legs), routeKey(q.legs));
       compare("cabin", cabinKey(x), cabinKey(q));
@@ -342,8 +346,10 @@ export function variantPlan(t, original, edits) {
   q.items = q.items.map(y => ({...y, start: day(y.start, offset)})).filter(y => y.start <= q.end);
   // If shortening a sample city trip, maintain the scheduled departure event.
   const departure = original.items.find(y => y.start === original.end && y.type === "Transfer");
-  if (departure && !q.items.some(y => y.start === q.end && y.name === departure.name))
+  if (departure) {
+    q.items = q.items.filter(y => !(y.name === departure.name && y.start === day(original.end,offset)));
     q.items.push({...departure, start: q.end, ...(!departure.included && known(departure.amount) ? {review: "Check transfer on new date"} : {})});
+  }
   q.items.sort((a,b) => a.start.localeCompare(b.start));
   for (const y of q.items) if (known(y.amount) && (y.status === "Booked" || y.basis === "Group"))
     y.review = "Check date and traveler count";

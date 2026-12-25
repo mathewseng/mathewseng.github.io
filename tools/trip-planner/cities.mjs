@@ -225,6 +225,7 @@ export function cityTrip(c, n, seed) {
 
 // Upgrade old generated budgets without overwriting customized costs or saved data.
 export function migrateTrip(t, seed) {
+  if (t.template === "tokyo-vietnam") addCheckedQuotes(t);
   if (t.budgetSchema === 2) return t;
   const city = cities.find(c => t.cityOption?.startsWith(c.code + "-"));
   if (city) {
@@ -306,5 +307,38 @@ export function tokyoVietnamTrip(seed) {
     cost("Insurance",60,"Person"),cost("Entry paperwork",25,"Person","","Verify passports and visa rules"),
     cost("Bags & seats",100,"Person"),cost("Shopping & extras",100,"Person"),
   ];
+  addCheckedQuotes(t);
+  p.costs.splice(0,1,{...t.flights[0],type:"Flight",route:t.flights[0].name});
+  const hotelAllowance=p.costs.find(x=>x.name==="Accommodation");
+  hotelAllowance.basis="Uncovered night";
+  hotelAllowance.notes="Nightly estimate only for nights without selected stays.";
+  p.costs.push(...t.hotels.filter(x=>x.snapshotId && x.status==="Observed").map(x=>({...x})));
+  p.costs.push(cost("Tokyo accommodation tax","","Group","","Property says separate local tax payable on site; verify amount"));
   return t;
+}
+
+// Dated public-provider observations. Deliberately not a live feed or reservation.
+const flightSearch = "https://www.google.com/travel/flights/search?tfs=CBwQAhojEgoyMDI3LTAyLTIzagcIARIDQVRMcgwIAxIIL20vMDdkZmsaHhIKMjAyNy0wMy0wOGoHCAESA1NHTnIHCAESA0FUTEABQAFIAXABggELCP___________wGYAQM&tfu=EgYIABAAGAA&hl=en&curr=USD";
+const commonFlight = {name:"ATL → TYO / SGN → ATL",start:"2027-02-23",end:"2027-03-08",legs:"ATL → TYO 2027-02-23; SGN → ATL 2027-03-08",people:2,basis:"Group",cabin:"Economy",scope:"International",currency:"USD",status:"Observed",checked:"2026-12-25",url:flightSearch,details:"United UA571/875 outbound ATL 06:30 via SFO to HND 14:50 Feb 24; SGN 06:00 via HKG/SFO to ATL 16:20 Mar 8. 1 stop out / 2 back. Required taxes included; verify connection and fare before payment."};
+const flightObservations = [
+  {...commonFlight,snapshotId:"united-basic-20261225",amount:1940,fees:"Basic Economy: one carry-on and one checked bag each; seat selection and changes for a fee, no refund."},
+  {...commonFlight,snapshotId:"united-economy-20261225",amount:2290,fees:"Regular Economy: seat selection, one carry-on and two checked bags each; free changes plus fare difference, no refund."}
+];
+const hotelQuote=(snapshotId,name,city,start,end,amount,path,details,status="Observed")=>({
+  snapshotId,name,city,start,end,amount,rooms:1,people:2,type:"Hotel",basis:"Group",currency:"USD",checked:"2026-12-25",status,
+  ...(status==="Observed"?{taxPercent:10}:{}),details,
+  url:"https://www.booking.com/hotel/"+path+".html?"+new URLSearchParams({checkin:start,checkout:end,group_adults:2,no_rooms:1,group_children:0,selected_currency:"USD"})
+});
+const hotelObservations = [
+  hotelQuote("resol-20261225","Hotel Resol Ueno","Tokyo","2027-02-24","2027-03-01",769,"jp/hotel-resol-ueno","Flexible small double for two, 5 nights, free cancellation before Feb 23. USD 769 displayed total, excludes 10% VAT and local accommodation tax; budget includes calculated VAT, local tax still unknown. Window and breakfast unconfirmed."),
+  hotelQuote("sanouva-3n-20261225","Sanouva Saigon Hotel","Saigon","2027-03-01","2027-03-04",295,"vn/sanouva","Deluxe double city view with breakfast, free cancellation before Feb 28. USD 295 for 3 nights including service charge; 10% VAT excluded, calculated in budget."),
+  hotelQuote("kim-beach-20261225","Phu Quoc Kim 2 Beach Front Resort","Phú Quốc","2027-03-04","2027-03-07",210,"vn/phu-quoc-kim-beach-front-resort","Sea-view double, king bed, breakfast, flexible cancellation before Feb 18. USD 210 for 3 nights incl service; 10% VAT excluded, calculated in budget. Ganh Dau north coast, 21 miles from airport; allow extra transfer time."),
+  hotelQuote("sanouva-1n-20261225","Sanouva Saigon Hotel","Saigon","2027-03-07","2027-03-08",61,"vn/sanouva","Deluxe double with breakfast, free cancellation before Mar 6. USD 61 one night incl service; 10% VAT excluded, calculated in budget."),
+  hotelQuote("cassia-unavailable-20261225","Cassia Cottage Resort and Spa","Phú Quốc","2027-03-04","2027-03-07","","vn/cassia-cottage","Booking.com reported unavailable for selected dates on Dec 25. Other channels may differ.","Unavailable")
+];
+export function addCheckedQuotes(t) {
+  if (t.template !== "tokyo-vietnam" || t.currency !== "USD" || t.priceSnapshotVersion === "2026-12-25-v1") return;
+  for (const [kind,rows] of [["flights",flightObservations],["hotels",hotelObservations]])
+    for (const x of rows) if (!t[kind].some(y=>y.snapshotId===x.snapshotId)) t[kind].push({...x});
+  t.priceSnapshotVersion="2026-12-25-v1";
 }
