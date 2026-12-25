@@ -87,7 +87,7 @@ const fmt = (v) =>
     : "Unknown";
 const amount = (x, plan = p) =>
   x.currency && x.currency !== t.currency ? esc(x.currency) + " " + esc(x.amount ?? "Unknown") + " (not converted)" : fmt(price(x, plan)) +
-  (known(x.high) && +x.high !== +x.amount
+  (price(x, plan) !== null && known(x.high) && +x.high !== +x.amount
     ? " – " + fmt(price(x, plan, true))
     : "");
 const total = (s) =>
@@ -110,6 +110,12 @@ function change(fn) {
     fn();
     if (!state.trips[state.current]) throw Error("Select a trip");
     state.trips.forEach(validate);
+    for (const trip of state.trips) for (const plan of trip.plans) {
+      for (const cost of plan.costs.filter(x=>x.type==="Flight" && known(x.amount) && !x.review)) {
+        const m = quoteMatch(cost,trip,plan);
+        if (m.state !== "match") cost.review = "Plan no longer matches: " + [...m.mismatch,...m.unknown].join(", ");
+      }
+    }
     if (!volatile) {
       if (localStorage.getItem(key) !== raw)
         throw Error("Data changed in another tab. Reload before editing.");
@@ -593,6 +599,13 @@ function searchLink(x, k) {
     )
   );
 }
+function journeyLegs() {
+  return p.items.map((item, i) => {
+    const m = item.type === "Transfer" && item.name.match(/^([A-Z]{3})\s*→\s*([A-Z]{3})/);
+    return m ? {index:i, name:m[1]+" → "+m[2], start:m[1] === t.origin ? (p.flightsQuery?.start || item.start) : item.start, people:p.people, cabin:"Economy",
+      scope: m[1] === t.origin || m[2] === t.origin ? "International" : m[1] === "TYO" || m[2] === "TYO" ? "Other" : "Domestic"} : null;
+  }).filter(Boolean);
+}
 function quotes(k) {
   let flight = k === "flights",
     q = p[k + "Query"] || (flight ? defaultFlightQuery(t, p) : null);
@@ -628,7 +641,10 @@ function quotes(k) {
          .join("")
      : ""
  }
- </details>${!flight ? "<p>" + b.gaps + " uncovered nights · " + b.overlap + " overlapping nights</p>" : ""}
+ </details>${flight ? '<details class="providers"><summary>Find flights for each transfer</summary><p>Search individual segments using your itinerary dates. Long-haul segments may need to be booked together; one-way searches are not through-ticket prices.</p>' +
+ journeyLegs().map(x => row("<b>"+esc(x.name)+" · "+date(x.start)+"</b>", searchLink(x,k), x.scope !== "International" ? btn("Save leg quote","legquote:"+x.index) : "")).join("") + "</details>" :
+ '<details class="providers"><summary>Find hotels for each city</summary><p>Dates come from your itinerary. Verify the location, room count and check-in/out dates.</p>' + routeStops(p).filter(x=>x.city!=="Open").map(x=>row("<b>"+esc(x.city)+" · "+x.count+" nights</b>", searchLink({name:x.city,start:x.start,end:day(x.start,x.count),people:p.people,rooms:1},k))).join("") + "</details>"}
+ ${!flight ? "<p>" + b.gaps + " uncovered nights · " + b.overlap + " overlapping nights</p>" : ""}
  ${flight ? "" : calendar(true)}${controls(k)}<div class="grid" id="results">${results(k)}</div>`;
 }
 function budget() {
@@ -1314,6 +1330,12 @@ document.addEventListener("click", (e) => {
         return editPlan();
       case "query":
         return query(k);
+      case "legquote": {
+        const leg = journeyLegs().find(x => x.index === i);
+        if (!leg) throw Error("Transfer no longer exists.");
+        const {index, ...fields} = leg;
+        return editor("flights", -1, {...fields, end:"", legs:"", preferences:""});
+      }
       case "use":
         return change(() => (t.active = i));
       case "open":

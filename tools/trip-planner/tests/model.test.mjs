@@ -160,3 +160,30 @@ test("generic multi-city Tokyo and Vietnam preset leaves all fares unknown",()=>
   assert.equal(summary(p).missing,4);
   assert.equal(t.flights.length,0);
 });
+test("actual application renders matching warnings and rejects stale quote without mutating plan", async()=>{
+  const seed=sample(), t=sample();
+  let saved=JSON.stringify({version:1,current:0,trips:[t,tokyoVietnamTrip(seed)]});
+  const app={innerHTML:""},noop=()=>{};
+  const values={fetch:async()=>({json:async()=>seed}),document:{querySelector:s=>s==="#app"?app:{},addEventListener:noop},
+    location:{hash:""},localStorage:{getItem:()=>saved,setItem:(_,v)=>saved=v},confirm:()=>true,matchMedia:()=>({matches:true}),window:{scrollTo:noop}};
+  const descriptors = Object.fromEntries(Object.keys(values).map(k=>[k,Object.getOwnPropertyDescriptor(globalThis,k)]));
+  try {
+    for(const [k,v] of Object.entries(values)) Object.defineProperty(globalThis,k,{value:v,writable:true,configurable:true});
+    const src=readFileSync(new URL("../app.js",import.meta.url),"utf8").replace(/"\.\/(cities|model)\.mjs"/g,(_,name)=>JSON.stringify(new URL("../"+name+".mjs",import.meta.url).href))+"\nexport {state,nav,selectQuote,change};";
+    const mod=await import("data:text/javascript;base64,"+Buffer.from(src).toString("base64"));
+    mod.nav(3);
+    assert.match(app.innerHTML,/PQC → ATL/);
+    assert.match(app.innerHTML,/Does not match/);
+    assert.throws(()=>mod.selectQuote("flights",0),/does not fit/);
+    assert.equal(summary(mod.state.trips[0].plans[0]).low,1630);
+    mod.change(()=>mod.state.trips[0].active=1);
+    mod.selectQuote("flights",2);
+    assert.equal(summary(mod.state.trips[0].plans[1]).low,4281);
+    mod.change(()=>mod.state.current=1);mod.nav(3);
+    assert.match(app.innerHTML,/Save leg quote/);
+    mod.nav(4);assert.match(app.innerHTML,/Find hotels for each city/);
+    assert.match(app.innerHTML,/Tokyo/);
+  } finally {
+    for(const [k,d] of Object.entries(descriptors)) if(d) Object.defineProperty(globalThis,k,d); else delete globalThis[k];
+  }
+});

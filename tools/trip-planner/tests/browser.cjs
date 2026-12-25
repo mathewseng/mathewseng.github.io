@@ -170,7 +170,7 @@ async function run() {
       assert.doesNotMatch(await page.innerText("#results"), /\bTea\b/);
       page.on("dialog", (d) => d.accept());
       await click("Flights");
-      assert.match(await page.locator(".providers").textContent(), /PQC → ATL/);
+      assert.match(await page.locator(".providers").first().textContent(), /PQC → ATL/);
       const mismatch = page.locator("#results article").filter({hasText:"Jan 1 – Jan 9"}).first();
       assert.match(await mismatch.innerText(), /Does not match/);
       const alert = page.waitForEvent("dialog");
