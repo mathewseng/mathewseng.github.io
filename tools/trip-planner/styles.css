@@ -99,19 +99,19 @@ select {
 }
 button:hover,
 .active {
-  color: #93ebd6;
-  background: #153338;
+  color: var(--family-backgammon);
+  background: color-mix(in srgb, var(--family-backgammon) 15%, var(--page));
 }
 .primary,
 .primary:hover {
-  background: #94efda;
-  color: #0c2830;
+  background: var(--family-backgammon);
+  color: var(--on-accent);
 }
 a,
 .plain,
 small,
 .star {
-  color: #91dfd1;
+  color: var(--family-backgammon);
   text-decoration: none;
 }
 .plain,
@@ -130,12 +130,17 @@ a:hover,
 }
 .hero {
   border-radius: 23px;
-  background: linear-gradient(125deg, #11373b, #215863);
+  background: linear-gradient(
+    125deg,
+    color-mix(in srgb, var(--family-backgammon) 15%, var(--page)),
+    color-mix(in srgb, var(--family-backgammon) 50%, var(--surface))
+  );
   padding: clamp(26px, 3.6vw, 60px);
   overflow: hidden;
 }
 .bay {
-  background: #123a42 url(bay.svg) right center/cover;
+  background: color-mix(in srgb, var(--family-backgammon) 15%, var(--page))
+    url(bay.svg) right center/cover;
 }
 h1,
 h2,
@@ -152,7 +157,7 @@ h1 {
   margin: 10px 0 3px;
 }
 .hero p {
-  color: #d8ebef;
+  color: var(--ink);
   font-size: 18px;
   margin: 0 0 26px;
 }
@@ -197,8 +202,16 @@ article > .row {
   margin-top: 8px;
 }
 .picked {
-  border-color: #559e97;
-  background: linear-gradient(145deg, #142b31, var(--surface));
+  border-color: color-mix(
+    in srgb,
+    var(--family-backgammon) 50%,
+    var(--surface)
+  );
+  background: linear-gradient(
+    145deg,
+    color-mix(in srgb, var(--family-backgammon) 15%, var(--page)),
+    var(--surface)
+  );
 }
 .strip {
   display: flex;
@@ -208,10 +221,10 @@ article > .row {
 i {
   height: 6px;
   border-radius: 5px;
-  background: #87dcca;
+  background: var(--family-backgammon);
 }
 i:nth-child(even) {
-  background: #efb685;
+  background: var(--family-poker-2);
 }
 .event {
   padding: 15px 0;
@@ -224,7 +237,7 @@ i:nth-child(even) {
   cursor: grab;
 }
 em {
-  color: #ffc18d;
+  color: var(--family-poker-2);
 }
 dialog {
   width: min(640px, 96vw);
@@ -235,7 +248,7 @@ dialog {
   padding: 24px;
 }
 dialog::backdrop {
-  background: #02070ad9;
+  background: color-mix(in srgb, var(--page) 83%, transparent);
 }
 form h2 {
   margin-top: 0;
@@ -250,7 +263,7 @@ textarea {
   min-height: 84px;
 }
 [role="alert"] {
-  color: #ffab9f;
+  color: var(--family-poker);
 }
 #results {
   margin-top: 20px;
@@ -300,12 +313,17 @@ textarea {
   }
   .bay {
     background-image:
-      linear-gradient(90deg, #092533dd, #10374422), url(bay.svg);
+      linear-gradient(
+        90deg,
+        color-mix(in srgb, var(--page) 83%, transparent),
+        color-mix(in srgb, var(--surface) 13%, transparent)
+      ),
+      url(bay.svg);
     background-position: 80% center;
   }
   .hero p,
   h1 {
-    text-shadow: 0 1px 5px #012;
+    text-shadow: 0 1px 5px var(--on-accent);
   }
   .hero .row {
     gap: 6px;
@@ -354,7 +372,7 @@ textarea {
   p,
   small,
   a {
-    color: #333 !important;
+    color: var(--on-accent) !important;
   }
 }
 .topbar {
