@@ -1,4 +1,4 @@
-const cacheName = "trip-explorer-1";
+const cacheName = "trip-explorer-2";
 const files = [
   "./",
   "index.html",
@@ -32,3 +32,6 @@ self.addEventListener("fetch", (e) => {
       .catch(() => caches.open(cacheName).then((c) => c.match(e.request))),
   );
 });
+self.addEventListener("activate", e => e.waitUntil(
+  caches.keys().then(keys => Promise.all(keys.filter(k => k.startsWith("trip-explorer-") && k !== cacheName).map(k => caches.delete(k))))
+));

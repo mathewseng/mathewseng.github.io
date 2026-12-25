@@ -1,4 +1,4 @@
-import { cities, cityTrip } from "./cities.mjs";
+import { cities, cityTrip, migrateTrip, tokyoVietnamTrip } from "./cities.mjs";
 import {
   blank,
   preset,
@@ -9,6 +9,10 @@ import {
   price,
   summary,
   known,
+  quoteMatch,
+  defaultFlightQuery,
+  variantPlan,
+  coveredNights,
 } from "./model.mjs";
 const $ = (s) => document.querySelector(s),
   app = $("#app"),
@@ -82,12 +86,12 @@ const fmt = (v) =>
       }).format(v)
     : "Unknown";
 const amount = (x, plan = p) =>
-  fmt(price(x, plan)) +
-  (known(x.high) && +x.high !== +x.amount
+  x.currency && x.currency !== t.currency ? esc(x.currency) + " " + esc(x.amount ?? "Unknown") + " (not converted)" : fmt(price(x, plan)) +
+  (price(x, plan) !== null && known(x.high) && +x.high !== +x.amount
     ? " – " + fmt(price(x, plan, true))
     : "");
 const total = (s) =>
-  s.rows.some((x) => known(x.amount) && x.status !== "Unavailable")
+  s.rows.some((x) => known(x.amount) && !x.review && x.status !== "Unavailable")
     ? fmt(s.low) + (s.high !== s.low ? " – " + fmt(s.high) : "")
     : "Unknown";
 const days = () =>
@@ -106,6 +110,12 @@ function change(fn) {
     fn();
     if (!state.trips[state.current]) throw Error("Select a trip");
     state.trips.forEach(validate);
+    for (const trip of state.trips) for (const plan of trip.plans) {
+      for (const cost of plan.costs.filter(x=>x.type==="Flight" && known(x.amount) && !x.review)) {
+        const m = quoteMatch(cost,trip,plan);
+        if (m.state !== "match") cost.review = "Plan no longer matches: " + [...m.mismatch,...m.unknown].join(", ");
+      }
+    }
     if (!volatile) {
       if (localStorage.getItem(key) !== raw)
         throw Error("Data changed in another tab. Reload before editing.");
@@ -240,7 +250,7 @@ function planChart() {
 function quoteChart(k, xs) {
   const flight = k === "flights";
   const rows = xs
-    .filter((x) => known(price(x, p)))
+    .filter((x) => known(price(x, p)) && (!x.currency || x.currency === t.currency))
     .map((x) => ({
       name: x.name,
       value:
@@ -277,7 +287,7 @@ function calendar(hotel) {
   return `<article class="calendar"><h3>${hotel ? "Nightly coverage" : "Daily schedule"}</h3><p>${hotel ? "Open · Covered · Overlap" : "Recorded time including transfers. Tap a date to jump."}</p><div>${dates
     .map((d) => {
       const items = hotel
-        ? p.costs.filter((x) => x.type === "Hotel" && x.start <= d && x.end > d)
+        ? p.costs.filter((x) => x.type === "Hotel" && !x.review && x.start <= d && x.end > d)
         : p.items.filter((x) => x.start === d);
       const minutes = items.reduce(
         (s, x) => s + (+x.minutes || 0) + (+x.buffer || 0),
@@ -305,7 +315,7 @@ let lengthMode = 0;
 function cityOptions() {
   const modes = ["Listed dates", "12 nights", "6 nights"];
   return `<section class="options"><h1>Where should we go?</h1>
- <p>From Atlanta · Feb 23, 2027 · 2 adults · USD</p>
+ <p>From Atlanta · Feb 23, 2027 · 2 adults · USD</p><p>Want to visit multiple cities? ${btn("Tokyo + Vietnam sample", "combined", "plain")}</p>
  <div class="durations">${modes.map((label, i) => btn(label, "length:" + i, lengthMode === i ? "active" : "")).join("")}</div>
  <p>${lengthMode ? "Return " + (lengthMode === 1 ? "Mar 8" : "Mar 2") + ". “Other dates” uses a different return fare." : "Round-trip fares for different stay lengths."}</p>
  <div class="cityList">${cities
@@ -318,15 +328,15 @@ function cityOptions() {
      const trip = cityTrip(c, n, seed),
        plan = trip.plans[0],
        cost = summary(plan).low,
-       air = c.fare * 2;
+       air = price(plan.costs[0], plan) ?? 0;
      const mismatch = c.observedReturn !== plan.end;
      const same = state.trips.some((x) => x.cityOption === trip.cityOption);
-     return `<article><div class="cityTitle"><div><h3>${c.name}</h3><span>${c.country} · ${n} nights</span></div><div><strong>${usd(cost)}</strong><span>est. for two</span></div></div>
+     return `<article><div class="cityTitle"><div><h3>${c.name}</h3><span>${c.country} · ${n} nights</span></div><div><strong>${usd(cost)}</strong><span>${mismatch ? "known subtotal for two" : "est. for two"}</span></div></div>
  <div class="split" aria-hidden="true"><i style="width:${(100 * air) / cost}%"></i></div>
- <div class="cityPair"><span>Flights ${usd(air)}</span><span>Other costs ${usd(cost - air)}</span></div>
- <p>${c.airline} · ${mismatch ? "<em>Other dates</em> · " : ""}Feb 23 – ${date(c.observedReturn)}</p>
- <details><summary>See all costs</summary><p>ATL ↔ ${c.code} · from ${usd(c.fare)} per person. ${mismatch ? "Fare for other dates used as a placeholder." : ""}Confirm two seats and fees.</p>
- ${plan.costs.map((x) => `<div class="cityPair"><span>${esc(x.name)}</span><b>${usd(x.amount)}</b></div>`).join("")}
+ <div class="cityPair"><span>Flights ${air ? usd(air) : "Unknown"}</span><span>Other costs ${usd(cost - air)}</span></div>
+ <p>${c.airline} · ${mismatch ? "<em>Other dates · excluded</em> · " : ""}Feb 23 – ${date(c.observedReturn)}</p>
+ <details><summary>See all costs</summary><p>ATL ↔ ${c.code} · from ${usd(c.fare)} per person. ${mismatch ? "Fare for other dates is excluded from subtotal." : ""}Confirm two seats and fees.</p>
+ ${plan.costs.map((x) => `<div class="cityPair"><span>${esc(x.name)}</span><b>${price(x, plan) === null ? "Unknown" : usd(price(x, plan))}</b></div>`).join("")}
  <div class="cityPair"><b>Per traveler</b><b>${usd(cost / 2)}</b></div>
  <p>One room in ${c.area} or nearby, ${range(plan)}. City averages per night or day: ${usd(c.hotel)} per room, ${usd(c.food)} for meals and ${usd(c.transit)} for rides per person. Other lines are planning allowances.</p>
  <p>${esc(c.ideas.slice(0, 3).join(" · "))}</p>
@@ -449,13 +459,15 @@ function results(k) {
            <button class="star" data-act="star:${a}" aria-pressed="${!!x.star}" aria-label="Save ${esc(x.name)}">${x.star ? "♥" : "♡"}</button>
            <h3>${esc(x.name)}</h3><p>${esc([x.city, x.category, x.minutes && x.minutes + " min", known(x.amount) && amount(x)].filter(Boolean).join(" · "))}</p>
            <div class="ideaActions">${btn("+ Add to day", "schedule:" + i)}<details><summary>Details</summary><div><p>${esc(x.notes)}</p>${row(maps(x), link(x.url, "Source"), btn("Edit", "edit:" + a), btn("Copy", "copy:" + a))}</div></details></div></article>`;
+          const match = quoteMatch(x, t, p, !flight);
+          const label = !known(x.amount) ? "Research lead" : match.state === "match" ? "Matches plan · verify fees" : match.state === "mismatch" ? "Does not match: " + match.mismatch.join(", ") : "Unconfirmed: " + match.unknown.join(", ");
           return `<article><div class="heading"><small>${esc([x.city, x.category, x.status || "Lead"].filter(Boolean).join(" · "))}</small><button class="star" data-act="star:${a}" aria-pressed="${!!x.star}" aria-label="Save ${esc(x.name)}">${x.star ? "♥" : "♡"}</button></div>
- <h3>${esc(x.name)}</h3><p>${x.start ? (x.end ? range(x) : date(x.start)) + " " + x.start.slice(0, 4) + " · " : ""}${x.minutes ? esc(x.minutes) + " min · " : ""}${amount(x)}
- ${price(x, p) !== null && flight ? " · " + fmt(price(x, p) / x.people) + " each" : ""}
- ${x.rooms && known(x.amount) ? " · " + fmt(price(x, p) / nights(x.start, x.end) / x.rooms) + "/room/night" : ""}</p>
+ <h3>${esc(x.name)}</h3><small class="quote-match ${match.state}">${esc(label)}</small><p>${x.start ? (x.end ? range(x) : date(x.start)) + " " + x.start.slice(0, 4) + " · " : ""}${x.minutes ? esc(x.minutes) + " min · " : ""}${amount(x)}
+ ${price(x, p) !== null && flight && (!x.currency || x.currency === t.currency) ? " · " + fmt(price(x, p) / x.people) + " each" : ""}
+ ${x.rooms && known(x.amount) && (!x.currency || x.currency === t.currency) ? " · " + fmt(price(x, p) / nights(x.start, x.end) / x.rooms) + "/room/night" : ""}</p>
  <p>${esc([x.legs, x.details, x.fees, x.protection, x.notes, x.checked && "Checked " + x.checked, known(x.stops) ? x.stops + (x.stops === 1 ? " stop" : " stops") : "", x.people && x.people + " travelers", x.rooms && x.rooms + " rooms"].filter(Boolean).join(" · "))}</p>
  ${row(link(x.url, "Source"), flight ? "" : maps(x), searchLink(x, k))}
- ${row(btn(known(x.amount) ? "Use quote" : "Add rate", "select:" + a), btn("Edit", "edit:" + a), btn("Copy", "copy:" + a))}</article>`;
+ ${row(btn(known(x.amount) ? (match.state === "match" ? "Use quote" : "Review quote") : "Add rate", "select:" + a), btn("Edit", "edit:" + a), btn("Copy", "copy:" + a))}</article>`;
         })
         .join("") ||
     "<p>No matches. Add a new record or clear your filters.</p>"
@@ -587,9 +599,16 @@ function searchLink(x, k) {
     )
   );
 }
+function journeyLegs() {
+  return p.items.map((item, i) => {
+    const m = item.type === "Transfer" && item.name.match(/^([A-Z]{3})\s*→\s*([A-Z]{3})/);
+    return m ? {index:i, name:m[1]+" → "+m[2], start:m[1] === t.origin ? (p.flightsQuery?.start || item.start) : item.start, people:p.people, cabin:"Economy",
+      scope: m[1] === t.origin || m[2] === t.origin ? "International" : m[1] === "TYO" || m[2] === "TYO" ? "Other" : "Domestic"} : null;
+  }).filter(Boolean);
+}
 function quotes(k) {
   let flight = k === "flights",
-    q = p[k + "Query"];
+    q = p[k + "Query"] || (flight ? defaultFlightQuery(t, p) : null);
   return `<div class="heading"><h2>${flight ? "Flights" : "Hotels"}</h2>${btn("+ Add quote", "add:" + k, "primary")}</div>
  <details class="providers" ${matchMedia("(min-width:981px)").matches ? "open" : ""}><summary>Search providers & dates</summary><p>Opens an external search. Confirm dates, party, fees and availability there. Prices here are saved observations only.</p>
  ${row(btn("Set route & dates", "query:" + k), q ? searchLink(q, k) : "", flight && t.sample ? link("https://www.vietnamairlines.com/en-vn/flights-from-ho-chi-minh-city-to-phu-quoc", "SGN → PQC") : "")}
@@ -622,18 +641,22 @@ function quotes(k) {
          .join("")
      : ""
  }
- </details>${!flight ? "<p>" + b.gaps + " uncovered nights · " + b.overlap + " overlapping nights</p>" : ""}
+ </details>${flight ? '<details class="providers"><summary>Find flights for each transfer</summary><p>Search individual segments using your itinerary dates. Long-haul segments may need to be booked together; one-way searches are not through-ticket prices.</p>' +
+ journeyLegs().map(x => row("<b>"+esc(x.name)+" · "+date(x.start)+"</b>", searchLink(x,k), x.scope !== "International" ? btn("Save leg quote","legquote:"+x.index) : "")).join("") + "</details>" :
+ '<details class="providers"><summary>Find hotels for each city</summary><p>Dates come from your itinerary. Verify the location, room count and check-in/out dates.</p>' + routeStops(p).filter(x=>x.city!=="Open").map(x=>row("<b>"+esc(x.city)+" · "+x.count+" nights</b>", searchLink({name:x.city,start:x.start,end:day(x.start,x.count),people:p.people,rooms:1},k))).join("") + "</details>"}
+ ${!flight ? "<p>" + b.gaps + " uncovered nights · " + b.overlap + " overlapping nights</p>" : ""}
  ${flight ? "" : calendar(true)}${controls(k)}<div class="grid" id="results">${results(k)}</div>`;
 }
 function budget() {
   return `<div class="heading"><h2>Budget · ${esc(t.currency)}</h2>${btn("+ Cost", "add:costs", "primary")}</div>
  <article><small>GROUP SUBTOTAL</small><h2>${total(b)}</h2><p>${total(b) === "Unknown" ? "Unknown" : fmt(b.low / p.people) + " – " + fmt(b.high / p.people)} each · ${b.missing} unknowns excluded · target ${fmt(t.cap)}</p>
+ <p>${b.rows.filter(x => x.review).length} previous-plan or unmatched costs need review. Unknowns are excluded, not free. ${known(t.cap) ? (b.high > +t.cap ? fmt(b.high - t.cap) + " over target" : fmt(+t.cap - b.high) + " remaining before unknowns") : ""}</p>
  <p>Includes selected estimates and historical prices. Replace allowances as you add exact costs. Review transfer events against flight charges.</p></article>
  ${budgetChart()}${b.rows
    .map((x) => {
      let cost = p.costs.includes(x),
        k = cost ? "costs" : "items";
-     return `<section class="event"><div><small>${esc(x.status || "Estimate")} · ${esc(x.basis || "Group")} ${esc(x.start || "")}</small><h4>${esc(x.name)}</h4>${esc(x.notes)}${x.rate ? " · " + esc(x.amount) + " " + esc(x.local) + " × " + esc(x.rate) + " " + esc(x.checked) : ""}</div>${row("<strong>" + amount(x) + "</strong>", btn("Edit", "edit:" + k + ":" + list(k).indexOf(x)))}</section>`;
+     return `<section class="event"><div><small>${esc(x.status || "Estimate")} · ${esc(x.basis || "Group")} ${esc(x.start || "")}</small><h4>${esc(x.name)}</h4>${x.review ? '<p class="quote-match mismatch">' + esc(x.review) + " · previous amount " + fmt(x.amount) + " (excluded)</p>" : ""}${esc(x.notes)}${x.rate ? " · " + esc(x.amount) + " " + esc(x.local) + " × " + esc(x.rate) + " " + esc(x.checked) : ""}</div>${row("<strong>" + amount(x) + "</strong>", btn("Edit", "edit:" + k + ":" + list(k).indexOf(x)))}</section>`;
    })
    .join("")}${row(btn("Export CSV", "csv"), btn("Print plan", "print"))}`;
 }
@@ -666,6 +689,7 @@ function library() {
   return (
     "<h2>My trips</h2>" +
     btn("Compare cities", "nav:9", "plain") +
+    btn("Tokyo + Vietnam sample", "combined", "plain") +
     state.trips
       .map(
         (x, i) =>
@@ -905,6 +929,7 @@ function editor(k, i = -1, defaults = {}) {
       checked: today(),
     };
   }
+  if (flight && !x.cabin && /\beconomy\b/i.test(x.details || "")) x = {...x, cabin:"Economy"};
   const fields = {
     dest: [
       name,
@@ -945,7 +970,7 @@ function editor(k, i = -1, defaults = {}) {
       field(
         "basis",
         "Price per",
-        x.type === "Hotel" ? ["Group", "Night"] : ["Group", "Person", "Daily"],
+        x.type === "Hotel" ? ["Group", "Night"] : ["Group", "Person", "Daily", "Trip night", "Person-night", "Uncovered night"],
       ),
       status,
       field("local", "Local currency code (optional)"),
@@ -970,6 +995,7 @@ function editor(k, i = -1, defaults = {}) {
       duration,
       field("details", "Carrier, segments, local times & zones", "textarea"),
       field("fees", "Baggage, seat fees & fare rules"),
+      field("currency", "Quote currency (leave blank for trip currency)"),
       field("protection", "Connection protection", [
         "Unknown",
         "Protected",
@@ -994,6 +1020,7 @@ function editor(k, i = -1, defaults = {}) {
         "Room, view, amenities, taxes & cancellation",
         "textarea",
       ),
+      field("currency", "Quote currency (leave blank for trip currency)"),
       notes,
       checked,
       url,
@@ -1016,6 +1043,20 @@ function editor(k, i = -1, defaults = {}) {
     fields[k],
     (y) => {
       if (hotel) y.type = "Hotel";
+      if (hotel || flight) {
+        y.currency = (y.currency || t.currency).toUpperCase();
+        if (!/^[A-Z]{3}$/.test(y.currency)) throw Error("Enter a three-letter currency code.");
+      }
+      if ((k === "costs" || k === "items") && y.review) {
+        if (!confirm("Confirm this amount is appropriate for this plan?")) throw Error("Cost remains excluded until reviewed.");
+        if (y.type === "Flight") {
+          y.status = "Estimate";
+          y.notes = "Manually reviewed planning estimate. " + (y.notes || "");
+          delete y.type;
+          delete y.start; delete y.end; delete y.people;
+        }
+        delete y.review;
+      }
       if (
         k === "costs" &&
         (y.local || y.rate) &&
@@ -1087,21 +1128,8 @@ function editPlan() {
         Object.assign(p, x);
         return;
       }
-      let q = structuredClone(x);
-      if (q.name === p.name) q.name += " (variant)";
-      let offset = nights(p.start, q.start);
-      q.items = q.items
-        .map((y) => ({ ...y, start: day(y.start, offset) }))
-        .filter((y) => y.start <= q.end);
-      q.costs = q.costs.filter((y) => !y.type && y.status !== "Historical");
-      delete q.flightsQuery;
-      delete q.hotelsQuery;
-      if (
-        !confirm(
-          "Create a separate plan? Events past the new end and dated flight or hotel selections will be omitted. Review remaining allowances.",
-        )
-      )
-        throw Error("No changes saved.");
+      const q = variantPlan(t, p, x);
+      if (!confirm("Create a separate plan? Nightly and per-person estimates recalculate; previous quotes and ambiguous group amounts remain visible but excluded until reviewed.")) throw Error("No changes saved.");
       t.active = t.plans.push(q) - 1;
     },
   );
@@ -1110,7 +1138,7 @@ function query(k) {
   let flight = k === "flights";
   modal(
     "Provider search",
-    p[k + "Query"] || {
+    p[k + "Query"] || (flight ? defaultFlightQuery(t, p) : null) || {
       name: flight
         ? [t.origin, t.dest[0]?.airport].filter(Boolean).join(" ↔ ")
         : t.dest[0]?.name || "",
@@ -1143,6 +1171,10 @@ function query(k) {
     (x) => {
       if (x.end && x.end <= x.start) throw Error("Check the date range");
       p[k + "Query"] = x;
+      if (flight) for (const cost of p.costs.filter(y => y.type === "Flight" && known(y.amount))) {
+        const match = quoteMatch(cost, t, p);
+        if (match.state !== "match") cost.review = "Search changed: " + [...match.mismatch, ...match.unknown].join(", ");
+      }
     },
   );
 }
@@ -1151,67 +1183,29 @@ function selectQuote(k, i) {
     hotel = k === "hotels";
   if (x.status === "Unavailable") throw Error("Update availability first.");
   if (!known(x.amount) || !x.start) return editor(k, i);
-  if (
-    hotel &&
-    p.costs.some(
-      (y) => y.type === "Hotel" && y.start < x.end && y.end > x.start,
-    ) &&
-    !confirm("These nights overlap an existing stay. Include both?")
-  )
-    return;
-  if (hotel && (x.start < p.start || x.end > p.end))
-    throw Error("Stay is outside this plan. Edit the dates first.");
-  if (
-    p.costs.some(
-      (y) => y.name === x.name && x.start === y.start && x.end === y.end,
-    )
-  )
-    throw Error(
-      "Already selected. Remove the prior selection in Budget first.",
-    );
-  let replace = p.costs.filter((y) =>
-    hotel
-      ? y.name === "Accommodation"
-      : (x.scope !== "Domestic" && y.name === "International flights") ||
-        y.name === x.name,
-  );
-  let old = replace.find((y) => y.name === x.name) || replace[0];
-  let remove =
-    old &&
-    confirm(
-      hotel
-        ? "Adjust the accommodation allowance for the remaining nights? Cancel keeps the full allowance."
-        : "Replace " + old.name + " with this quote? Cancel keeps both lines.",
-    );
-  if (
-    !confirm(
-      (x.status === "Historical" ? "Historical only. " : "") +
-        "Add " +
-        amount(x) +
-        " for " +
-        x.people +
-        " travelers to this plan? Verify dates, party and inclusions.",
-    )
-  )
-    return;
+  const match = quoteMatch(x, t, p, hotel);
+  if (match.state !== "match") throw Error((match.state === "mismatch" ? "Quote does not fit this plan: " : "Quote needs more information: ") + [...match.mismatch, ...match.unknown].join(", ") + ". Edit the quote or search. It remains saved for reference.");
+  if (hotel && p.costs.some(y => y.type === "Hotel" && !y.review && y.start < x.end && y.end > x.start))
+    throw Error("Stay overlaps another selection. Remove or edit the existing stay in Budget first.");
+  const isDomestic = x.scope === "Domestic" || x.scope === "Other";
+  const old = !hotel && (p.costs.find(y => (y.name === x.name || y.route === x.name) && y.type !== "Hotel") || (!isDomestic && p.costs.find(y => y.name === "International flights")));
+  if (!confirm((x.status === "Historical" ? "Historical price, not live availability. " : "") + "Use " + amount(x) + " for " + x.people + " travelers? " + (old ? "Replaces " + old.name + ". " : "") + "Verify fees and inclusions.")) return;
   change(() => {
-    if (remove) {
-      const covered = days().filter(
-        (d) =>
-          d >= x.start &&
-          d < x.end &&
-          !p.costs.some((y) => y.type === "Hotel" && y.start <= d && y.end > d),
-      ).length;
-      if (hotel && covered < b.gaps) {
-        const fraction = (b.gaps - covered) / b.gaps;
-        for (const key of ["amount", "high"])
-          if (known(old[key]))
-            old[key] = Math.round(old[key] * fraction * 100) / 100;
-        old.notes =
-          "Prorated estimate for remaining nights. Review after changing stays.";
-      } else p.costs.splice(p.costs.indexOf(old), 1);
+    if (old) p.costs.splice(p.costs.indexOf(old), 1);
+    if (hotel) {
+      const allowance = p.costs.find(y => y.name === "Accommodation" && !y.review);
+      if (allowance && allowance.basis !== "Uncovered night") {
+        const remaining = nights(p.start, p.end) - coveredNights(p);
+        if (allowance.basis === "Group" && remaining > 0) {
+          for (const key of ["amount", "high"]) if (known(allowance[key])) allowance[key] /= remaining;
+        }
+        if (["Group", "Trip night"].includes(allowance.basis)) {
+          allowance.basis = "Uncovered night";
+          allowance.notes = "Nightly estimate for uncovered nights only; updates when stays change.";
+        }
+      }
     }
-    p.costs.push({ ...x, type: hotel ? "Hotel" : "Flight" });
+    p.costs.push({...x, type: hotel ? "Hotel" : "Flight", route: x.name, currency: x.currency || t.currency});
   });
   nav(6);
 }
@@ -1226,7 +1220,7 @@ function download(filename, content) {
 }
 function csv() {
   const rows = [
-    ["Name", "Status", "Date", "Currency", "Low", "High"],
+    ["Name", "Status", "Date", "Currency", "Low", "High", "Unit", "Original amount", "Review reason"],
     ...b.rows.map((x) => [
       x.name,
       x.status,
@@ -1234,6 +1228,7 @@ function csv() {
       t.currency,
       price(x, p),
       price(x, p, true),
+      x.basis || "Group", x.amount, x.review || "",
     ]),
   ];
   download(
@@ -1335,6 +1330,12 @@ document.addEventListener("click", (e) => {
         return editPlan();
       case "query":
         return query(k);
+      case "legquote": {
+        const leg = journeyLegs().find(x => x.index === i);
+        if (!leg) throw Error("Transfer no longer exists.");
+        const {index, ...fields} = leg;
+        return editor("flights", -1, {...fields, end:"", legs:"", preferences:""});
+      }
       case "use":
         return change(() => (t.active = i));
       case "open":
@@ -1368,6 +1369,11 @@ document.addEventListener("click", (e) => {
             state.current = 0;
           });
         break;
+      case "combined": {
+        const index = state.trips.findIndex(x => x.template === "tokyo-vietnam");
+        change(() => index === -1 ? addTrip(tokyoVietnamTrip(seed)) : state.current = index);
+        return nav(0);
+      }
       case "preset":
         return change(() => addTrip(preset(structuredClone(seed))));
       case "print": {
@@ -1497,7 +1503,7 @@ app.onchange = async (e) => {
     if (id === "file" && files.length) {
       const data = JSON.parse(await files[0].text());
       if (data.version !== 1) throw Error("Unsupported backup version");
-      const trip = validate(data.trip);
+      const trip = validate(migrateTrip(validate(data.trip), seed));
       if (
         confirm(
           "Import " +
@@ -1524,6 +1530,7 @@ try {
       ? { version: 1, current: 0, trips: [cityTrip(cities[0], 12, seed)] }
       : JSON.parse(raw);
   if (state.version !== 1) throw Error();
+  state.trips.forEach(trip => migrateTrip(validate(trip), seed));
   state.trips.forEach(validate);
   if (
     location.hash === "#cities" ||

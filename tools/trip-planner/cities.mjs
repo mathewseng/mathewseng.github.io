@@ -1,4 +1,4 @@
-import { blank, day } from "./model.mjs";
+import { blank, day, quoteMatch, preset } from "./model.mjs";
 
 export const cities = [
   {
@@ -131,51 +131,56 @@ export function cityTrip(c, n, seed) {
       checked,
     },
   ];
-  const allowance = (name, amount, notes, url = "") => ({
+  const allowance = (name, amount, notes, url = "", basis = "Group", flat = false) => ({
     name,
     amount,
-    basis: "Group",
+    basis,
+    flat,
     status: "Estimate",
     notes,
     url,
     checked,
   });
   p.costs = [
-    allowance("International flights", 2 * c.fare, fareNote, c.source),
+    {...allowance("International flights", 2 * c.fare, fareNote, c.source), type: "Flight", route: query.name,
+      start: query.start, end: c.observedReturn, people: 2, cabin: query.cabin, currency: "USD",
+      status: "Historical", ...(end !== c.observedReturn ? {review: "Fare for different return dates"} : {})},
     allowance(
       "Accommodation",
-      n * c.hotel,
-      "One shared room × " +
-        n +
-        " nights at $" +
+      c.hotel,
+      "One shared room per night at $" +
         c.hotel +
         ". City average, no reservation.",
       c.guide,
+      "Trip night",
     ),
     allowance(
       "Food & coffee",
-      2 * n * c.food,
+      c.food,
       "$" + c.food + " per person per day",
       c.guide,
+      "Person-night",
     ),
     allowance(
       "Local transport",
-      2 * n * c.transit,
+      c.transit,
       "$" + c.transit + " per person per day",
       c.guide,
+      "Person-night",
     ),
     allowance(
       "Activities & day trips",
-      n * c.outings,
+      c.outings,
       "Shared daily allowance of $" + c.outings + " including excursions",
+      "", "Trip night",
     ),
-    allowance("Airport transfers", 100, "Round trips at both ends"),
-    allowance("Bags & seats", 150, "Optional airline fees"),
-    allowance("Insurance", 120, "Planning allowance for two"),
-    allowance("Entry paperwork", 50, "Verify requirements for both passports"),
-    allowance("Mobile data", 40, "Two eSIMs"),
-    allowance("Shopping & tips", 150, "Personal spending allowance"),
-    allowance("Extra costs", 150, "Taxes, extra meals and unexpected expenses"),
+    allowance("Airport transfers", 100, "Round trips at both ends", "", "Group", true),
+    allowance("Bags & seats", 75, "Optional airline fees per traveler", "", "Person"),
+    allowance("Insurance", 60, "Planning allowance per traveler", "", "Person"),
+    allowance("Entry paperwork", 25, "Verify requirements for each passport", "", "Person"),
+    allowance("Mobile data", 20, "One eSIM per traveler", "", "Person"),
+    allowance("Shopping & tips", 75, "Personal spending allowance", "", "Person"),
+    allowance("Extra costs", 150, "Taxes, extra meals and unexpected expenses", "", "Group", true),
   ];
   p.notes =
     "Sample schedule. Check opening days, local arrival and departure times. Outings are budgeted together. Reduce the allowance when pricing individual activities.";
@@ -216,4 +221,90 @@ export function cityTrip(c, n, seed) {
       .map((x) => ({ ...x, city: c.name }));
   }
   return trip;
+}
+
+// Upgrade old generated budgets without overwriting customized costs or saved data.
+export function migrateTrip(t, seed) {
+  if (t.budgetSchema === 2) return t;
+  const city = cities.find(c => t.cityOption?.startsWith(c.code + "-"));
+  if (city) {
+    const n = Number(t.cityOption.split("-").at(-1));
+    const fresh = cityTrip(city, n, seed).plans[0];
+    const baseline = fresh.costs;
+    for (const p of t.plans) {
+      for (const y of p.costs) {
+        const next = baseline.find(x => x.name === y.name);
+        if (!next || y.type || y.basis !== "Group" || y.status !== "Estimate") continue;
+        const old = next.basis === "Trip night" ? next.amount * n : next.basis === "Person-night" ? next.amount * n * 2 : next.basis === "Person" ? next.amount * 2 : next.amount;
+        if (y.amount === old && y.checked === "2026-12-24") {
+          Object.assign(y, next);
+          if (y.type === "Flight" && (p.start !== fresh.start || p.end !== fresh.end || p.people !== 2)) y.review = "Previous plan dates or travelers";
+        }
+      }
+      if (!p.flightsQuery && p.start && p.end) p.flightsQuery = {name: "ATL ↔ " + city.code, start: day(p.start,-1), end:p.end, people:p.people,cabin:"Economy"};
+    }
+  }
+  if (t.sample) for (const p of t.plans) {
+    const baseline = preset(structuredClone(seed)).plans.find(x => x.name === p.name);
+    if (baseline) for (const y of p.costs) {
+      const next = baseline.costs.find(x => x.name === y.name);
+      if (!next || y.type || y.basis !== "Group") continue;
+      const divisor = next.basis === "Trip night" ? 12 : next.basis === "Person-night" ? 24 : 1;
+      if (y.amount === next.amount * divisor && (y.high === next.high * divisor || y.high === next.high) && (y.notes || "").startsWith("Sample allowance")) {
+        Object.assign(y, next);
+      } else if (y.name === "International flights" && y.amount === 2651 && y.status === "Historical") {
+        Object.assign(y, {type:"Flight",route:"ATL ↔ SGN",start:"2027-02-23",end:"2027-03-08",people:2,cabin:"Economy",currency:"USD"});
+      }
+    }
+    // Correct only the original, unedited round-trip query for the island route.
+    if (p.items.some(x => x.name.startsWith("PQC → ATL")) && p.flightsQuery?.name === "ATL ↔ SGN" && !p.flightsQuery.legs) {
+      p.flightsQuery.name = "ATL → SGN / PQC → ATL";
+      p.flightsQuery.legs = "ATL → SGN " + p.flightsQuery.start + "; PQC → ATL " + p.flightsQuery.end;
+    }
+  }
+  // A selected flight with mismatched dates or route is never silently counted.
+  for (const p of t.plans) for (const x of p.costs) if (x.type === "Flight" && x.amount !== "" && !x.review) {
+    const m = quoteMatch(x, t, p);
+    if (m.state !== "match") x.review = "Previous quote: " + [...m.mismatch, ...m.unknown].join(", ");
+  }
+  t.budgetSchema = 2;
+  return t;
+}
+
+export function tokyoVietnamTrip(seed) {
+  const t = blank("Tokyo + Vietnam", "2027-02-24", "2027-03-08", 2, "USD", "ATL", "");
+  t.template = "tokyo-vietnam";
+  const p = t.plans[0];
+  p.name = "Tokyo, Saigon & island";
+  p.notes = "Sample route. Separate tickets need a buffer; check baggage, entry requirements and local dates. Rates below are estimates rather than live availability.";
+  t.dest = [{name:"Tokyo",airport:"TYO",notes:"Ueno / Okachimachi",url:cities[1].guide},
+    ...seed.dest.filter(x => ["Saigon","Phú Quốc"].includes(x.name))];
+  t.places = [...cities[1].ideas.map((name,i)=>({id:"tokyo-"+i,name,city:"Tokyo",category:"Day out"})), ...seed.places.filter(x=>["Saigon","Phú Quốc"].includes(x.city))];
+  t.hotels = [
+    {name:"Hotel Resol Ueno",city:"Tokyo",notes:"Compact rooms; verify window and cancellation",url:"https://www.resol-hotel.jp/en/ueno/"},
+    {name:"Nohga Hotel Ueno",city:"Tokyo",notes:"Comfort option; verify room and price",url:"https://nohgahotel.com/ueno/en/"},
+    ...seed.hotels.filter(x=>["Saigon","Phú Quốc"].includes(x.city))
+  ];
+  const rows = [
+    ["Tokyo","Arrive & check in"], ["Tokyo","Asakusa & Sensō-ji"], ["Tokyo","Ueno & Akihabara"],
+    ["Tokyo","Harajuku & Shibuya"], ["Tokyo","Tsukiji & Ginza"], ["Saigon","TYO → SGN"],
+    ["Saigon","Independence Palace & War Remnants Museum"], ["Saigon","Mekong Delta day tour"],
+    ["Phú Quốc","SGN → PQC"], ["Phú Quốc","Hon Thom cable car & beach"],
+    ["Phú Quốc","Beach & downtime"], ["Saigon","PQC → SGN"], ["Saigon","SGN → ATL"]
+  ];
+  p.items = rows.map(([city,name],i)=>({city,name,start:day(p.start,i),type:i===0||name.includes("→")?"Transfer":"Activity",status:"Idea",basis:"Group",included:true,amount:""}));
+  p.flightsQuery = {name:"ATL → TYO / SGN → ATL",start:"2027-02-23",end:p.end,legs:"ATL → TYO 2027-02-23; SGN → ATL 2027-03-08",people:2,cabin:"Economy"};
+  const cost=(name,amount,basis="Group",high="",notes="")=>({name,amount,basis,high,status:"Estimate",notes});
+  p.costs = [
+    cost("International flights","","Group","","Open-jaw airfare: search ATL → Tokyo and SGN → ATL for the exact dates"),
+    cost("TYO → SGN","","Group","","Separate ticket; confirm airports, timing and bags"),
+    cost("SGN → PQC","","Group","","Island flight"),cost("PQC → SGN","","Group","","Buffer night in Saigon"),
+    cost("Accommodation",90,"Trip night",130,"Average room/night across destinations; replace with selected stays"),
+    cost("Meals & coffee",37,"Person-night",55,"Blended daily estimate per traveler"),
+    cost("Local transport",12,"Person-night",20,"Blended daily estimate per traveler"),
+    cost("Activities & excursions",30,"Trip night",70,"Shared allowance; adjust as you price outings"),
+    cost("Insurance",60,"Person"),cost("Entry paperwork",25,"Person","","Verify passports and visa rules"),
+    cost("Bags & seats",100,"Person"),cost("Shopping & extras",100,"Person"),
+  ];
+  return t;
 }

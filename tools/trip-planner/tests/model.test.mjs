@@ -10,6 +10,7 @@ import {
   summary,
   validate,
   parseCSV,
+  variantPlan, quoteMatch, defaultFlightQuery,
 } from "../model.mjs";
 const sample = () =>
   preset(JSON.parse(readFileSync(new URL("../vietnam.json", import.meta.url))));
@@ -85,7 +86,7 @@ test("roundtrip backup and invalid data", () => {
   assert.throws(() => parseCSV("name,people\nBad", "flights"));
   assert.throws(() => parseCSV("name,url\nBad,javascript:bad", "places"));
 });
-import { cities, cityTrip } from "../cities.mjs";
+import { cities, cityTrip, migrateTrip, tokyoVietnamTrip } from "../cities.mjs";
 test("city budgets include both passengers and one room without counting bundled outings twice", () => {
   for (const [i, c] of cities.entries())
     for (const n of [6, 12]) {
@@ -93,14 +94,96 @@ test("city budgets include both passengers and one room without counting bundled
         p = t.plans[0];
       assert.equal(
         summary(p).low,
-        2 * c.fare +
+        (p.end === c.observedReturn ? 2 * c.fare : 0) +
           n * (c.hotel + 2 * c.food + 2 * c.transit + c.outings) +
           760,
       );
-      assert.equal(summary(p).missing, 0);
+      assert.equal(summary(p).missing, p.end === c.observedReturn ? 0 : 1);
       assert.equal(p.items.length, n + 1);
       assert.equal(t.flights[0].end, c.observedReturn);
       assert.equal(p.flightsQuery.end, p.end);
       assert.ok(!JSON.stringify(t).includes("PQC"));
     }
+});
+test("Tokyo edit recalculates unit rates and keeps historical fare excluded", () => {
+  const t = cityTrip(cities[1],6,sample()), p=t.plans[0];
+  const q = variantPlan(t,p,{end:"2027-02-27",people:1});
+  assert.equal(summary(p).low,4564);
+  assert.equal(summary(q).low,1282);
+  assert.equal(summary(q).missing,1);
+  assert.equal(price(q.costs.find(x=>x.name==="Accommodation"),q),438);
+  assert.equal(price(q.costs.find(x=>x.name==="Food & coffee"),q),183);
+  assert.equal(price(q.costs.find(x=>x.name==="Local transport"),q),51);
+  assert.equal(q.items.at(-1).start,q.end);
+  assert.equal(q.items.at(-1).name,"Check out & fly home");
+  assert.equal(quoteMatch(t.flights[0],t,q).state,"mismatch");
+  validate({...t,plans:[q]});
+});
+test("open jaw, historical fare mismatch and exact-date matching control",()=>{
+  const t=sample(), [island, saigon]=t.plans;
+  assert.equal(island.flightsQuery.name,"ATL → SGN / PQC → ATL");
+  assert.equal(defaultFlightQuery(t,island).name,island.flightsQuery.name);
+  assert.equal(quoteMatch(t.flights[0],t,island).state,"mismatch");
+  assert.equal(quoteMatch(t.flights[2],t,island).state,"mismatch");
+  assert.equal(quoteMatch(t.flights[2],t,saigon).state,"match");
+  assert.equal(quoteMatch({...t.flights[2],currency:"EUR"},t,saigon).state,"mismatch");
+  assert.equal(quoteMatch({...t.flights[2],people:1},t,saigon).state,"mismatch");
+  assert.equal(quoteMatch({...t.flights[2],end:""},t,saigon).state,"unknown");
+  assert.equal(summary(saigon).low,4281);
+  assert.equal(quoteMatch({...t.flights[2],name:"SGN → PQC",scope:"Domestic",start:"2027-03-01",end:""},t,saigon).state,"match");
+  assert.equal(quoteMatch({...t.flights[2],name:"SGN → PQC",scope:"Domestic",start:"2027-03-02",end:""},t,saigon).state,"mismatch");
+});
+test("uncovered lodging allowance adjusts when a stay is removed",()=>{
+  const p=sample().plans[0];
+  p.costs=[{name:"Accommodation",amount:100,basis:"Uncovered night"},{name:"Hotel",type:"Hotel",rooms:1,start:p.start,end:day(p.start,5),amount:400,basis:"Group"}];
+  assert.equal(summary(p).low,1100);
+  p.costs.pop(); assert.equal(summary(p).low,1200);
+});
+test("legacy city state migrates only generated amounts and preserves custom rows",()=>{
+  const t=cityTrip(cities[1],6,sample());delete t.budgetSchema;
+  const p=t.plans[0];
+  p.costs=[{name:"Accommodation",amount:876,basis:"Group",status:"Estimate",checked:"2026-12-24"},
+    {name:"Food & coffee",amount:777,basis:"Group",status:"Estimate",checked:"2026-12-24"}];
+  migrateTrip(t,sample());
+  assert.equal(p.costs[0].basis,"Trip night");
+  assert.equal(p.costs[0].amount,146);
+  assert.equal(p.costs[1].amount,777);
+  const q=variantPlan(t,p,{end:"2027-02-27",people:1});
+  assert.equal(price(q.costs[1],q),null);
+  assert.equal(p.costs[1].amount,777);
+  validate(t);
+});
+test("generic multi-city Tokyo and Vietnam preset leaves all fares unknown",()=>{
+  const t=validate(tokyoVietnamTrip(sample())),p=t.plans[0];
+  assert.equal(p.items.length,13);
+  assert.equal(defaultFlightQuery(t,p).name,p.flightsQuery.name);
+  assert.equal(summary(p).missing,4);
+  assert.equal(t.flights.length,0);
+});
+test("actual application renders matching warnings and rejects stale quote without mutating plan", async()=>{
+  const seed=sample(), t=sample();
+  let saved=JSON.stringify({version:1,current:0,trips:[t,tokyoVietnamTrip(seed)]});
+  const app={innerHTML:""},noop=()=>{};
+  const values={fetch:async()=>({json:async()=>seed}),document:{querySelector:s=>s==="#app"?app:{},addEventListener:noop},
+    location:{hash:""},localStorage:{getItem:()=>saved,setItem:(_,v)=>saved=v},confirm:()=>true,matchMedia:()=>({matches:true}),window:{scrollTo:noop}};
+  const descriptors = Object.fromEntries(Object.keys(values).map(k=>[k,Object.getOwnPropertyDescriptor(globalThis,k)]));
+  try {
+    for(const [k,v] of Object.entries(values)) Object.defineProperty(globalThis,k,{value:v,writable:true,configurable:true});
+    const src=readFileSync(new URL("../app.js",import.meta.url),"utf8").replace(/"\.\/(cities|model)\.mjs"/g,(_,name)=>JSON.stringify(new URL("../"+name+".mjs",import.meta.url).href))+"\nexport {state,nav,selectQuote,change};";
+    const mod=await import("data:text/javascript;base64,"+Buffer.from(src).toString("base64"));
+    mod.nav(3);
+    assert.match(app.innerHTML,/PQC → ATL/);
+    assert.match(app.innerHTML,/Does not match/);
+    assert.throws(()=>mod.selectQuote("flights",0),/does not fit/);
+    assert.equal(summary(mod.state.trips[0].plans[0]).low,1630);
+    mod.change(()=>mod.state.trips[0].active=1);
+    mod.selectQuote("flights",2);
+    assert.equal(summary(mod.state.trips[0].plans[1]).low,4281);
+    mod.change(()=>mod.state.current=1);mod.nav(3);
+    assert.match(app.innerHTML,/Save leg quote/);
+    mod.nav(4);assert.match(app.innerHTML,/Find hotels for each city/);
+    assert.match(app.innerHTML,/Tokyo/);
+  } finally {
+    for(const [k,d] of Object.entries(descriptors)) if(d) Object.defineProperty(globalThis,k,d); else delete globalThis[k];
+  }
 });
