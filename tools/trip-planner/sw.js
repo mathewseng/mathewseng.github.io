@@ -6,7 +6,10 @@ const files = [
   "model.mjs",
   "vietnam.json",
   "styles.css",
-  "bay.svg",
+  "postcard.svg",
+  "stamps.svg",
+  "nunito-latin-wght-normal.woff2",
+  "nunito-vietnamese-wght-normal.woff2",
   "../../shared/app.css",
   "../../shared/tokens.css",
 ];

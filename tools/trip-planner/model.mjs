@@ -116,7 +116,7 @@ export function preset(data) {
         return {
           name: a?.name || x,
           place: a?.id || 0,
-          city: t.dest[k >= 5 && k < 5 + n ? 2 : 0].name,
+          city: t.dest[k >= 5 && (i === 0 || k < 5 + n) ? 2 : 0].name,
           start: day(p.start, k),
           time: k === 0 ? "21:55" : "",
           minutes: a?.minutes || "",

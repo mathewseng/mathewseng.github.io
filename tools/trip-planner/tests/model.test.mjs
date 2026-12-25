@@ -20,11 +20,15 @@ test("local calendar dates, independent alternatives and anonymous sample", () =
   assert.equal(day("2027-03-13", 2), "2027-03-15");
   for (const [i, p] of t.plans.entries()) {
     assert.equal(nights(p.start, p.end), 12);
+    assert.equal(p.items.at(-1).city, i === 0 ? "Phú Quốc" : "Saigon");
     assert.equal(p.items[0].time, "21:55");
     assert.equal(new Set(p.items.map((x) => x.start)).size, 13);
     assert.equal(
-      new Set(p.items.filter((x) => x.city === "Phú Quốc").map((x) => x.start))
-        .size,
+      new Set(
+        p.items
+          .filter((x) => x.start < p.end && x.city === "Phú Quốc")
+          .map((x) => x.start),
+      ).size,
       7 - i * 2,
     );
   }

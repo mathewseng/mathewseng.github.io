@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 100" fill="none" stroke="#733e4e" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+<g transform="rotate(-9 50 50)">
+<path fill="#ffb481" d="M66 39q34-6 15 22l-15 5z"/><path fill="#fffcdb" d="M23 32h49l-4 52H28z"/>
+<path fill="#cc8156" d="M26 44h44l-2 23H28z"/>
+<path d="M33 51l7 4m17-1 5-4" stroke="#ffdeac" stroke-width="5"/>
+<path fill="#9ad4cb" d="M24 17h47l-4 19H29zM17 34h61v6H17zM21 12h53v6H21z"/>
+<path d="M42 12q4-10 10 0m-14 61v1m19-1v1m-13 1q3 4 7 0"/>
+</g>
+<g transform="translate(100)">
+<path fill="#a4d2bb" d="M14 80h71v6H14z"/>
+<path fill="#ffdf9b" d="M24 48h52v31H24zM32 29h36v24H32z"/>
+<path fill="#f4868e" d="M18 22q19 4 32-13 15 18 32 13l-11 12H29zM8 44q18 4 42-9 26 13 42 9L77 58H23z"/>
+<path d="M41 78V65q10-7 18 0v13M32 65v6m35-6v6M50 9V4"/>
+</g>
+<g transform="translate(200)">
+<path fill="#ffd37e" d="M12 75q36-20 76 0v7H12z"/>
+<path d="M39 68q19-24 10-44" stroke-width="7"/>
+<path fill="#87cea9" d="M50 26Q69 5 87 30L60 31Q86 36 69 56L50 33Q48 48 24 54L39 31 9 38Q14 14 43 23Q17 9 42 7Z"/>
+<circle fill="#b57452" cx="44" cy="31" r="6"/><circle fill="#bd8257" cx="55" cy="31" r="6"/>
+<path d="M6 86q11-6 22 0t22 0t22 0t22 0" stroke="#5faba6" stroke-width="5"/>
+</g>
+<g transform="translate(300)">
+<path fill="#97ceac" d="M8 74L23 18Q34 2 41 22L57 74Z"/>
+<path fill="#67b9a3" d="M40 74L55 39Q66 28 75 40L92 74z"/>
+<path fill="#ffbf85" d="M21 71h57l-10 12H35z"/>
+<path fill="#fff2da" d="M48 67V27L68 63z"/><path d="M17 87h63" stroke="#619d99"/>
+</g>
+<g transform="translate(400) rotate(10 50 50)">
+<path fill="#ffca72" d="M24 66Q-4 30 21 32 18 15 36 21 45 2 60 18 78 11 78 29 99 27 84 53L64 77Q70 97 51 84 24 92 32 75z"/>
+<path d="M26 38l14 26m-1-36 7 32m11-33-3 33m18-23L60 66" stroke="#d67e55" stroke-width="4"/>
+</g>
+<g transform="translate(500)">
+<path fill="#f4838d" d="M38 17C-1 24 20 52 42 69H58C83 49 97 26 62 17Z"/>
+<path d="M45 17Q23 31 46 69M55 17Q77 31 54 69" stroke="#fff0bd"/>
+<path fill="#ffd476" d="M37 9h26v10H37zM40 67h20v8H40zM47 76h6l3 17H44z"/>
+<path d="M50 4v5"/>
+</g></svg>

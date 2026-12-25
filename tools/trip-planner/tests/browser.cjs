@@ -82,6 +82,8 @@ async function run() {
           if (width === 390)
             await page.screenshot({ path: "/tmp/trip-" + tab + ".png" });
         }
+        if (tab === "Explore" && width === 390)
+          await page.screenshot({ path: "/tmp/trip-Explore.png" });
         if (tab === "Hotels")
           assert.equal(await page.locator(".calendar span").count(), 12);
         await check();
@@ -89,11 +91,17 @@ async function run() {
           assert.match(await page.innerText("main"), /1,325.50/);
       }
       await page.fill("#search", "palace");
-      await click("☆");
+      await page.locator("#results .star").first().click();
+      await click("Overview");
+      await click("♥ 1 saved idea");
+      assert.equal(await page.locator("#results article").count(), 1);
       await click("+ Add to day");
-      await fill("start", "2027-02-25");
+      assert.equal(await page.locator(".choices button").count(), 13);
+      await page.locator('.choices button[value="2027-02-25"]').click();
+      if (width === 390)
+        await page.screenshot({ path: "/tmp/trip-picker.png" });
       await click("Save");
-      await click("Itinerary");
+      await click("View day");
       await check();
       await page
         .locator('[data-day="2027-02-25"] .event')
