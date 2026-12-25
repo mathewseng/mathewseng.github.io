@@ -67,6 +67,19 @@ async function run() {
         fullPage: width > 400,
       });
       await check();
+      assert.equal(await page.locator(".home .primary").count(), 1);
+      assert.equal(await page.locator(".home .routes").count(), 0);
+      await page.locator(".journey button").nth(1).click();
+      assert(
+        await page
+          .locator('[data-day="2027-03-01"]')
+          .evaluate((el) => Math.abs(el.getBoundingClientRect().top) < 140),
+      );
+      await page.locator(".guides summary").first().click();
+      assert(await page.locator(".calendar").isVisible());
+      await click("Overview");
+      await click("Compare routes");
+      assert.equal(await page.locator(".routes button").count(), 3);
       for (const tab of [
         "Compare",
         "Budget",
@@ -90,7 +103,12 @@ async function run() {
         if (tab === "Flights")
           assert.match(await page.innerText("main"), /1,325.50/);
       }
+      await page.locator(".finder summary").click();
+      assert(await page.locator("#city").isVisible());
+      await page.locator(".finder summary").click();
       await page.fill("#search", "palace");
+      await page.locator(".idea summary").first().click();
+      assert(await page.locator(".idea a").first().isVisible());
       await page.locator("#results .star").first().click();
       await click("Overview");
       await click("♥ 1 saved idea");

@@ -281,9 +281,6 @@ textarea {
   header {
     padding: 14px 0;
   }
-  .hero .row {
-    gap: 6px;
-  }
   .hero button {
     font-size: 13px;
     padding: 9px;
@@ -369,34 +366,6 @@ nav details {
   display: grid;
   gap: 5px;
 }
-.meters {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 10px;
-  margin-top: 14px;
-}
-.meters button {
-  display: flex;
-  gap: 10px;
-  align-items: center;
-  justify-content: center;
-  background: var(--sheet);
-  border-radius: 15px;
-}
-.meters span {
-  padding: 4px;
-  border-radius: 50%;
-  background: conic-gradient(var(--shade) var(--portion), var(--rail) 0);
-}
-.meters b {
-  display: grid;
-  place-items: center;
-  border-radius: 50%;
-  width: 54px;
-  height: 54px;
-  background: var(--sheet);
-  color: var(--shade);
-}
 .legend,
 .legend span,
 .routes button > span,
@@ -431,8 +400,7 @@ nav details {
   gap: 7px;
   text-align: left;
 }
-.routes button:hover,
-.meters button:hover {
+.routes button:hover {
   background: var(--wash);
 }
 .routes button > span,
@@ -673,21 +641,6 @@ nav details {
     padding: 13px;
     border-radius: 14px;
   }
-  .meters {
-    gap: 6px;
-    margin-top: 8px;
-  }
-  .meters button {
-    flex-direction: column;
-    gap: 4px;
-    font-size: 12px;
-    padding: 8px 2px;
-  }
-  .meters b {
-    height: 43px;
-    width: 43px;
-    font-size: 12px;
-  }
   .routes {
     padding: 11px 13px 4px;
   }
@@ -887,7 +840,6 @@ textarea {
 }
 article,
 .providers,
-.meters button,
 dialog {
   box-shadow: var(--shadow);
 }
@@ -916,15 +868,6 @@ dialog {
 .postcard > * {
   max-width: 53%;
 }
-.postcard small {
-  display: inline-block;
-  background: color-mix(in srgb, white 78%, transparent);
-  padding: 5px 11px;
-  border-radius: 22px;
-  text-transform: none;
-  letter-spacing: 0;
-  font-weight: 850;
-}
 .postcard h1 {
   font:
     1000 clamp(48px, 6vw, 82px) / 1.08 Nunito,
@@ -945,39 +888,8 @@ dialog {
   text-align: left;
   font-size: 15px;
 }
-.hero .row {
-  padding: 11px;
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-}
-.hero .row button {
-  border-radius: 16px;
-  font-size: 15px;
-}
-.hero .row button:last-child {
-  color: var(--berry);
-}
-.meters button {
-  border-radius: 20px;
-}
-.meters button:nth-child(1) {
-  background: var(--wash);
-}
-.meters button:nth-child(2) {
-  background: color-mix(in srgb, var(--lagoon) 24%, white);
-}
-.meters button:nth-child(3) {
-  background: color-mix(in srgb, var(--family-dice) 19%, white);
-}
-.meters b,
 .calendar b {
   color: var(--plum);
-}
-.meters span {
-  background: conic-gradient(
-    var(--shade) var(--portion),
-    color-mix(in srgb, var(--shade) 30%, white) 0
-  );
 }
 .routes,
 .grid article,
@@ -1044,10 +956,6 @@ dialog::backdrop {
       53% auto,
       cover;
   }
-  .postcard small {
-    font-size: 12px;
-    padding: 4px 9px;
-  }
   .postcard h1 {
     font-size: clamp(34px, 10.5vw, 54px);
     margin: 8px 0 2px;
@@ -1059,12 +967,6 @@ dialog::backdrop {
   .favorites {
     font-size: 13px;
   }
-  .hero .row {
-    padding: 8px;
-  }
-  .hero .row button {
-    font-size: 14px;
-  }
   .topbar,
   .planbar {
     background: none;
@@ -1074,9 +976,6 @@ dialog::backdrop {
   }
   .planbar {
     padding-top: 0;
-  }
-  .meters button {
-    border-radius: 17px;
   }
   .destinations {
     display: flex;
@@ -1180,6 +1079,292 @@ dialog::backdrop {
     font-size: 12px;
   }
   .planbar strong:before {
+    display: none;
+  }
+}
+/* Keep the overview focused on the active trip. */
+body {
+  --paper: color-mix(in srgb, floralwhite 33%, white);
+  --plum: color-mix(in srgb, midnightblue 54%, sienna);
+  --quiet: color-mix(in srgb, var(--plum) 62%, gray);
+  --seam: color-mix(in srgb, rosybrown 25%, white);
+  --shadow: none;
+}
+body,
+button,
+input,
+select,
+textarea {
+  font-weight: 650;
+}
+header strong,
+h2,
+h3,
+h4,
+.routes b {
+  font-weight: 820;
+}
+.topbar .plain {
+  padding: 0 6px;
+}
+.home .postcard {
+  padding: clamp(24px, 3vw, 48px);
+  background-size:
+    min(53%, 460px) auto,
+    cover;
+}
+.home .postcard h1 {
+  margin: 0 0 8px;
+  font-weight: 930;
+}
+.home .postcard p {
+  line-height: 1.6;
+  margin-bottom: 20px;
+  font-weight: 650;
+}
+.home .primary {
+  padding: 12px 22px;
+}
+.home .hero {
+  border: 0;
+}
+.homeSections {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 30px;
+}
+.homeSections section {
+  min-width: 0;
+}
+.homeSections h2,
+.heading h2 {
+  margin: 0;
+}
+.homeSections .heading,
+.homeSections section > h2,
+main > .heading {
+  min-height: 54px;
+  margin-top: 20px;
+  display: flex;
+  align-items: center;
+}
+.homeSections .plain {
+  font-weight: 750;
+}
+.journey,
+.summaryList {
+  padding: 0 20px;
+  border-radius: 20px;
+}
+.journey button:not(.plain),
+.summaryList button {
+  background: none;
+  display: flex;
+  align-items: center;
+  text-align: left;
+  width: 100%;
+  justify-content: space-between;
+  border: 0;
+  font-size: 15px;
+  font-weight: 600;
+  gap: 10px;
+  color: var(--quiet);
+  padding: 0;
+}
+.journey button:not(.plain) {
+  position: relative;
+  padding: 13px 0 13px 26px;
+}
+.journey button:not(.plain):before {
+  content: "";
+  position: absolute;
+  left: 1px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--berry);
+}
+.journey button:not(.plain):has(+ button:not(.plain)):after {
+  content: "";
+  position: absolute;
+  left: 5px;
+  top: calc(50% + 8px);
+  height: calc(100% - 16px);
+  border-left: 1px dashed var(--watermelon);
+}
+.journey b,
+.summaryList b {
+  color: var(--plum);
+  display: block;
+  font-weight: 800;
+}
+.journey button span span {
+  display: block;
+  font-size: 13px;
+  margin-top: 3px;
+}
+.journey .plain {
+  border-top: 1px solid var(--seam);
+  border-radius: 0;
+  width: 100%;
+  text-align: left;
+}
+.summaryList button {
+  padding: 17px 0;
+  border-radius: 0;
+  justify-content: start;
+}
+.summaryList span {
+  margin-left: auto;
+  text-align: right;
+  font-size: 14px;
+}
+.summaryList button:after {
+  content: "›";
+  font-size: 20px;
+  line-height: 1;
+}
+.summaryList button + button {
+  border-top: 1px solid var(--seam);
+}
+.summaryList button:hover b,
+.journey button:hover b {
+  color: var(--berry);
+}
+nav .active {
+  background: var(--wash);
+}
+.finder {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  gap: 10px;
+  align-items: start;
+  margin: 10px 0;
+}
+.finder details,
+.ideaActions details {
+  display: contents;
+}
+.finder .row,
+.ideaActions details div {
+  grid-column: 1/-1;
+}
+main summary {
+  cursor: pointer;
+  min-height: 44px;
+  align-content: center;
+  font-weight: 750;
+}
+.finder input,
+.finder button,
+.finder select,
+.ideaActions button {
+  background: white;
+}
+.finder select {
+  flex: auto;
+}
+.guides {
+  margin-bottom: 14px;
+  border-bottom: 1px solid var(--seam);
+  padding-bottom: 4px;
+}
+.idea .star {
+  float: right;
+  margin: -6px -6px 0 6px;
+}
+.idea h3 {
+  margin-top: 0;
+  font-size: 17px;
+}
+.ideaActions {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 16px;
+  align-items: center;
+}
+.ideaActions > button {
+  color: var(--berry);
+  background: var(--wash);
+  border: none;
+}
+.ideaActions summary,
+.event summary {
+  color: var(--quiet);
+  font-size: 13px;
+}
+.event .plain {
+  padding: 0 10px;
+}
+.planbar {
+  border-radius: 0;
+}
+@media (max-width: 760px) {
+  .home .postcard {
+    padding: 20px 16px;
+    background-size:
+      51% auto,
+      cover;
+  }
+  .home .postcard p {
+    font-size: 14px;
+    line-height: 1.55;
+    margin-bottom: 16px;
+  }
+  .home .primary {
+    padding: 10px 13px;
+    font-size: 14px;
+  }
+  .homeSections {
+    display: block;
+  }
+  .homeSections .heading,
+  .homeSections section > h2,
+  main > .heading {
+    margin-top: 10px;
+  }
+  .summaryList button {
+    padding: 14px 0;
+  }
+  .summaryList span {
+    font-size: 13px;
+  }
+  .planbar {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    border-bottom: 1px solid var(--seam);
+    padding: 0;
+  }
+  .planbar > span {
+    padding: 0;
+  }
+  .finder {
+    gap: 7px;
+  }
+  .finder input {
+    padding: 8px 10px;
+    font-size: 14px;
+  }
+  .journey,
+  .summaryList {
+    padding: 0 16px;
+  }
+}
+
+.breakdown {
+  border-top: 1px solid var(--seam);
+  padding: 10px 0;
+}
+.breakdown summary {
+  color: var(--quiet);
+}
+.homeSections h2 {
+  font-size: 20px;
+}
+@media print {
+  .guides,
+  .event details {
     display: none;
   }
 }

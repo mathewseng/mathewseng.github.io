@@ -138,9 +138,9 @@ function render() {
   p = t.plans[t.active];
   b = summary(p);
   app.innerHTML = `<a class="skip-link" href="#main">Skip to planner</a><header class="topbar"><div class="row"><a href="../" aria-label="Back to tools">←</a><strong><span class="mark" aria-hidden="true">✈</span> Trip Explorer</strong></div>
- ${row(undo ? btn("Undo", "undo", "undo") : "", '<select id="trip" aria-label="Current trip">' + options(state.trips, state.current) + "</select>", btn("+ New trip", "new"))}</header>
+ ${row(undo ? btn("Undo", "undo", "undo") : "", state.trips.length > 1 ? '<select id="trip" aria-label="Current trip">' + options(state.trips, state.current) + "</select>" : "", btn("+ New trip", "new", "plain"))}</header>
  <div class="layout"><nav>${navigation()}<small>${volatile ? "Storage unavailable • export before leaving" : "Saved on this device"}</small></nav>
- <main id="main" tabindex="-1"><section class="planbar">${row('<select id="plan" aria-label="Current plan">' + options(t.plans, t.active) + "</select>", btn("Edit", "plan"))}<span>${range(p)}, ${p.end.slice(0, 4)} · ${p.people} ${p.people === 1 ? "traveler" : "travelers"}</span><strong>${total(b)} <small>subtotal</small></strong></section>
+ <main id="main" tabindex="-1">${view && view !== 8 ? `<section class="planbar">${row('<select id="plan" aria-label="Current plan">' + options(t.plans, t.active) + "</select>", btn("Edit", "plan"))}<span>${range(p)}, ${p.end.slice(0, 4)}</span></section>` : ""}
  ${[overview, explore, itinerary, () => quotes("flights"), () => quotes("hotels"), compare, budget, checklist, library][view]()}</main></div>`;
 }
 const palette = [
@@ -175,45 +175,23 @@ function navigation() {
     `<details><summary class="${extra.includes(view) ? "active" : ""}">${icon(9)}More</summary><div>${extra.map(tab).join("")}</div></details><div class="desktopLinks">${extra.map(tab).join("")}</div>`
   );
 }
-function meters() {
-  const n = nights(p.start, p.end);
-  const metrics = [
-    ["Budget", b.low, t.cap, 6],
-    ["Hotel nights", n - b.gaps, n, 4],
-    ["Tasks done", p.tasks.filter((x) => x.done).length, p.tasks.length, 7],
-  ];
-  return (
-    '<div class="meters">' +
-    metrics
-      .map(([label, value, max, page], i) => {
-        const percent = max ? Math.round((100 * value) / max) : 0;
-        const display =
-          !max || (!i && total(b) === "Unknown")
-            ? "—"
-            : i
-              ? value + "/" + max
-              : percent + "%";
-        return `<button data-act="nav:${page}"><span style="--portion:${Math.min(percent, 100)}%;--shade:${tint(i)}"><b>${display}</b></span>${label}</button>`;
-      })
-      .join("") +
-    "</div>"
-  );
+function routeStops(q) {
+  const byDay = new Map();
+  for (const x of q.items)
+    if (x.city && !byDay.has(x.start)) byDay.set(x.start, x.city);
+  const stops = [];
+  for (let i = 0; i < nights(q.start, q.end); i++) {
+    const city = byDay.get(day(q.start, i)) || "Open";
+
+    if (stops.at(-1)?.city === city) stops.at(-1).count++;
+    else stops.push({ city, count: 1, start: day(q.start, i) });
+  }
+  return stops;
 }
 function routes() {
-  const cities = [];
-  const routes = t.plans.map((q) => {
-    const byDay = new Map();
-    for (const x of q.items)
-      if (x.city && !byDay.has(x.start)) byDay.set(x.start, x.city);
-    const stops = [];
-    for (let i = 0; i < nights(q.start, q.end); i++) {
-      const city = byDay.get(day(q.start, i)) || "Open";
-      if (!cities.includes(city)) cities.push(city);
-      if (stops.at(-1)?.city === city) stops.at(-1).count++;
-      else stops.push({ city, count: 1 });
-    }
-    return stops;
-  });
+  const routes = t.plans.map(routeStops);
+  const cities = [...new Set(routes.flat().map((x) => x.city))];
+
   const color = (c) =>
     c === "Open" ? "var(--quiet)" : tint(cities.indexOf(c));
   return `<article class="routes"><div class="legend">${cities.map((c) => `<span><i style="background:${color(c)}"></i>${esc(c)}</span>`).join("")}<span>Nights</span></div>${routes
@@ -253,7 +231,7 @@ function planChart() {
           " transfers",
       };
     }),
-    "Shading shows the range." +
+    "Estimates and historical prices included. Unknown costs excluded. Shading shows the range." +
       (t.cap ? " Vertical marks show your " + fmt(t.cap) + " target." : ""),
     t.cap,
   );
@@ -324,48 +302,56 @@ function calendar(hotel) {
 
 function overview() {
   const favorites = t.places.filter((x) => x.star).length;
-  return `<section class="hero"><div class="postcard"><small>${nights(p.start, p.end)} nights · ${t.sample ? "Sample trip" : "My trip"}</small>
- <h1>${esc(t.name)}</h1><p>${esc([...new Set(p.items.map((x) => x.city).filter(Boolean))].join(" → ") || p.name)}</p>
- ${btn(favorites ? "♥ " + favorites + " saved " + (favorites === 1 ? "idea" : "ideas") : "♡ Save ideas", "favorites", "favorites")}</div>
- ${row(btn("Explore places", "nav:1", "primary"), btn("Plan my days", "nav:2"))}</section>
- ${meters()}<div class="heading"><h2>Pick a route</h2>${btn("Compare plans →", "nav:5", "plain")}</div>
- ${routes()}
- <h2>Next steps</h2><div class="grid"><article><small>FLIGHTS</small><h3>${t.flights.length} saved fares</h3><p>Check dates and baggage fees.</p>${row(btn("Compare flights", "nav:3"), btn("+ Add quote", "add:flights"))}</article>
- <article><small>STAYS</small><h3>${b.gaps} nights uncovered</h3><p>${b.overlap} overlapping nights</p>${btn("Find hotels", "nav:4")}</article>
- <article><small>BUDGET</small><h3>${t.cap ? Math.round((b.low / t.cap) * 100) + "% of " + fmt(t.cap) : total(b)}</h3><p>${b.missing} unpriced items excluded</p>${btn("Review budget", "nav:6")}</article></div>
- <h2>Travel checklist</h2>${btn(p.tasks.filter((x) => !x.done).length + " tasks left →", "nav:7")}`;
+  const stops = routeStops(p);
+  const n = nights(p.start, p.end);
+  const remaining = p.tasks.filter((x) => !x.done).length;
+  const started = p.items.length > 0;
+  const line = (title, detail, page) =>
+    `<button data-act="nav:${page}"><b>${esc(title)}</b><span>${esc(detail)}</span></button>`;
+  return `<div class="home"><section class="hero"><div class="postcard">
+  <h1>${esc(t.name)}</h1>
+  <p>${range(p)}, ${p.end.slice(0, 4)}<br>${n} night${n === 1 ? "" : "s"} · ${p.people} traveler${p.people === 1 ? "" : "s"}</p>
+  ${btn(started ? "View itinerary →" : "Plan my days →", "nav:2", "primary")}
+  </div></section>
+  <div class="homeSections"><section><div class="heading"><h2>Your route</h2>${btn("Compare routes", "nav:5", "plain")}</div>
+  <article class="journey">
+  ${stops.map((x) => `<button data-act="showDay:${x.start}"><span><b>${esc(x.city === "Open" ? "Choose a city" : x.city)}</b><span>${date(x.start)} – ${date(day(x.start, x.count))}</span></span><span>${x.count} night${x.count === 1 ? "" : "s"}</span></button>`).join("") || "Day trip"}
+  ${btn("Edit plan", "plan", "plain")}
+  </article>
+  ${favorites ? btn("♥ " + favorites + " saved " + (favorites === 1 ? "idea" : "ideas"), "favorites", "favorites") : ""}
+  </section><section><h2>Trip details</h2><article class="summaryList">
+  ${line("Flights", t.flights.length ? t.flights.length + " saved fares" : "Find fares", 3)}
+  ${line("Hotels", b.overlap ? b.overlap + " overlapping nights" : b.gaps ? b.gaps + " nights to cover" : "Covered", 4)}
+  ${line("Budget", total(b) === "Unknown" ? "Add costs" : total(b) + " subtotal", 6)}
+  ${line("Checklist", remaining ? remaining + " left" : "All done", 7)}
+  </article></section></div></div>`;
 }
-function planCard(q, i, full) {
-  const s = summary(q),
-    stops = [];
-  for (let k = 0; k < nights(q.start, q.end); k++) {
-    let c =
-      q.items.find((x) => x.start === day(q.start, k) && x.city)?.city ||
-      "Open";
-    if (stops.at(-1)?.name === c) stops.at(-1).n++;
-    else stops.push({ name: c, n: 1 });
-  }
-  return `<article class="${i === t.active ? "picked" : ""}"><small>PLAN ${i + 1}　${i === t.active ? "● ACTIVE" : ""}</small><h3>${esc(q.name)}</h3>
- <div class="strip">${stops.map((x) => '<i style="flex:' + x.n + '"></i>').join("")}</div>
- <p>${stops.map((x) => esc(x.name) + " " + x.n + "n").join(" · ") || "Day trip"}</p>
- ${full ? `<b>${total(s)}</b><p>${range(q)} · ${q.people} travelers<br>${s.missing} unknown costs · ${s.gaps} nights uncovered<br>${s.overlap} overlapping nights<br>${q.items.filter((x) => x.type === "Transfer").length} transfers<br>${q.items.reduce((a, x) => a + (+x.buffer || 0) + (x.type === "Transfer" ? +x.minutes || 0 : 0), 0)} min recorded transit<br>${t.cap ? fmt(t.cap - s.high) + " left before unknowns" : ""}</p>${q.costs.map((x) => esc(x.name) + " · " + amount(x, q)).join("<br>")}<hr>` : ""}
- ${row(i === t.active ? btn("View itinerary →", "nav:2", "plain") : btn("Use plan", "use:" + i, "plain"), full ? btn("Duplicate", "clone:" + i) : "", full && t.plans.length > 1 ? btn("Delete", "drop:" + i) : "")}</article>`;
+function planCard(q, i) {
+  const s = summary(q);
+  return `<details class="breakdown"><summary>${esc(q.name)} · Plan details</summary>
+ <b>${total(s)}</b><p>${range(q)} · ${q.people} travelers<br>${s.missing} unknown costs · ${s.gaps} nights uncovered<br>${s.overlap} overlapping nights<br>${q.items.filter((x) => x.type === "Transfer").length} transfers<br>${q.items.reduce((a, x) => a + (+x.buffer || 0) + (x.type === "Transfer" ? +x.minutes || 0 : 0), 0)} min recorded transit<br>${t.cap ? fmt(t.cap - s.high) + " left before unknowns" : ""}</p>${q.costs.map((x) => esc(x.name) + " · " + amount(x, q)).join("<br>")}
+ ${row(btn("Duplicate", "clone:" + i), t.plans.length > 1 ? btn("Delete", "drop:" + i) : "")}</details>`;
 }
 function compare() {
   return (
-    "<h2>Compare plans</h2><p>Subtotals include estimates and historical prices but exclude unknowns. Nights use the first city listed each day.</p>" +
+    "<h2>Compare plans</h2><p>Nights are grouped by the first city listed each day.</p>" +
     routes() +
     planChart() +
     '<div class="grid">' +
-    t.plans.map((q, i) => planCard(q, i, true)).join("") +
+    t.plans.map((q, i) => planCard(q, i)).join("") +
     "</div>"
   );
 }
 function controls(k) {
   let select = (id, label, values, current) =>
     `<select id="${id}" aria-label="${label}"><option value="">${label}</option>${[...new Set(values.filter(Boolean))].map((v) => `<option ${v === current ? "selected" : ""}>${esc(v)}</option>`).join("")}</select>`;
-  return row(
-    `<input id="search" aria-label="Search" placeholder="Search names or notes" value="${esc(filter)}">`,
+  const search = `<input type="search" id="search" aria-label="Search" placeholder="Search ${k}" value="${esc(filter)}">`;
+  const toggle = btn(
+    saved ? "♥ Saved" : "♡ Saved",
+    "saved",
+    saved ? "active" : "",
+  );
+  const filters = row(
     select(
       "city",
       "All cities",
@@ -379,8 +365,8 @@ function controls(k) {
       kind,
     ),
     select("sort", "Sort by", ["Price", "Duration"], sort),
-    btn(saved ? "♥ Saved" : "♡ Saved", "saved", saved ? "active" : ""),
   );
+  return `<div class="finder">${search}${toggle}<details ${city || kind || sort ? "open" : ""}><summary>Filters</summary>${filters}</details></div>`;
 }
 const normalize = (s) =>
   s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().replaceAll("đ", "d");
@@ -411,22 +397,28 @@ function results(k) {
             a = k + ":" + i,
             flight = k === "flights",
             place = k === "places";
-          return `<article><div class="heading"><small>${esc([x.city, x.category, x.status || (!place ? "Lead" : "")].filter(Boolean).join(" · "))}</small><button class="star" data-act="star:${a}" aria-pressed="${!!x.star}" aria-label="Save ${esc(x.name)}">${x.star ? "♥" : "♡"}</button></div>
+          if (place)
+            return `<article class="idea">
+           <button class="star" data-act="star:${a}" aria-pressed="${!!x.star}" aria-label="Save ${esc(x.name)}">${x.star ? "♥" : "♡"}</button>
+           <h3>${esc(x.name)}</h3><p>${esc([x.city, x.category, x.minutes && x.minutes + " min", known(x.amount) && amount(x)].filter(Boolean).join(" · "))}</p>
+           <div class="ideaActions">${btn("+ Add to day", "schedule:" + i)}<details><summary>Details</summary><div><p>${esc(x.notes)}</p>${row(maps(x), link(x.url, "Source"), btn("Edit", "edit:" + a), btn("Copy", "copy:" + a))}</div></details></div></article>`;
+          return `<article><div class="heading"><small>${esc([x.city, x.category, x.status || "Lead"].filter(Boolean).join(" · "))}</small><button class="star" data-act="star:${a}" aria-pressed="${!!x.star}" aria-label="Save ${esc(x.name)}">${x.star ? "♥" : "♡"}</button></div>
  <h3>${esc(x.name)}</h3><p>${x.start ? (x.end ? range(x) : date(x.start)) + " " + x.start.slice(0, 4) + " · " : ""}${x.minutes ? esc(x.minutes) + " min · " : ""}${amount(x)}
  ${price(x, p) !== null && flight ? " · " + fmt(price(x, p) / x.people) + " each" : ""}
  ${x.rooms && known(x.amount) ? " · " + fmt(price(x, p) / nights(x.start, x.end) / x.rooms) + "/room/night" : ""}</p>
  <p>${esc([x.legs, x.details, x.fees, x.protection, x.notes, x.checked && "Checked " + x.checked, known(x.stops) ? x.stops + (x.stops === 1 ? " stop" : " stops") : "", x.people && x.people + " travelers", x.rooms && x.rooms + " rooms"].filter(Boolean).join(" · "))}</p>
- ${row(link(x.url, "Source"), flight ? "" : maps(x), !place ? searchLink(x, k) : "")}
- ${row(place ? btn("+ Add to day", "schedule:" + i, "primary") : btn(known(x.amount) ? "Use quote" : "Add rate", "select:" + a), btn("Edit", "edit:" + a), btn("Copy", "copy:" + a))}</article>`;
+ ${row(link(x.url, "Source"), flight ? "" : maps(x), searchLink(x, k))}
+ ${row(btn(known(x.amount) ? "Use quote" : "Add rate", "select:" + a), btn("Edit", "edit:" + a), btn("Copy", "copy:" + a))}</article>`;
         })
         .join("") ||
     "<p>No matches. Add a new record or clear your filters.</p>"
   );
 }
 function explore() {
-  return `<div class="heading"><h2>Where to?</h2>${btn("+ City", "add:dest")}</div><div class="grid destinations">${t.dest.map((x, i) => `<article>${t.sample && i < 6 ? '<span aria-hidden="true" class="stamp" style="background-position:' + i * 20 + '% center"></span>' : ""}<small>${esc(x.airport)}</small><h3>${esc(x.name)}</h3><p>${esc(x.notes)}</p>${row(maps(x), link(x.url, "Guide"), link(x.climate, "Climate"), btn("Explore", "focus:" + i), btn("Edit", "edit:dest:" + i))}</article>`).join("")}</div>
- <div class="heading"><h2 id="places">Activities</h2>${btn("+ Activity", "add:places", "primary")}</div>
- <p>Tap ♡ to save an idea or add it straight to a day. Times are estimates. Check hours and weather before you go.</p>${controls("places")}<div class="grid" id="results">${results("places")}</div>`;
+  return `<div class="heading"><h2 id="places">Explore</h2>${btn("+ Activity", "add:places", "plain")}</div>
+  <details class="guides" ${t.dest.length ? "" : "open"}><summary>Destination guides</summary><div class="heading"><h2>Where to?</h2>${btn("+ City", "add:dest")}</div><div class="grid destinations">${t.dest.map((x, i) => `<article>${t.sample && i < 6 ? '<span aria-hidden="true" class="stamp" style="background-position:' + i * 20 + '% center"></span>' : ""}<small>${esc(x.airport)}</small><h3>${esc(x.name)}</h3><p>${esc(x.notes)}</p>${row(maps(x), link(x.url, "Guide"), link(x.climate, "Climate"), btn("Explore", "focus:" + i), btn("Edit", "edit:dest:" + i))}</article>`).join("")}</div>
+</details>
+  ${controls("places")}<div class="grid" id="results">${results("places")}</div>`;
 }
 
 function itinerary() {
@@ -438,20 +430,13 @@ function itinerary() {
     )
     .join("");
   return (
-    "<h3>" +
-    esc(t.name) +
-    " · " +
-    esc(p.name) +
-    "</h3><p>" +
-    esc(p.notes) +
-    '</p><div class="heading"><h2>Itinerary</h2>' +
-    btn("+ Add event", "event:" + p.start, "primary") +
-    "</div><p>Local dates · " +
-    b.gaps +
-    " nights without a selected stay · " +
-    b.overlap +
-    " overlaps. Drag events between days or use Edit to move them.</p>" +
+    '<div class="heading"><h2>Itinerary</h2>' +
+    btn("+ Add event", "event:" + p.start, "plain") +
+    "</div>" +
+    (p.notes ? "<p>" + esc(p.notes) + "</p>" : "") +
+    '<details class="guides"><summary>Jump to a date</summary>' +
     calendar(false) +
+    "</details>" +
     row(stars) +
     days()
       .map((d, k) => {
@@ -479,7 +464,7 @@ function itinerary() {
                : "";
      if (x.time) end = Math.max(end, start + (+x.minutes || 0));
      const next = p.items[i + 1];
-     return `<section draggable="true" data-index="${i}" class="event"><div><small>${esc(x.time || "Flexible")} · ${esc(x.status)} ${x.minutes ? "· " + esc(x.minutes) + " min" : ""} ${x.buffer ? " + " + esc(x.buffer) + " min travel" : ""}</small><h4>${esc(x.name)}</h4>${esc(x.notes)} <em>${warning}</em></div>${row(maps(x), next && next.city && x.city ? link("https://www.google.com/maps/dir/?api=1&origin=" + enc(x.name + " " + x.city) + "&destination=" + enc(next.name + " " + next.city), "Route") : "", btn("↑", "up:" + i), btn("↓", "down:" + i), btn("Edit", "edit:items:" + i))}</section>`;
+     return `<section draggable="true" data-index="${i}" class="event"><div><small>${esc(x.time || "Flexible")} · ${esc(x.status)} ${x.minutes ? "· " + esc(x.minutes) + " min" : ""} ${x.buffer ? " + " + esc(x.buffer) + " min travel" : ""}</small><h4>${esc(x.name)}</h4>${esc(x.notes)} <em>${warning}</em></div>${row(btn("Edit", "edit:items:" + i, "plain"), "<details><summary>More</summary>" + row(maps(x), next && next.city && x.city ? link("https://www.google.com/maps/dir/?api=1&origin=" + enc(x.name + " " + x.city) + "&destination=" + enc(next.name + " " + next.city), "Route") : "", btn("↑", "up:" + i), btn("↓", "down:" + i)) + "</details>")}</section>`;
    })
    .join("")}</article>`;
       })
@@ -1327,6 +1312,10 @@ document.addEventListener("click", (e) => {
         let old = view;
         view = 2;
         render();
+        $("main").insertAdjacentHTML(
+          "afterbegin",
+          "<h1>" + esc(t.name) + "</h1><h3>" + esc(p.name) + "</h3>",
+        );
         $("main").insertAdjacentHTML("beforeend", budget() + checklist());
         window.print();
         view = old;
