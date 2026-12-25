@@ -157,8 +157,10 @@ test("generic multi-city preset includes dated observed quotes but leaves unveri
   const t=validate(tokyoVietnamTrip(sample())),p=t.plans[0];
   assert.equal(p.items.length,13);
   assert.equal(defaultFlightQuery(t,p).name,p.flightsQuery.name);
-  assert.equal(summary(p).missing,4); // three regional fares plus local tax
-  assert.equal(t.flights.length,2);
+  assert.equal(summary(p).missing,1); // local accommodation tax
+  assert.equal(t.flights.length,5);
+  assert.equal(t.flights.filter(x=>x.snapshotId!=="united-economy-20261225").reduce((sum,x)=>sum+price(x,p),0),2736);
+  assert.equal(summary(p).low,6310.5);
   assert.equal(summary(p).gaps,0);
   assert.equal(price(t.hotels.find(x=>x.snapshotId==="resol-20261225"),p),845.9);
   assert.equal(price(t.flights[0],p),1940);

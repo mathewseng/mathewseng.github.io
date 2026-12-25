@@ -226,7 +226,13 @@ export function cityTrip(c, n, seed) {
 // Upgrade old generated budgets without overwriting customized costs or saved data.
 export function migrateTrip(t, seed) {
   if (t.template === "tokyo-vietnam") addCheckedQuotes(t);
-  if (t.budgetSchema === 2) return t;
+  if (t.budgetSchema === 2) {
+    for (const p of t.plans) for (const x of p.costs) if (["Flight","Hotel"].includes(x.type) && x.amount !== "" && !x.review) {
+      const m=quoteMatch(x,t,p,x.type==="Hotel");
+      if(m.state!=="match") x.review="Previous quote: "+[...m.mismatch,...m.unknown].join(", ");
+    }
+    return t;
+  }
   const city = cities.find(c => t.cityOption?.startsWith(c.code + "-"));
   if (city) {
     const n = Number(t.cityOption.split("-").at(-1));
@@ -308,7 +314,7 @@ export function tokyoVietnamTrip(seed) {
     cost("Bags & seats",100,"Person"),cost("Shopping & extras",100,"Person"),
   ];
   addCheckedQuotes(t);
-  p.costs.splice(0,1,{...t.flights[0],type:"Flight",route:t.flights[0].name});
+  p.costs.splice(0,4,...t.flights.filter(x=>x.snapshotId!=="united-economy-20261225").map(x=>({...x,type:"Flight",route:x.name})));
   const hotelAllowance=p.costs.find(x=>x.name==="Accommodation");
   hotelAllowance.basis="Uncovered night";
   hotelAllowance.notes="Nightly estimate only for nights without selected stays.";
@@ -320,9 +326,17 @@ export function tokyoVietnamTrip(seed) {
 // Dated public-provider observations. Deliberately not a live feed or reservation.
 const flightSearch = "https://www.google.com/travel/flights/search?tfs=CBwQAhojEgoyMDI3LTAyLTIzagcIARIDQVRMcgwIAxIIL20vMDdkZmsaHhIKMjAyNy0wMy0wOGoHCAESA1NHTnIHCAESA0FUTEABQAFIAXABggELCP___________wGYAQM&tfu=EgYIABAAGAA&hl=en&curr=USD";
 const commonFlight = {name:"ATL → TYO / SGN → ATL",start:"2027-02-23",end:"2027-03-08",legs:"ATL → TYO 2027-02-23; SGN → ATL 2027-03-08",people:2,basis:"Group",cabin:"Economy",scope:"International",currency:"USD",status:"Observed",checked:"2026-12-25",url:flightSearch,details:"United UA571/875 outbound ATL 06:30 via SFO to HND 14:50 Feb 24; SGN 06:00 via HKG/SFO to ATL 16:20 Mar 8. 1 stop out / 2 back. Required taxes included; verify connection and fare before payment."};
+const regionalQuote=(snapshotId,name,scope,start,amount,description,query)=>({
+  snapshotId,name,scope,start,end:"",people:2,basis:"Group",cabin:"Economy",currency:"USD",status:"Observed",checked:"2026-12-25",
+  amount,details:description,fees:"Airline-direct option displayed by Google Flights; 1 carry-on and first checked bag each shown free; verify weight limits and fare rules.",protection:"Separate tickets",
+  url:"https://www.google.com/travel/flights?q="+encodeURIComponent(query)+"&curr=USD"
+});
 const flightObservations = [
   {...commonFlight,snapshotId:"united-basic-20261225",amount:1940,fees:"Basic Economy: one carry-on and one checked bag each; seat selection and changes for a fee, no refund."},
-  {...commonFlight,snapshotId:"united-economy-20261225",amount:2290,fees:"Regular Economy: seat selection, one carry-on and two checked bags each; free changes plus fare difference, no refund."}
+  {...commonFlight,snapshotId:"united-economy-20261225",amount:2290,fees:"Regular Economy: seat selection, one carry-on and two checked bags each; free changes plus fare difference, no refund."},
+  regionalQuote("sun-tyosgn-20261225","TYO → SGN","Other","2027-03-01",549,"Sun PhuQuoc Airways nonstop NRT 10:00 → SGN 15:05 (7h05). Airline-direct price for two; OTA $519 not selected.","One-way flights from Tokyo to Ho Chi Minh City on March 1 2027 for 2 adults economy"),
+  regionalQuote("vn-sgnpqc-20261225","SGN → PQC","Domestic","2027-03-04",112,"Vietnam Airlines nonstop SGN 14:10 → PQC 15:00. Airline-direct price for two; OTA $103 not selected.","One-way flights from Ho Chi Minh City to Phu Quoc on March 4 2027 for 2 adults economy"),
+  regionalQuote("sun-pqcsgn-20261225","PQC → SGN","Domestic","2027-03-07",135,"Sun PhuQuoc Airways nonstop PQC 13:55 → SGN 15:00. Airline-direct price for two; buffer night before long-haul departure.","One-way flights from Phu Quoc to Ho Chi Minh City on March 7 2027 for 2 adults economy")
 ];
 const hotelQuote=(snapshotId,name,city,start,end,amount,path,details,status="Observed")=>({
   snapshotId,name,city,start,end,amount,rooms:1,people:2,type:"Hotel",basis:"Group",currency:"USD",checked:"2026-12-25",status,
@@ -337,8 +351,8 @@ const hotelObservations = [
   hotelQuote("cassia-unavailable-20261225","Cassia Cottage Resort and Spa","Phú Quốc","2027-03-04","2027-03-07","","vn/cassia-cottage","Booking.com reported unavailable for selected dates on Dec 25. Other channels may differ.","Unavailable")
 ];
 export function addCheckedQuotes(t) {
-  if (t.template !== "tokyo-vietnam" || t.currency !== "USD" || t.priceSnapshotVersion === "2026-12-25-v1") return;
+  if (t.template !== "tokyo-vietnam" || t.currency !== "USD" || t.priceSnapshotVersion === "2026-12-25-v2") return;
   for (const [kind,rows] of [["flights",flightObservations],["hotels",hotelObservations]])
     for (const x of rows) if (!t[kind].some(y=>y.snapshotId===x.snapshotId)) t[kind].push({...x});
-  t.priceSnapshotVersion="2026-12-25-v1";
+  t.priceSnapshotVersion="2026-12-25-v2";
 }
