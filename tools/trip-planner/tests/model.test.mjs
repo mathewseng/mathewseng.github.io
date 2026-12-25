@@ -153,12 +153,15 @@ test("legacy city state migrates only generated amounts and preserves custom row
   assert.equal(p.costs[1].amount,777);
   validate(t);
 });
-test("generic multi-city Tokyo and Vietnam preset leaves all fares unknown",()=>{
+test("generic multi-city preset includes dated observed quotes but leaves unverified costs unknown",()=>{
   const t=validate(tokyoVietnamTrip(sample())),p=t.plans[0];
   assert.equal(p.items.length,13);
   assert.equal(defaultFlightQuery(t,p).name,p.flightsQuery.name);
-  assert.equal(summary(p).missing,4);
-  assert.equal(t.flights.length,0);
+  assert.equal(summary(p).missing,4); // three regional fares plus local tax
+  assert.equal(t.flights.length,2);
+  assert.equal(summary(p).gaps,0);
+  assert.equal(price(t.hotels.find(x=>x.snapshotId==="resol-20261225"),p),845.9);
+  assert.equal(price(t.flights[0],p),1940);
 });
 test("actual application renders matching warnings and rejects stale quote without mutating plan", async()=>{
   const seed=sample(), t=sample();
@@ -186,4 +189,23 @@ test("actual application renders matching warnings and rejects stale quote witho
   } finally {
     for(const [k,d] of Object.entries(descriptors)) if(d) Object.defineProperty(globalThis,k,d); else delete globalThis[k];
   }
+});
+test("selected stays cannot span different itinerary cities or hide fallback when unavailable",()=>{
+  const t=tokyoVietnamTrip(sample()),p=t.plans[0];
+  const hotel={name:"Tokyo hotel",city:"Tokyo",start:p.start,end:"2027-03-04",rooms:1,people:2,amount:400,type:"Hotel",basis:"Group",status:"Historical"};
+  assert.equal(quoteMatch(hotel,t,p,true).state,"mismatch");
+  hotel.end="2027-03-01";
+  assert.equal(quoteMatch(hotel,t,p,true).state,"match");
+  p.costs=[{name:"Accommodation",basis:"Uncovered night",amount:90,high:130},hotel];
+  assert.equal(summary(p).gaps,7);
+  hotel.status="Unavailable";
+  assert.equal(summary(p).gaps,12);assert.equal(summary(p).low,1080);assert.equal(summary(p).high,1560);
+});
+test("explicit flight search overrides and extension do not duplicate homeward departure",()=>{
+  const t=cityTrip(cities[1],6,sample()),p=t.plans[0];
+  p.flightsQuery.start="2027-02-22";
+  assert.equal(quoteMatch({...t.flights[0],start:"2027-02-22"},t,p).state,"match");
+  const q=variantPlan(t,p,{end:"2027-03-04",people:2});
+  assert.equal(q.items.filter(x=>x.name==="Check out & fly home").length,1);
+  assert.equal(q.items.at(-1).start,"2027-03-04");
 });
