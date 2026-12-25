@@ -1,7 +1,6 @@
 import { cities, cityTrip, migrateTrip, tokyoVietnamTrip } from "./cities.mjs";
 import {
   blank,
-  preset,
   parseCSV,
   validate,
   day,
@@ -318,7 +317,7 @@ let lengthMode = 0;
 function cityOptions() {
   const modes = ["Listed dates", "12 nights", "6 nights"];
   return `<section class="options"><h1>Where should we go?</h1>
- <p>From Atlanta · Feb 23, 2027 · 2 adults · USD</p><p>Want to visit multiple cities? ${btn("Tokyo + Vietnam sample", "combined", "plain")}</p>
+ <p>From Atlanta · Feb 23, 2027 · 2 adults · USD</p><p>Indoor days & evenings out · ${btn("Tokyo + Vietnam", "combined", "plain")}</p>
  <div class="durations">${modes.map((label, i) => btn(label, "length:" + i, lengthMode === i ? "active" : "")).join("")}</div>
  <p>${lengthMode ? "Return " + (lengthMode === 1 ? "Mar 8" : "Mar 2") + ". “Other dates” uses a different return fare." : "Round-trip fares for different stay lengths."}</p>
  <div class="cityList">${cities
@@ -333,7 +332,7 @@ function cityOptions() {
        cost = summary(plan).low,
        air = price(plan.costs[0], plan) ?? 0;
      const mismatch = c.observedReturn !== plan.end;
-     const same = state.trips.some((x) => x.cityOption === trip.cityOption);
+     const same = state.trips.some((x) => x.indoorFirst && x.cityOption === trip.cityOption);
      return `<article><div class="cityTitle"><div><h3>${c.name}</h3><span>${c.country} · ${n} nights</span></div><div><strong>${usd(cost)}</strong><span>${mismatch ? "known subtotal for two" : "est. for two"}</span></div></div>
  <div class="split" aria-hidden="true"><i style="width:${(100 * air) / cost}%"></i></div>
  <div class="cityPair"><span>Flights ${air ? usd(air) : "Unknown"}</span><span>Other costs ${usd(cost - air)}</span></div>
@@ -506,9 +505,10 @@ function itinerary() {
         const stays = p.costs.filter(
           (x) => x.type === "Hotel" && x.start <= d && x.end > d,
         );
+        const minutes=events.reduce((s,x)=>s+(+x.minutes||0)+(+x.buffer||0),0);
         let end = 0;
         return `<article data-day="${d}"><div class="heading"><h3>${date(d)} · ${esc([...new Set(events.map((x) => x.city).filter(Boolean))].join(" / ") || "Open day")}</h3>${btn("+ Event", "event:" + d)}</div>
- <p>${esc(stays.map((x) => x.name).join(" + ") || (d === p.end ? "Departure day" : "Stay undecided"))} · ${events.reduce((s, x) => s + (+x.minutes || 0) + (+x.buffer || 0), 0)} min scheduled</p>
+ <p>${esc(stays.map((x) => x.name).join(" + ") || (d === p.end ? "Departure day" : "Stay undecided"))}${minutes ? " · "+minutes+" min scheduled":""}</p>
  ${events
    .map((x) => {
      const i = p.items.indexOf(x),
@@ -526,7 +526,7 @@ function itinerary() {
                : "";
      if (x.time) end = Math.max(end, start + (+x.minutes || 0));
      const next = p.items[i + 1];
-     return `<section draggable="true" data-index="${i}" class="event"><div><small>${esc(x.time || "Flexible")} · ${esc(x.status)} ${x.minutes ? "· " + esc(x.minutes) + " min" : ""} ${x.buffer ? " + " + esc(x.buffer) + " min travel" : ""}</small><h4>${esc(x.name)}</h4>${esc(x.notes)} <em>${warning}</em></div>${row(btn("Edit", "edit:items:" + i, "plain"), "<details><summary>More</summary>" + row(maps(x), next && next.city && x.city ? link("https://www.google.com/maps/dir/?api=1&origin=" + enc(x.name + " " + x.city) + "&destination=" + enc(next.name + " " + next.city), "Route") : "", btn("↑", "up:" + i), btn("↓", "down:" + i)) + "</details>")}</section>`;
+     return `<section draggable="true" data-index="${i}" class="event"><div><small>${esc(x.time || x.setting || "Flexible")} · ${esc(x.status)} ${x.minutes ? "· " + esc(x.minutes) + " min" : ""} ${x.buffer ? " + " + esc(x.buffer) + " min travel" : ""}</small><h4>${esc(x.name)}</h4>${esc(x.notes)} <em>${warning}</em></div>${row(btn("Edit", "edit:items:" + i, "plain"), "<details><summary>More</summary>" + row(maps(x), next && next.city && x.city ? link("https://www.google.com/maps/dir/?api=1&origin=" + enc(x.name + " " + x.city) + "&destination=" + enc(next.name + " " + next.city), "Route") : "", btn("↑", "up:" + i), btn("↓", "down:" + i)) + "</details>")}</section>`;
    })
    .join("")}</article>`;
       })
@@ -712,7 +712,7 @@ function library() {
       btn("Settings", "settings"),
       btn("Export JSON", "export"),
       btn("Print itinerary & costs", "print"),
-      btn("Add Vietnam preset", "preset"),
+      btn("Ho Chi Minh City only", "chooseCity:0:12"),
     ) +
     '<p>Backups include private notes. Save yours before clearing browser data. Imports add a separate trip.</p><label>Import trip JSON<input type="file" id="file" accept=".json"></label><h2>Import CSV</h2><p>Use the trip currency. Include name, city, notes and url. Activities can include category and minutes. Quotes need start, people, amount and basis (Group or Person). Hotels require end and rooms, with Group or Night basis. Use YYYY-MM-DD dates. Add checked, details and status for price history.</p><select id="collection" aria-label="Import into"><option value="places">Activities</option><option value="flights">Flights</option><option value="hotels">Hotels</option></select><input type="file" id="csvfile" aria-label="Import CSV" accept=".csv">'
   );
@@ -1311,7 +1311,7 @@ document.addEventListener("click", (e) => {
       case "chooseCity": {
         const trip = cityTrip(cities[i], +j, seed);
         const index = state.trips.findIndex(
-          (x) => x.cityOption === trip.cityOption,
+          (x) => x.indoorFirst && x.cityOption === trip.cityOption,
         );
         change(() => {
           if (index === -1) addTrip(trip);
@@ -1377,12 +1377,10 @@ document.addEventListener("click", (e) => {
           });
         break;
       case "combined": {
-        const index = state.trips.findIndex(x => x.template === "tokyo-vietnam");
+        const index = state.trips.findIndex(x => x.indoorFirst && x.template === "tokyo-vietnam");
         change(() => index === -1 ? addTrip(tokyoVietnamTrip(seed)) : state.current = index);
         return nav(0);
       }
-      case "preset":
-        return change(() => addTrip(preset(structuredClone(seed))));
       case "print": {
         let old = view;
         view = 2;
@@ -1542,7 +1540,8 @@ try {
   if (
     location.hash === "#cities" ||
     raw == null ||
-    state.trips[state.current].sample
+    state.trips[state.current].sample ||
+    (!state.trips[state.current].indoorFirst && (state.trips[state.current].cityOption || state.trips[state.current].template === "tokyo-vietnam"))
   )
     view = 9;
   render();

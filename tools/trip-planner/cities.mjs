@@ -1,5 +1,13 @@
 import { blank, day, quoteMatch, preset } from "./model.mjs";
 
+const indoorNote = "Indoor days and evenings out. Use short rides between venues and check opening times before visiting.";
+const setting = name => /after dark|evening|jazz/i.test(name) ? "Evening" : "Indoors";
+const indoorPlaces = c => c.ideas.map((name, i) => ({
+  id: c.code + "-inside-" + i,
+  name, city: c.name,
+  category: setting(name),
+}));
+
 export const cities = [
   {
     name: "Ho Chi Minh City",
@@ -17,17 +25,17 @@ export const cities = [
     transit: 15,
     outings: 20,
     ideas: [
-      "Book Street & Central Post Office",
-      "Independence Palace & War Remnants Museum",
-      "Chợ Lớn food walk",
-      "Mekong Delta day tour",
-      "Nguyễn Huệ & rooftop cafés",
-      "Bến Thành Market",
-      "Củ Chi excursion",
-      "Saigon River sunset",
-      "Cooking class",
-      "Spa & local coffee",
-      "Jazz evening",
+      "Vietnamese coffee workshop",
+      "Fine Arts Museum galleries",
+      "Bánh xèo cooking class",
+      "Saigon Opera House evening show",
+      "Spa & indoor afternoon tea",
+      "Bến Thành Market under cover",
+      "War Remnants Museum indoor exhibits",
+      "Saigon Centre shopping & dinner",
+      "City Museum galleries",
+      "Indoor pottery workshop",
+      "Live jazz after dark",
     ],
   },
   {
@@ -45,17 +53,17 @@ export const cities = [
     transit: 17,
     outings: 35,
     ideas: [
-      "Asakusa & Sensō-ji",
-      "Meiji Shrine & Harajuku",
-      "Tsukiji Outer Market & Ginza",
-      "Kamakura day trip",
-      "Shibuya at sunset",
-      "Ueno Park & Tokyo National Museum",
-      "Shimokitazawa vintage shops",
-      "Shinjuku Gyoen",
-      "Odaiba waterfront",
-      "Kichijōji & Inokashira Park",
+      "Tokyo National Museum galleries",
+      "Sushi-making class",
       "Akihabara arcades",
+      "Ginza department stores & food halls",
+      "Shibuya after dark",
+      "National Museum of Nature and Science",
+      "Indoor tea ceremony",
+      "Tokyo Station Character Street",
+      "Ramen class",
+      "Karaoke evening",
+      "Indoor spa day",
     ],
   },
   {
@@ -73,17 +81,17 @@ export const cities = [
     transit: 16,
     outings: 25,
     ideas: [
-      "Gyeongbokgung & Bukchon",
-      "Gwangjang Market & Cheonggyecheon",
-      "Hongdae cafés",
-      "Suwon day trip",
-      "Namsan & Myeongdong",
       "National Museum of Korea",
-      "Seongsu shops",
-      "Changdeokgung & Insadong",
-      "Han River walk",
-      "Gangnam & Bongeunsa",
-      "Korean spa day",
+      "Korean cooking class",
+      "COEX Mall & Starfield Library",
+      "Hongdae dessert cafés",
+      "Myeongdong after dark",
+      "Indoor Korean spa",
+      "Leeum Museum of Art",
+      "Gwangjang Market under cover",
+      "Insadong tea house",
+      "Indoor ceramics workshop",
+      "Karaoke evening",
     ],
   },
 ];
@@ -92,6 +100,7 @@ export function cityTrip(c, n, seed) {
     end = day(start, n);
   const trip = blank(c.name, start, end, 2, "USD", "ATL", 5000);
   const p = trip.plans[0];
+  trip.indoorFirst = true;
   trip.cityOption = c.code + "-" + n;
   p.name = c.name + " · " + n + " nights";
   const query = {
@@ -171,7 +180,7 @@ export function cityTrip(c, n, seed) {
     allowance(
       "Activities & day trips",
       c.outings,
-      "Shared daily allowance of $" + c.outings + " including excursions",
+      "Shared daily allowance of $" + c.outings + " for indoor activities and evening outings",
       "", "Trip night",
     ),
     allowance("Airport transfers", 100, "Round trips at both ends", "", "Group", true),
@@ -183,7 +192,7 @@ export function cityTrip(c, n, seed) {
     allowance("Extra costs", 150, "Taxes, extra meals and unexpected expenses", "", "Group", true),
   ];
   p.notes =
-    "Sample schedule. Check opening days, local arrival and departure times. Outings are budgeted together. Reduce the allowance when pricing individual activities.";
+    indoorNote + " Outings are budgeted together. Reduce the allowance when pricing individual activities.";
   p.items = [
     "Arrive & check in",
     ...c.ideas.slice(0, n - 1),
@@ -194,6 +203,7 @@ export function cityTrip(c, n, seed) {
     city: c.name,
     type: i === 0 || i === n ? "Transfer" : "Activity",
     status: "Idea",
+    setting: i === 0 || i === n ? "" : setting(name),
     basis: "Group",
     included: true,
     amount: "",
@@ -206,16 +216,8 @@ export function cityTrip(c, n, seed) {
       url: c.guide,
     },
   ];
-  trip.places = c.ideas.map((name, i) => ({
-    id: "idea-" + i,
-    name,
-    city: c.name,
-    category: "Day out",
-  }));
+  trip.places = indoorPlaces(c);
   if (c.code === "SGN") {
-    trip.places = seed.places
-      .filter((x) => x.city === "Saigon")
-      .map((x) => ({ ...x, city: c.name }));
     trip.hotels = seed.hotels
       .filter((x) => x.city === "Saigon")
       .map((x) => ({ ...x, city: c.name }));
@@ -282,30 +284,28 @@ export function tokyoVietnamTrip(seed) {
   const t = blank("Tokyo + Vietnam", "2027-02-24", "2027-03-08", 2, "USD", "ATL", "");
   t.template = "tokyo-vietnam";
   const p = t.plans[0];
-  p.name = "Tokyo, Saigon & island";
-  p.notes = "Sample route. Separate tickets need a buffer; check baggage, entry requirements and local dates. Rates below are estimates rather than live availability.";
+  t.indoorFirst = true;
+  p.name = "Tokyo & Ho Chi Minh City";
+  p.notes = indoorNote + " Allow time between separate tickets. Recheck fares and hotel rates.";
   t.dest = [{name:"Tokyo",airport:"TYO",notes:"Ueno / Okachimachi",url:cities[1].guide},
-    ...seed.dest.filter(x => ["Saigon","Phú Quốc"].includes(x.name))];
-  t.places = [...cities[1].ideas.map((name,i)=>({id:"tokyo-"+i,name,city:"Tokyo",category:"Day out"})), ...seed.places.filter(x=>["Saigon","Phú Quốc"].includes(x.city))];
+    ...seed.dest.filter(x => x.name === "Saigon")];
+  t.places = [...indoorPlaces(cities[1]), ...indoorPlaces(cities[0]).map(x => ({...x,city:"Saigon"}))];
   t.hotels = [
     {name:"Hotel Resol Ueno",city:"Tokyo",notes:"Compact rooms; verify window and cancellation",url:"https://www.resol-hotel.jp/en/ueno/"},
     {name:"Nohga Hotel Ueno",city:"Tokyo",notes:"Comfort option; verify room and price",url:"https://nohgahotel.com/ueno/en/"},
-    ...seed.hotels.filter(x=>["Saigon","Phú Quốc"].includes(x.city))
+    ...seed.hotels.filter(x=>x.city === "Saigon")
   ];
   const rows = [
-    ["Tokyo","Arrive & check in"], ["Tokyo","Asakusa & Sensō-ji"], ["Tokyo","Ueno & Akihabara"],
-    ["Tokyo","Harajuku & Shibuya"], ["Tokyo","Tsukiji & Ginza"], ["Saigon","TYO → SGN"],
-    ["Saigon","Independence Palace & War Remnants Museum"], ["Saigon","Mekong Delta day tour"],
-    ["Phú Quốc","SGN → PQC"], ["Phú Quốc","Hon Thom cable car & beach"],
-    ["Phú Quốc","Beach & downtime"], ["Saigon","PQC → SGN"], ["Saigon","SGN → ATL"]
+    ["Tokyo","Arrive & check in"],
+    ...cities[1].ideas.slice(0,4).map(name => ["Tokyo",name]),
+    ["Saigon","TYO → SGN"],
+    ...cities[0].ideas.slice(0,6).map(name => ["Saigon",name]),
+    ["Saigon","SGN → ATL"],
   ];
-  p.items = rows.map(([city,name],i)=>({city,name,start:day(p.start,i),type:i===0||name.includes("→")?"Transfer":"Activity",status:"Idea",basis:"Group",included:true,amount:""}));
+  p.items = rows.map(([city,name],i)=>({city,name,start:day(p.start,i),type:i===0||name.includes("→")?"Transfer":"Activity",status:"Idea",setting:i===0||name.includes("→")?"":setting(name),basis:"Group",included:true,amount:""}));
   p.flightsQuery = {name:"ATL → TYO / SGN → ATL",start:"2027-02-23",end:p.end,legs:"ATL → TYO 2027-02-23; SGN → ATL 2027-03-08",people:2,cabin:"Economy"};
   const cost=(name,amount,basis="Group",high="",notes="")=>({name,amount,basis,high,status:"Estimate",notes});
   p.costs = [
-    cost("International flights","","Group","","Open-jaw airfare: search ATL → Tokyo and SGN → ATL for the exact dates"),
-    cost("TYO → SGN","","Group","","Separate ticket; confirm airports, timing and bags"),
-    cost("SGN → PQC","","Group","","Island flight"),cost("PQC → SGN","","Group","","Buffer night in Saigon"),
     cost("Accommodation",90,"Trip night",130,"Average room/night across destinations; replace with selected stays"),
     cost("Meals & coffee",37,"Person-night",55,"Blended daily estimate per traveler"),
     cost("Local transport",12,"Person-night",20,"Blended daily estimate per traveler"),
@@ -314,10 +314,10 @@ export function tokyoVietnamTrip(seed) {
     cost("Bags & seats",100,"Person"),cost("Shopping & extras",100,"Person"),
   ];
   addCheckedQuotes(t);
-  p.costs.splice(0,4,...t.flights.filter(x=>x.snapshotId!=="united-economy-20261225").map(x=>({...x,type:"Flight",route:x.name})));
+  p.costs.unshift(...t.flights.filter(x=>x.snapshotId!=="united-economy-20261225").map(x=>({...x,type:"Flight",route:x.name})));
   const hotelAllowance=p.costs.find(x=>x.name==="Accommodation");
   hotelAllowance.basis="Uncovered night";
-  hotelAllowance.notes="Nightly estimate only for nights without selected stays.";
+  hotelAllowance.notes="Estimate for uncovered nights. Check one continuous Saigon stay for March 1–8 before booking.";
   p.costs.push(...t.hotels.filter(x=>x.snapshotId && x.status==="Observed").map(x=>({...x})));
   p.costs.push(cost("Tokyo accommodation tax","","Group","","Property says separate local tax payable on site; verify amount"));
   return t;
@@ -353,6 +353,6 @@ const hotelObservations = [
 export function addCheckedQuotes(t) {
   if (t.template !== "tokyo-vietnam" || t.currency !== "USD" || t.priceSnapshotVersion === "2026-12-25-v2") return;
   for (const [kind,rows] of [["flights",flightObservations],["hotels",hotelObservations]])
-    for (const x of rows) if (!t[kind].some(y=>y.snapshotId===x.snapshotId)) t[kind].push({...x});
+    for (const x of rows) if ((!t.indoorFirst || (x.city !== "Phú Quốc" && !x.name.includes("PQC"))) && !t[kind].some(y=>y.snapshotId===x.snapshotId)) t[kind].push({...x});
   t.priceSnapshotVersion="2026-12-25-v2";
 }

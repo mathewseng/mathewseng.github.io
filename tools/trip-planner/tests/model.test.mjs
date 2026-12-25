@@ -158,10 +158,10 @@ test("generic multi-city preset includes dated observed quotes but leaves unveri
   assert.equal(p.items.length,13);
   assert.equal(defaultFlightQuery(t,p).name,p.flightsQuery.name);
   assert.equal(summary(p).missing,1); // local accommodation tax
-  assert.equal(t.flights.length,5);
-  assert.equal(t.flights.filter(x=>x.snapshotId!=="united-economy-20261225").reduce((sum,x)=>sum+price(x,p),0),2736);
-  assert.equal(summary(p).low,6310.5);
-  assert.equal(summary(p).gaps,0);
+  assert.equal(t.flights.length,3);
+  assert.equal(t.flights.filter(x=>x.snapshotId!=="united-economy-20261225").reduce((sum,x)=>sum+price(x,p),0),2489);
+  assert.equal(summary(p).low,6102.5);
+  assert.equal(summary(p).gaps,3);
   assert.equal(price(t.hotels.find(x=>x.snapshotId==="resol-20261225"),p),845.9);
   assert.equal(price(t.flights[0],p),1940);
 });
@@ -210,4 +210,16 @@ test("explicit flight search overrides and extension do not duplicate homeward d
   const q=variantPlan(t,p,{end:"2027-03-04",people:2});
   assert.equal(q.items.filter(x=>x.name==="Check out & fly home").length,1);
   assert.equal(q.items.at(-1).start,"2027-03-04");
+});
+
+test("city ideas and combined itinerary favor indoor stops without island bookings",()=>{
+  const trips = [...cities.map(c=>cityTrip(c,12,sample())),tokyoVietnamTrip(sample())];
+  for (const t of trips) {
+    migrateTrip(validate(t),sample());
+    assert.doesNotMatch(JSON.stringify(t),/PQC|Phú Quốc|beach|waterfront|Mekong/i);
+    assert.ok(t.places.every(x=>["Indoors","Evening"].includes(x.category)));
+  }
+  const p=trips.at(-1).plans[0];
+  assert.equal(p.items.filter(x=>x.city==="Saigon" && x.start<p.end).length,7);
+  assert.equal(price(p.costs.find(x=>x.name==="Accommodation"),p),270);
 });

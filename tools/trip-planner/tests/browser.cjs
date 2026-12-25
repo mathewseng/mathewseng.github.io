@@ -69,6 +69,18 @@ async function run() {
       await check();
       assert.equal(await page.locator(".cityTitle").count(), 3);
       assert.doesNotMatch(await page.innerText("main"), /Phú Quốc/);
+      await click("Tokyo + Vietnam");
+      assert.doesNotMatch(await page.innerText("main"),/Phú Quốc|beach/i);
+      await click("View itinerary →");
+      assert.match(await page.innerText("main"),/Indoor days/);
+      if(width===390) {
+        await page.locator('[data-day="2027-03-02"]').scrollIntoViewIfNeeded();
+        await page.locator('[data-day="2027-03-02"]').evaluate(el=>el.scrollIntoView());
+        await page.screenshot({path:"/tmp/indoor.png"});
+      }
+      await click("Undo");
+      await click("Compare");
+      await click("Compare cities");
       await click("12 nights");
       assert.equal(await page.locator(".cityList em").count(), 2);
       await click("Listed dates");
@@ -88,7 +100,13 @@ async function run() {
       assert.match(await page.innerText("main"), /4,564/);
 
       await click("My trips");
-      await click("Add Vietnam preset");
+      // Check that older island itineraries can still be imported and edited.
+      const {preset}=await import("../model.mjs");
+      const legacy=preset(require("../vietnam.json"));
+      page.once("dialog", d=>d.accept());
+      await page.setInputFiles("#file",{name:"backup.json",mimeType:"application/json",buffer:Buffer.from(JSON.stringify({version:1,trip:legacy}))});
+      await page.waitForFunction(()=>document.querySelector("#trip").length===3);
+
       await click("Overview");
       assert.equal(await page.locator(".home .primary").count(), 1);
       assert.equal(await page.locator(".home .routes").count(), 0);
@@ -171,7 +189,7 @@ async function run() {
       page.on("dialog", (d) => d.accept());
       await click("Flights");
       assert.match(await page.locator(".providers").first().textContent(), /PQC → ATL/);
-      const mismatch = page.locator("#results article").filter({hasText:"Jan 1 – Jan 9"}).first();
+      const mismatch = page.locator("#results article:not(.plot)").filter({hasText:"Jan 1 – Jan 9"}).first();
       assert.match(await mismatch.innerText(), /Does not match/);
       const alert = page.waitForEvent("dialog");
       await mismatch.getByRole("button", {name:"Review quote"}).click();
