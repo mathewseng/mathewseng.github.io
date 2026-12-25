@@ -1521,3 +1521,6 @@ main summary {
 .options > p {
   margin: 6px 0 12px;
 }
+
+.quote-match { display: inline-block; margin: .15rem 0 .35rem; padding: .35rem .55rem; border-radius: .4rem; font-size: .85rem; font-weight: 600; background: #e6f4ee; color: #176346; }
+.quote-match.mismatch, .quote-match.unknown { background: #fff0d7; color: #805112; }

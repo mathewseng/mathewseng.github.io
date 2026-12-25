@@ -77,6 +77,16 @@ async function run() {
       await page.locator(".cityList>article>button").nth(1).click();
       await click("Budget");
       assert.match(await page.innerText("main"), /4,564/);
+      await page.locator(".planbar button[data-act=plan]").click();
+      await fill("end", "2027-02-27");
+      await fill("people", "1");
+      page.once("dialog", d => d.accept());
+      await click("Save");
+      assert.match(await page.innerText("main"), /1,282/);
+      assert.match(await page.innerText("main"), /Previous plan dates or travelers/);
+      await page.selectOption("#plan", "0");
+      assert.match(await page.innerText("main"), /4,564/);
+
       await click("My trips");
       await click("Add Vietnam preset");
       await click("Overview");
@@ -159,6 +169,13 @@ async function run() {
       await click("Explore");
       assert.doesNotMatch(await page.innerText("#results"), /\bTea\b/);
       page.on("dialog", (d) => d.accept());
+      await click("Flights");
+      assert.match(await page.locator(".providers").textContent(), /PQC → ATL/);
+      const mismatch = page.locator("#results article").filter({hasText:"Jan 1 – Jan 9"}).first();
+      assert.match(await mismatch.innerText(), /Does not match/);
+      const alert = page.waitForEvent("dialog");
+      await mismatch.getByRole("button", {name:"Review quote"}).click();
+      assert.match((await alert).message(), /does not fit/);
       await click("Hotels");
       await click("Add rate");
       assert.equal(await page.inputValue("form [name=end]"), "2027-03-01");

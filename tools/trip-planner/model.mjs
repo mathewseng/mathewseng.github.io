@@ -17,6 +17,7 @@ export function blank(name, start, end, people, currency, origin, cap) {
     origin,
     cap,
     active: 0,
+    budgetSchema: 2,
     dest: [],
     places: [],
     hotels: [],
@@ -44,7 +45,8 @@ export function preset(data) {
     let p = structuredClone(t.plans[0]);
     p.name = ["Island escape", "Return via Saigon", "Short beach break"][i];
     p.flightsQuery = {
-      name: "ATL ↔ SGN",
+      name: i ? "ATL ↔ SGN" : "ATL → SGN / PQC → ATL",
+      ...(i ? {} : { legs: "ATL → SGN 2027-02-23; PQC → ATL 2027-03-08" }),
       start: "2027-02-23",
       end: p.end,
       people: 2,
@@ -78,6 +80,24 @@ export function preset(data) {
             : "Sample allowance • verify before travel",
       }),
     );
+    for (const x of p.costs) {
+      if (x.name === "International flights") {
+        x.type = "Flight";
+        x.route = p.flightsQuery.name;
+        x.start = p.flightsQuery.start;
+        x.end = p.flightsQuery.end;
+        x.people = p.people;
+        x.cabin = "Economy";
+        x.currency = t.currency;
+      } else if (["Accommodation", "Meals & coffee", "Local rides"].includes(x.name)) {
+        const basis = x.name === "Accommodation" ? "Trip night" : "Person-night";
+        const divisor = nights(p.start, p.end) * (basis === "Person-night" ? p.people : 1);
+        x.amount /= divisor;
+        x.high /= divisor;
+        x.basis = basis;
+        x.notes = "Sample nightly allowance • verify before travel";
+      }
+    }
     p.tasks.push(
       { name: "Verify entry and exit gates", url: "https://evisa.gov.vn/" },
       {
@@ -135,13 +155,17 @@ export const known = (v) =>
   v !== undefined && v !== null && v !== "" && Number.isFinite(+v);
 export function price(x, p, high = false) {
   let v = high && known(x.high) ? x.high : x.amount;
-  if (!known(v) || x.status === "Unavailable") return null;
+  if (!known(v) || x.status === "Unavailable" || x.review) return null;
   let multiplier = {
     Person: x.people || p.people,
     Night: nights(x.start, x.end) * x.rooms,
     Daily: nights(p.start, p.end) + 1,
+    "Trip night": nights(p.start, p.end),
+    "Person-night": nights(p.start, p.end) * p.people,
+    "Uncovered night": Math.max(0, nights(p.start, p.end) - coveredNights(p)),
     Group: 1,
   }[x.basis || "Group"];
+  if (!Number.isFinite(multiplier) || multiplier < 0) return null;
   return Math.round(v * multiplier * (+x.rate || 1) * 100) / 100;
 }
 export function summary(p) {
@@ -153,7 +177,7 @@ export function summary(p) {
   ];
   const total = (high) =>
     rows.reduce((s, x) => s + Math.round(100 * price(x, p, high)), 0) / 100;
-  const stays = p.costs.filter((x) => x.type === "Hotel");
+  const stays = p.costs.filter((x) => x.type === "Hotel" && !x.review);
   const coverage = Array.from(
     { length: nights(p.start, p.end) },
     (_, i) =>
@@ -205,10 +229,11 @@ export function validate(t) {
       if (known(x.rate)) check(+x.rate > 0);
       if (known(x.high)) check(known(x.amount) && +x.high >= +x.amount);
       if (x.basis)
-        check(["Group", "Person", "Night", "Daily"].includes(x.basis));
+        check(["Group", "Person", "Night", "Daily", "Trip night", "Person-night", "Uncovered night"].includes(x.basis));
       if (x.people !== undefined) check(count(x.people));
       if (x.url)
         check(typeof x.url === "string" && /^https?:\/\//i.test(x.url));
+      if (x.currency) check(/^[A-Z]{3}$/.test(x.currency));
       if (x.checked) check(date(x.checked));
       if (x.start) check(date(x.start));
       if (x.end) check(date(x.end) && x.end >= x.start);
@@ -251,6 +276,100 @@ export function validate(t) {
   return t;
 }
 
+// Estimates use plan inputs; observations retain the original search context.
+export function coveredNights(p) {
+  return Array.from({ length: nights(p.start, p.end) }, (_, i) => day(p.start, i))
+    .filter(d => p.costs.some(x => x.type === "Hotel" && !x.review && x.start <= d && x.end > d)).length;
+}
+const cityKey = s => String(s || "").normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().replace(/[^a-z]/g, "").replace(/^hochiminhcity$/, "saigon");
+const routeKey = s => String(s || "").toUpperCase().replace(/\s+/g, "").replace(/⇄|↔/g, "↔").replace(/->|→/g, "→");
+const cabinKey = x => String(x.cabin || (/\beconomy\b/i.test(x.details || "") ? "Economy" : "")).trim().toLowerCase();
+export function defaultFlightQuery(t, p) {
+  const first = t.dest[0]?.airport;
+  const lastTransfer = [...p.items].reverse().find(x => x.type === "Transfer" && /→\s*[A-Z]{3}\b/.test(x.name));
+  const match = lastTransfer?.name.match(/\b([A-Z]{3})\s*→\s*([A-Z]{3})/);
+  const last = match?.[2] === t.origin ? match[1] : first;
+  const from = t.origin;
+  const start = t.sample || t.cityOption || t.template === "tokyo-vietnam" ? day(p.start, -1) : p.start;
+  if (!from || !first) return undefined;
+  return {name: last && last !== first ? from + " → " + first + " / " + last + " → " + from : from + " ↔ " + first,
+    start, end: p.end, people: p.people, cabin: "Economy", currency: t.currency,
+    ...(last && last !== first ? {legs: from + " → " + first + " " + start + "; " + last + " → " + from + " " + p.end} : {})};
+}
+export function quoteMatch(x, t, p, hotel = false) {
+  const mismatch = [], unknown = [];
+  const compare = (label, actual, expected) => {
+    if (actual === undefined || actual === null || actual === "" || expected === undefined || expected === null || expected === "") unknown.push(label);
+    else if (String(actual) !== String(expected)) mismatch.push(label);
+  };
+  compare("travelers", x.people, p.people);
+  if (x.currency) compare("currency", x.currency, t.currency);
+  // Legacy observations were entered in the trip's currency.
+  if (hotel) {
+    if (!x.start || !x.end) unknown.push("stay dates");
+    else if (x.start < p.start || x.end > p.end || x.start >= x.end) mismatch.push("stay dates");
+    if (p.hotelsQuery?.rooms) compare("rooms", x.rooms, p.hotelsQuery.rooms);
+    if (x.city && x.start && x.end && p.items.length) {
+      const relevant = p.items.filter(y => y.start >= x.start && y.start < x.end && y.city && y.type !== "Transfer");
+      if (relevant.length && !relevant.some(y => cityKey(y.city) === cityKey(x.city))) mismatch.push("city");
+    }
+  } else {
+    const intended = defaultFlightQuery(t, p);
+    let q = (t.sample || t.cityOption || t.template === "tokyo-vietnam") && intended
+      ? {...p.flightsQuery, ...intended, cabin: p.flightsQuery?.cabin || intended.cabin, preferences: p.flightsQuery?.preferences || ""}
+      : p.flightsQuery || intended;
+    if (x.scope === "Domestic" || x.scope === "Other") {
+      const item = p.items.find(y => y.type === "Transfer" && routeKey(y.name.split("·")[0].trim()) === routeKey(x.route || x.name) && y.start === x.start);
+      if (item) q = {name: x.route || x.name, start: item.start, people: p.people, cabin: q?.cabin || "Economy"};
+      else mismatch.push("no matching transfer in itinerary");
+    }
+    if (!q) unknown.push("route and dates");
+    else {
+      compare("route", routeKey(x.route || x.name), routeKey(q.name));
+      compare("departure", x.start, q.start);
+      if (q.end || x.end) compare("return", x.end, q.end);
+      if (q.legs || x.legs) compare("legs", routeKey(x.legs), routeKey(q.legs));
+      compare("cabin", cabinKey(x), cabinKey(q));
+      if (q.preferences && !x.fees) unknown.push("fee/inclusion preferences");
+    }
+  }
+  return {state: mismatch.length ? "mismatch" : unknown.length ? "unknown" : "match", mismatch, unknown};
+}
+export function variantPlan(t, original, edits) {
+  const q = structuredClone({...original, ...edits});
+  if (q.name === original.name) q.name += " (variant)";
+  const offset = nights(original.start, q.start);
+  q.items = q.items.map(y => ({...y, start: day(y.start, offset)})).filter(y => y.start <= q.end);
+  // If shortening a sample city trip, maintain the scheduled departure event.
+  const departure = original.items.find(y => y.start === original.end && y.type === "Transfer");
+  if (departure && !q.items.some(y => y.start === q.end && y.name === departure.name))
+    q.items.push({...departure, start: q.end, ...(!departure.included && known(departure.amount) ? {review: "Check transfer on new date"} : {})});
+  q.items.sort((a,b) => a.start.localeCompare(b.start));
+  for (const y of q.items) if (known(y.amount) && (y.status === "Booked" || y.basis === "Group"))
+    y.review = "Check date and traveler count";
+  const oldQuery = original.flightsQuery || defaultFlightQuery(t, original);
+  const nextQuery = defaultFlightQuery(t, q);
+  if (oldQuery && nextQuery) {
+    q.flightsQuery = {...oldQuery, ...(t.sample || t.cityOption || t.template === "tokyo-vietnam" ? nextQuery : {}), start: day(oldQuery.start, offset), end: q.end, people: q.people};
+    if (oldQuery.legs && !nextQuery.legs && (t.sample || t.cityOption || t.template === "tokyo-vietnam")) {
+      delete q.flightsQuery.legs;
+      q.flightsQuery = {...nextQuery, start: day(oldQuery.start, offset)};
+    }
+  } else if (oldQuery) q.flightsQuery = {...oldQuery, start: day(oldQuery.start, offset), end: oldQuery.end ? q.end : "", people:q.people};
+  else if (nextQuery) q.flightsQuery = nextQuery;
+  else delete q.flightsQuery;
+  if (original.hotelsQuery) q.hotelsQuery = {...original.hotelsQuery, start: q.start, end: q.end, people: q.people};
+  for (const y of q.costs) {
+    if (y.type || y.status === "Historical" || y.status === "Booked" || /flight|→/i.test(y.name)) {
+      y.review = "Previous plan dates or travelers; recheck quote";
+    } else if (y.basis === "Group" && !y.flat) {
+      y.review = "Original group allowance; review for new plan";
+    }
+  }
+  q.tasks = q.tasks.map(y => ({...y, done: false}));
+  return q;
+}
+
 export function parseCSV(text, kind) {
   const lines = [],
     row = [];
@@ -273,7 +392,7 @@ export function parseCSV(text, kind) {
   if (value || row.length) lines.push([...row, value.trim()]);
   const keys = lines.shift() || [];
   const accepted =
-    "name city category minutes notes url start end checked details people rooms amount basis cabin status stops".split(
+    "name city category minutes notes url start end checked details people rooms amount basis cabin status stops currency scope legs fees protection".split(
       " ",
     );
   if (
