@@ -19,6 +19,9 @@ module.exports=async function actionReadiness(browser,base,out,name){
    });
    await page.goto(base+'/backgammon/play/');
    await page.waitForFunction(()=>document.documentElement.dataset.appReady==='true');
+   const coarse=await page.evaluate(()=>matchMedia('(pointer: coarse)').matches);
+   assert.equal(coarse,touch,'fixture must exercise the intended pointer policy');
+   console.log('action-readiness', {touch, coarse});
    await page.evaluate(async()=>{
     const {EngineClient}=await import('/backgammon/engine/client.mjs');
     window.readiness={calls:[],starts:0};
@@ -37,8 +40,13 @@ module.exports=async function actionReadiness(browser,base,out,name){
    await page.locator('#resume-match')[touch?'tap':'click']();
    await page.waitForFunction(()=>readiness.sawMovingChecker,null,{timeout:90000});
    await page.locator('#board .last-move-ghost').first().waitFor({state:'attached',timeout:90000});
-   await page.waitForFunction(()=>readiness.calls.some(c=>c.state.phase==='move'&&c.state.turn===0&&c.options.priority===-20&&c.result),null,{timeout:90000});
+   // Both modes prepare the real next cube decision. Coarse-pointer Play
+   // intentionally skips speculative future checker rolls to reduce work.
+   await page.waitForFunction(()=>readiness.calls.some(c=>c.state.phase==='roll'&&c.state.turn===0&&c.options.priority===3&&c.result),null,{timeout:90000});
+   if(!coarse) await page.waitForFunction(()=>readiness.calls.some(c=>c.state.phase==='move'&&c.state.turn===0&&c.options.priority===-20&&c.result),null,{timeout:90000});
    await page.waitForFunction(()=>document.querySelector('#roll')&&!document.querySelector('#roll').disabled);
+   const preRollSpeculative=await page.evaluate(()=>readiness.calls.filter(c=>c.state.phase==='move'&&c.state.turn===0&&c.options.priority===-20).length);
+   if(coarse) assert.equal(preRollSpeculative,0,'touch must not speculate about future checker rolls before Roll');
    assert.equal(page.workers().filter(w=>new URL(w.url()).pathname.endsWith('/engine/worker.mjs')).length,1,
     'equity and preparation share the one live engine');
    assert.equal(page.workers().filter(w=>new URL(w.url()).pathname.endsWith('/core/progress-worker.mjs')).length,1,
@@ -63,19 +71,44 @@ module.exports=async function actionReadiness(browser,base,out,name){
    }else await page.keyboard.press('c');
    await page.waitForFunction(()=>readiness.visualMs!==undefined);
    const result=await page.evaluate(()=>({visualMs:readiness.visualMs,renderedBeforeStorage:readiness.renderedBeforeStorage,equityAtRender:readiness.equityAtRender,
+    preRollSpeculative:readiness.calls.filter(c=>c.at<readiness.tapAt&&c.state.phase==='move'&&c.state.turn===0&&c.options.priority===-20).length,
     preparations:readiness.calls.filter(c=>c.state.phase==='move'&&c.state.turn===0&&c.options.priority===-20&&c.result).map(c=>({ms:c.ms,plies:c.result.settings.plies})),
     roll:readiness.calls.find(c=>c.state.phase==='roll'&&c.state.turn===0&&c.options.priority===20)?.result?.cached,
     equity:[...document.querySelectorAll('.equity-number')].map(n=>n.textContent).filter(Boolean)}));
    assert.equal(result.renderedBeforeStorage,true,'dice render without waiting for storage');
    assert.ok(result.visualMs<500,JSON.stringify(result));
    assert.equal(result.roll,true,'rolling reuses the prepared cube decision');
-   assert.equal(result.equityAtRender,'ready','prepared checker equity appears with the dice');
-   assert.match(result.equity[0],/^\d+\.\d{3}$/);
+   if(coarse) assert.equal(result.preRollSpeculative,0,'no speculative checker analysis started before the touch roll');
+   if(!coarse){
+    assert.equal(result.equityAtRender,'ready','desktop prepared checker equity appears with the dice');
+    assert.match(result.equity[0],/^\d+\.\d{3}$/);
+   }
+   // Touch can compute the committed checker equity after rendering; it must
+   // still show a numeric, ready reading without any extra user interaction.
+   await page.waitForFunction(()=>document.querySelector('#equity-bar')?.dataset.state==='ready'&&[...document.querySelectorAll('.equity-number')].some(n=>/^\d+\.\d{3}$/.test(n.textContent)),null,{timeout:90000});
+   result.equityEventually=await page.locator('.equity-number').allTextContents();
+   result.equityEventuallyMs=await page.evaluate(()=>performance.now()-readiness.tapAt);
    await waitForAsync(page,async()=>{
     const {get}=await import('/backgammon/core/storage.mjs');const w=await get('work','play');return w.game.localRolls.cursor===1&&w.game.state.turn===0&&w.game.state.phase==='move';
    });
+   const saved=await page.evaluate(async()=>{const {get}=await import('/backgammon/core/storage.mjs');return (await get('work','play')).game});
+   assert.equal(saved.events.filter(e=>e.action.type==='roll').length,1,'exactly one roll was persisted');
+   assert.equal(saved.localRolls.cursor,1,'the seeded roll was consumed exactly once');
+   if(coarse) assert.ok(await page.evaluate(dice=>readiness.calls.some(c=>c.at>=readiness.tapAt&&c.state.phase==='move'&&c.state.turn===0&&[...c.state.dice].sort().join()===dice&&c.options.priority!==-20),[...saved.state.dice].sort().join()),'touch requests equity for its actual checker roll');
    await page.screenshot({path:path.join(out,`${name}-ready-${touch?'phone':'desktop'}.png`)});
-   assert.deepEqual(errors,[]);reports.push({touch,...result});
+   assert.deepEqual(errors,[]);reports.push({touch,coarse,...result});
+  }catch(error){
+   const state=await page.evaluate(()=>({
+    coarse:matchMedia('(pointer: coarse)').matches,
+    rollDisabled:document.querySelector('#roll')?.disabled,
+    equity:document.querySelector('#equity-bar')?.dataset.state,
+    calls:window.readiness?.calls.map(c=>({
+     phase:c.state.phase,turn:c.state.turn,priority:c.options.priority,
+     readyOnly:c.options.readyOnly,result:!!c.result,error:c.error,ms:c.ms,cached:c.result?.cached
+    }))
+   })).catch(e=>String(e));
+   console.error('action-readiness failure',JSON.stringify({touch,errors,state},null,2));
+   throw error;
   }finally{await ctx.close()}
  }
  return reports;
