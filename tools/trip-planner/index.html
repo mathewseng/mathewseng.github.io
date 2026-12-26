@@ -3,14 +3,45 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Trip Explorer</title>
+    <meta name="theme-color" content="floralwhite" />
+    <title>Tokyo &amp; Ho Chi Minh City · Feb 23 – Mar 8, 2027</title>
     <link rel="stylesheet" href="../../shared/tokens.css" />
     <link rel="stylesheet" href="../../shared/app.css" />
-    <link rel="stylesheet" href="styles.css" />
+    <link rel="stylesheet" href="itinerary.css" />
   </head>
   <body>
-    <div id="app">Opening planner…</div>
-    <dialog><form></form></dialog>
-    <script type="module" src="app.js"></script>
+    <a class="skip-link" href="#main">Skip to itinerary</a>
+    <main id="main" tabindex="-1">
+      <header class="topbar">
+        <div>
+          <p>Feb 23 – Mar 8, 2027</p>
+          <h1>Tokyo <em>&amp;</em><br />Ho Chi Minh City</h1>
+          <span>12 nights · 2 travelers</span>
+        </div>
+      </header>
+      <nav aria-label="Jump to section">
+        <a href="#tokyo">Tokyo</a><a href="#saigon">Ho Chi Minh City</a
+        ><a href="#costs">Costs</a>
+      </nav>
+      <section id="tokyo">
+        <h2>Tokyo <span>5 nights</span></h2>
+        <p>Stay in Ueno · Feb 24 – Mar 1</p>
+        <div id="japan"></div>
+      </section>
+      <section id="saigon">
+        <h2>Ho Chi Minh City <span>7 nights</span></h2>
+        <p>Stay in District 1 · Mar 1 – 8</p>
+        <div id="vietnam"></div>
+      </section>
+      <section id="costs">
+        <h2>Estimated cost for two</h2>
+        <div id="budget"></div>
+      </section>
+      <footer>
+        <a href="../">More tools</a
+        ><a href="planner.html">Planner &amp; saved trips →</a>
+      </footer>
+    </main>
+    <script type="module" src="itinerary.mjs"></script>
   </body>
 </html>

@@ -1605,14 +1605,14 @@
       "sourcePaths": [
         "gym/"
       ],
-      "updated": "2026-12-23",
+      "updated": "2026-12-25",
       "created": "2026-07-28"
     },
     {
       "name": "Trip Explorer",
       "path": "/tools/trip-planner/",
       "category": "tools",
-      "description": "Build itineraries, compare flights and stays, and budget for any trip. Start with Vietnam.",
+      "description": "A day-by-day guide to Tokyo and Ho Chi Minh City with indoor activities, alternatives and costs.",
       "created": "2026-12-25",
       "updated": "2026-12-25",
       "historyPath": "tools/trip-planner/index.html",

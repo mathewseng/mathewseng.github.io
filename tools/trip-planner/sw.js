@@ -1,7 +1,10 @@
-const cacheName = "trip-explorer-2";
+const cacheName = "trip-explorer-3";
 const files = [
   "./",
   "index.html",
+  "planner.html",
+  "itinerary.css",
+  "itinerary.mjs",
   "app.js",
   "model.mjs",
   "cities.mjs",
@@ -32,6 +35,16 @@ self.addEventListener("fetch", (e) => {
       .catch(() => caches.open(cacheName).then((c) => c.match(e.request))),
   );
 });
-self.addEventListener("activate", e => e.waitUntil(
-  caches.keys().then(keys => Promise.all(keys.filter(k => k.startsWith("trip-explorer-") && k !== cacheName).map(k => caches.delete(k))))
-));
+self.addEventListener("activate", (e) =>
+  e.waitUntil(
+    caches
+      .keys()
+      .then((keys) =>
+        Promise.all(
+          keys
+            .filter((k) => k.startsWith("trip-explorer-") && k !== cacheName)
+            .map((k) => caches.delete(k)),
+        ),
+      ),
+  ),
+);

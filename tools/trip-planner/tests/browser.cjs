@@ -67,6 +67,20 @@ async function run() {
         fullPage: width > 400,
       });
       await check();
+      assert.equal(await page.locator(".day").count(),14);
+      assert.match(await page.innerText("#costs"),/6,102.50.*7,326.50/);
+      assert.doesNotMatch(await page.innerText("main"),/Phú Quốc|beach/i);
+      await page.locator("#japan summary").nth(2).click();
+      assert.match(await page.innerText("#tokyo"),/Another option/);
+      await page.getByRole("link",{name:"Ho Chi Minh City",exact:true}).click();
+      await page.locator("#vietnam summary").nth(1).click();
+      await check();
+      if(width===390)await page.screenshot({path:"/tmp/trip-saigon.png"});
+      await page.getByRole("link",{name:"Costs",exact:true}).click();
+      await page.getByText("Hotel options",{exact:true}).click();
+      assert.match(await page.innerText("#costs"),/Sanouva Saigon/);
+      await page.getByText("Planner & saved trips →").click();
+      await page.locator(".cityTitle").first().waitFor();
       assert.equal(await page.locator(".cityTitle").count(), 3);
       assert.doesNotMatch(await page.innerText("main"), /Phú Quốc/);
       await click("Tokyo + Vietnam");

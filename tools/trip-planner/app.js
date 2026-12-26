@@ -150,7 +150,7 @@ function render() {
   t = state.trips[state.current];
   p = t.plans[t.active];
   b = summary(p);
-  app.innerHTML = `<a class="skip-link" href="#main">Skip to planner</a><header class="topbar"><div class="row"><a href="../" aria-label="Back to tools">←</a><strong><span class="mark" aria-hidden="true">✈</span> Trip Explorer</strong></div>
+  app.innerHTML = `<a class="skip-link" href="#main">Skip to planner</a><header class="topbar"><div class="row"><a href="./" aria-label="Back to itinerary">←</a><strong><span class="mark" aria-hidden="true">✈</span> Trip Explorer</strong></div>
  ${row(undo ? btn("Undo", "undo", "undo") : "", state.trips.length > 1 ? '<select id="trip" aria-label="Current trip">' + options(state.trips, state.current) + "</select>" : "", btn("+ New trip", "new", "plain"))}</header>
  <div class="layout"><nav>${navigation()}<small>${volatile ? "Storage unavailable • export before leaving" : "Saved on this device"}</small></nav>
  <main id="main" tabindex="-1">${view && view < 8 ? `<section class="planbar">${row('<select id="plan" aria-label="Current plan">' + options(t.plans, t.active) + "</select>", btn("Edit", "plan"))}<span>${range(p)}, ${p.end.slice(0, 4)}</span></section>` : ""}
