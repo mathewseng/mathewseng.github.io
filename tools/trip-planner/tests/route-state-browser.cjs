@@ -58,6 +58,19 @@ async function run() {
       await basic.getByRole("button",{name:"Use quote"}).click();
       assert.match(await page.locator("main h2").nth(1).innerText(),/6,102.50/);
       assert.equal((await data()).trips[0].plans[0].costs.filter(x=>x.snapshotId==="united-basic-20261225").length,1);
+      await click("Flights");
+      if (!(await page.locator(".providers").first().evaluate(el=>el.open)))
+        await page.locator(".providers summary").first().click();
+      await click("Set route & dates");
+      await fill("name","SFO → TYO / SGN → SFO");
+      await fill("legs","SFO → TYO 2027-02-23; SGN → SFO 2027-03-08");
+      await click("Save");
+      await page.locator(".planbar button[data-act=plan]").click();
+      await fill("start","2027-02-25");await fill("end","2027-03-09");await click("Save");
+      assert.match(await page.locator(".providers").first().textContent(),/SFO → TYO 2027-02-24; SGN → SFO 2027-03-09/);
+      const custom=(await data()).trips[0].plans;
+      assert.equal(custom[0].flightsQuery.legs,"SFO → TYO 2027-02-23; SGN → SFO 2027-03-08");
+      assert.equal(custom[1].flightsQuery.originMode,"custom");
       await page.selectOption("#trip","1");
       await click("Flights");await page.locator(".planbar button[data-act=plan]").click();
       await fill("end","2027-03-01");await click("Save");

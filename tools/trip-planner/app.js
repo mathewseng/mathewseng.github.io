@@ -10,7 +10,7 @@ import {
   known,
   quoteMatch,
   defaultFlightQuery,
-  flightOriginIssue,
+  flightQueryIssue,
   explicitFlightQuery,
   updateHomeAirport,
   variantPlan,
@@ -616,12 +616,12 @@ function journeyLegs() {
 function quotes(k) {
   let flight = k === "flights",
     q = p[k + "Query"] || (flight ? defaultFlightQuery(t, p) : null);
-  const originIssue = flight && flightOriginIssue(t,q);
+  const originIssue = flight && flightQueryIssue(t,q);
   return `<div class="heading"><h2>${flight ? "Flights" : "Hotels"}</h2>${btn("+ Add quote", "add:" + k, "primary")}</div>
  <details class="providers" ${matchMedia("(min-width:981px)").matches ? "open" : ""}><summary>Search providers & dates</summary><p>Opens an external search. Confirm dates, party, fees and availability there. Prices here are saved observations, not live fares. Use the provider links to refresh exact dates, then save a new quote. Unmatched prices and estimates are never confirmed booking totals.</p>
  ${row(btn("Set route & dates", "query:" + k), q && !originIssue ? searchLink(q, k) : "", flight && t.sample ? link("https://www.vietnamairlines.com/en-vn/flights-from-ho-chi-minh-city-to-phu-quoc", "SGN → PQC") : "")}
  ${q ? "<p>" + esc([q.name, q.start, q.end, q.legs, q.people + " adults", q.cabin, q.preferences].filter(Boolean).join(" · ")) + "</p>" : ""}
- ${originIssue ? '<p class="quote-match mismatch">Review this saved route for home airport ' + esc(t.origin) + '. Set route & dates before using a long-haul quote.</p>' : flight && q?.originMode === "custom" ? '<p>Custom flight origin · independent of home airport ' + esc(t.origin) + '</p>' : ""}
+ ${originIssue ? '<p class="quote-match mismatch">Review this saved route: ' + esc(originIssue) + '. Set route & dates before using a long-haul quote.</p>' : flight && q?.originMode === "custom" ? '<p>Custom flight origin · independent of home airport ' + esc(t.origin) + '</p>' : ""}
  ${
    flight && q?.end && !q.legs && !originIssue
      ? "<h3>Same length · " +

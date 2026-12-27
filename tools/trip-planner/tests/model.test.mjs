@@ -10,7 +10,7 @@ import {
   summary,
   validate,
   parseCSV,
-  variantPlan, quoteMatch, defaultFlightQuery, updateHomeAirport, explicitFlightQuery, flightOriginIssue,
+  variantPlan, quoteMatch, defaultFlightQuery, updateHomeAirport, explicitFlightQuery, flightOriginIssue, flightQueryIssue,
 } from "../model.mjs";
 const sample = () =>
   preset(JSON.parse(readFileSync(new URL("../vietnam.json", import.meta.url))));
@@ -260,6 +260,8 @@ test("legacy inconsistent home/query needs review while explicitly custom positi
   assert.equal(q.flightsQuery.name,original.name);
   assert.equal(p.flightsQuery.end,original.end);
   assert.equal(q.flightsQuery.end,"2027-03-09");
+  assert.equal(q.flightsQuery.legs,"ATL → TYO 2027-02-23; SGN → ATL 2027-03-09");
+  assert.equal(quoteMatch({...t.flights[0],end:q.flightsQuery.end,legs:q.flightsQuery.legs},t,q).state,"match");
   assert.deepEqual(p.flightsQuery,original);
 });
 test("explicit one-way search stays one-way when stay length changes; round trips still update", () => {
@@ -301,4 +303,24 @@ test("freeform legs and booked transfers are not rewritten as if tickets had cha
   updateHomeAirport(booked,"JFK");
   assert.equal(item.name,"SGN → ATL");
   assert.equal(item.review,"Home airport changed; check this transfer");
+});
+
+test("custom multi-city leg dates follow variants or require explicit review",()=>{
+  const t=tokyoVietnamTrip(sample()), p=t.plans[0];
+  p.flightsQuery=explicitFlightQuery(t,{name:"SFO → TYO / SGN → SFO",start:"2027-02-23",end:"2027-03-08",people:2,cabin:"Economy",
+    legs:"SFO → TYO 2027-02-23; TYO → SGN 2027-03-01; SGN → SFO 2027-03-08"});
+  const original=structuredClone(p.flightsQuery);
+  const q=variantPlan(t,p,{start:"2027-02-25",end:"2027-03-10"});
+  assert.equal(q.flightsQuery.name,original.name);
+  assert.equal(q.flightsQuery.legs,"SFO → TYO 2027-02-24; TYO → SGN 2027-03-02; SGN → SFO 2027-03-10");
+  assert.equal(flightQueryIssue(t,q.flightsQuery),"");
+  assert.equal(quoteMatch({...q.flightsQuery,amount:123},t,q).state,"match");
+  assert.deepEqual(p.flightsQuery,original);
+  p.flightsQuery.legs="SFO first, Tokyo to Saigon, then SFO";
+  const free=variantPlan(t,p,{end:"2027-03-09"});
+  assert.equal(free.flightsQuery.legs,p.flightsQuery.legs);
+  assert.equal(flightQueryIssue(t,free.flightsQuery),"leg dates (review route)");
+  assert.equal(quoteMatch({...free.flightsQuery,amount:123},t,free).state,"unknown");
+  const inconsistent={...original,end:"2027-03-09"};
+  assert.equal(flightQueryIssue(t,explicitFlightQuery(t,inconsistent)),"leg dates (review route)");
 });

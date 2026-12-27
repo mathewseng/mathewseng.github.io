@@ -308,8 +308,33 @@ export function flightOriginIssue(t, q) {
   return q.originMode === "review" || (home && origin && origin !== home)
     ? "home airport (review route)" : "";
 }
+const datedLegs = value => {
+  if (!value) return null;
+  const legs=String(value).split(";").map(part=>part.trim().match(/^([A-Z]{3})\s*→\s*([A-Z]{3})\s+(\d{4}-\d{2}-\d{2})$/));
+  return legs.every(leg=>leg && Number.isFinite(Date.parse(leg[3])) && day(leg[3])===leg[3])
+    ? legs.map(leg=>({from:leg[1],to:leg[2],date:leg[3]})) : null;
+};
+const legDatesMatch = (legs,q) => legs[0].date===q.start &&
+  (!q.end || legs.at(-1).date===q.end) &&
+  legs.every((leg,i)=>!i || leg.date>=legs[i-1].date);
+export function flightQueryIssue(t,q) {
+  const legs=datedLegs(q?.legs);
+  return flightOriginIssue(t,q) || (q?.dateReview || (legs && !legDatesMatch(legs,q))
+    ? "leg dates (review route)" : "");
+}
 export function explicitFlightQuery(t, q) {
-  return {...q, originMode: queryOrigin(q) === airportCode(t.origin) ? "home" : "custom"};
+  const next={...q, originMode: queryOrigin(q) === airportCode(t.origin) ? "home" : "custom"};
+  delete next.dateReview; // Explicitly saved route; inconsistent structured dates still fail matching.
+  return next;
+}
+function retimeVariantLegs(source,target) {
+  if (!target.legs || (source.start===target.start && source.end===target.end)) return;
+  const legs=datedLegs(target.legs);
+  if (!legs || !legDatesMatch(legs,source)) { target.dateReview=true; return; }
+  const offset=nights(source.start,target.start);
+  const moved=legs.map((leg,i)=>({...leg,date:i===legs.length-1 && source.end && target.end ? target.end : day(leg.date,offset)}));
+  if (!legDatesMatch(moved,target)) { target.dateReview=true; return; }
+  target.legs=moved.map(leg=>leg.from+" → "+leg.to+" "+leg.date).join("; ");
 }
 // Only rewrite structured airport endpoints, not prices, descriptions or free-form
 // search text. A more complicated query remains visible but requires confirmation.
@@ -396,8 +421,8 @@ export function quoteMatch(x, t, p, hotel = false) {
     }
     if (!q) unknown.push("route and dates");
     else {
-      if (x.scope !== "Domestic" && x.scope !== "Other" && flightOriginIssue(t,q))
-        unknown.push(flightOriginIssue(t,q));
+      if (x.scope !== "Domestic" && x.scope !== "Other" && flightQueryIssue(t,q))
+        unknown.push(flightQueryIssue(t,q));
       compare("route", routeKey(x.route || x.name), routeKey(q.name));
       compare("departure", x.start, q.start);
       if (q.end && (q.start < day(p.start,-3) || q.start > p.start || q.end < day(p.end,-2) || q.end > day(p.end,1))) mismatch.push("search dates outside plan");
@@ -425,9 +450,9 @@ export function variantPlan(t, original, edits) {
     y.review = "Check date and traveler count";
   const oldQuery = original.flightsQuery || defaultFlightQuery(t, original);
   const nextQuery = defaultFlightQuery(t, q);
-  if (oldQuery && nextQuery) {
-    const derive = !!oldQuery.end && !["custom","review"].includes(oldQuery.originMode) &&
+  const derive = oldQuery && nextQuery && !!oldQuery.end && !oldQuery.originMode && !oldQuery.dateReview &&
       (t.sample || t.cityOption || t.template === "tokyo-vietnam");
+  if (oldQuery && nextQuery) {
     q.flightsQuery = {...oldQuery, ...(derive ? nextQuery : {}), start: day(oldQuery.start, offset), end: oldQuery.end ? q.end : "", people: q.people};
     if (oldQuery.legs && !nextQuery.legs && derive) {
       delete q.flightsQuery.legs;
@@ -436,6 +461,8 @@ export function variantPlan(t, original, edits) {
   } else if (oldQuery) q.flightsQuery = {...oldQuery, start: day(oldQuery.start, offset), end: oldQuery.end ? q.end : "", people:q.people};
   else if (nextQuery) q.flightsQuery = nextQuery;
   else delete q.flightsQuery;
+  if (oldQuery && q.flightsQuery?.legs)
+    retimeVariantLegs(derive && nextQuery.legs ? nextQuery : oldQuery,q.flightsQuery);
   if (original.hotelsQuery) q.hotelsQuery = {...original.hotelsQuery, start: q.start, end: q.end, people: q.people};
   for (const y of q.costs) {
     if (y.type || y.status === "Historical" || y.status === "Booked" || /flight|→/i.test(y.name)) {
