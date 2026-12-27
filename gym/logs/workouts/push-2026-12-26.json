@@ -1,0 +1,127 @@
+{
+  "id": "push-2026-12-26",
+  "date": "2026-12-26",
+  "startTime": "21:30",
+  "durationMinutes": 90,
+  "type": "push",
+  "title": "December 26 Push Workout",
+  "chronologyIndex": 41,
+  "dataQuality": "partial",
+  "exercises": [
+    {
+      "exerciseId": "smith-flat-bench",
+      "name": "Flat Bench",
+      "equipment": "Smith machine",
+      "dataQuality": "partial",
+      "sets": [
+        {
+          "id": "2026-12-26-smith-flat-bench-1",
+          "weightLb": 105,
+          "reps": 5,
+          "completed": true
+        },
+        {
+          "id": "2026-12-26-smith-flat-bench-2",
+          "weightLb": 105,
+          "reps": 5,
+          "completed": true
+        },
+        {
+          "id": "2026-12-26-smith-flat-bench-3",
+          "weightLb": 105,
+          "reps": 5,
+          "completed": true
+        },
+        {
+          "id": "2026-12-26-smith-flat-bench-4",
+          "weightLb": 105,
+          "reps": 5,
+          "completed": true
+        }
+      ],
+      "notes": "Smith setup inferred from the workout plan and prior history."
+    },
+    {
+      "exerciseId": "smith-incline-bench",
+      "name": "Incline Bench",
+      "equipment": "Smith machine",
+      "dataQuality": "partial",
+      "sets": [
+        {
+          "id": "2026-12-26-smith-incline-bench-1",
+          "weightLb": 75,
+          "reps": 6,
+          "completed": true
+        },
+        {
+          "id": "2026-12-26-smith-incline-bench-2",
+          "weightLb": 75,
+          "reps": 6,
+          "completed": true
+        },
+        {
+          "id": "2026-12-26-smith-incline-bench-3",
+          "weightLb": 75,
+          "reps": 6,
+          "completed": true
+        }
+      ],
+      "notes": "Smith setup inferred from the workout plan and prior history."
+    },
+    {
+      "exerciseId": "cable-lateral-raise",
+      "name": "Cable Lateral Raise",
+      "equipment": "Cable machine",
+      "dataQuality": "partial",
+      "sets": [
+        {
+          "id": "2026-12-26-cable-lateral-raise-1",
+          "weightLb": 15,
+          "reps": 10,
+          "completed": true
+        },
+        {
+          "id": "2026-12-26-cable-lateral-raise-2",
+          "weightLb": 15,
+          "reps": 10,
+          "completed": true
+        },
+        {
+          "id": "2026-12-26-cable-lateral-raise-3",
+          "weightLb": 15,
+          "reps": 10,
+          "completed": true
+        }
+      ],
+      "notes": "Cable setup and load convention unspecified."
+    },
+    {
+      "exerciseId": "cable-ab-crunch",
+      "name": "Cable Ab Crunch",
+      "sets": [
+        {
+          "id": "2026-12-26-cable-ab-crunch-1",
+          "reps": 10,
+          "completed": true,
+          "weightLb": 70
+        },
+        {
+          "id": "2026-12-26-cable-ab-crunch-2",
+          "reps": 10,
+          "completed": true,
+          "weightLb": 70
+        },
+        {
+          "id": "2026-12-26-cable-ab-crunch-3",
+          "reps": 10,
+          "completed": true,
+          "weightLb": 70
+        }
+      ],
+      "dataQuality": "partial",
+      "equipment": "Cable machine",
+      "notes": "Setup and load convention unspecified."
+    }
+  ],
+  "notes": "Felt a bit tired beforehand. Duration includes time spent chatting throughout."
+}

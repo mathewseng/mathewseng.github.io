@@ -1634,6 +1634,17 @@ Start: 4:15 PM. Duration: 70 minutes.
 
 Overhand grip inferred from stated preference. Curl loads follow the usual per-dumbbell convention.
 
+# 41. Push Workout — December 26, 2026
+
+Start: 9:30 PM. Duration: 90 minutes, including time spent chatting throughout.
+
+- Smith Flat Bench: 105 lb × 5, 5, 5, 5
+- Smith Incline Bench: 75 lb × 6, 6, 6
+- Cable Lateral Raise: 15 lb × 10, 10, 10
+- Cable Ab Crunch: 70 lb × 10, 10, 10
+
+Felt a bit tired beforehand. Smith setup inferred from the plan and prior sessions.
+
 # Current Benchmarks
 
 ## Smith-Machine Flat Bench
