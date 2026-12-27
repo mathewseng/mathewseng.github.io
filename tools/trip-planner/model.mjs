@@ -298,6 +298,99 @@ export function defaultFlightQuery(t, p) {
     start, end: p.end, people: p.people, cabin: "Economy", currency: t.currency,
     ...(last && last !== first ? {legs: from + " → " + first + " " + start + "; " + last + " → " + from + " " + p.end} : {})};
 }
+// Saved provider searches may intentionally use a positioning airport. A route
+// entered explicitly with another origin is independent of the trip's home airport.
+const airportCode = value => String(value || "").trim().toUpperCase();
+const queryOrigin = q => routeKey(q?.name).match(/^([A-Z]{3})(?:→|↔)/)?.[1];
+export function flightOriginIssue(t, q) {
+  if (!q || q.originMode === "custom") return "";
+  const home = airportCode(t.origin), origin = queryOrigin(q);
+  return q.originMode === "review" || (home && origin && origin !== home)
+    ? "home airport (review route)" : "";
+}
+const datedLegs = value => {
+  if (!value) return null;
+  const legs=String(value).split(";").map(part=>part.trim().match(/^([A-Z]{3})\s*→\s*([A-Z]{3})\s+(\d{4}-\d{2}-\d{2})$/));
+  return legs.every(leg=>leg && Number.isFinite(Date.parse(leg[3])) && day(leg[3])===leg[3])
+    ? legs.map(leg=>({from:leg[1],to:leg[2],date:leg[3]})) : null;
+};
+const legDatesMatch = (legs,q) => legs[0].date===q.start &&
+  (!q.end || legs.at(-1).date===q.end) &&
+  legs.every((leg,i)=>!i || leg.date>=legs[i-1].date);
+export function flightQueryIssue(t,q) {
+  const legs=datedLegs(q?.legs);
+  return flightOriginIssue(t,q) || (q?.dateReview || (legs && !legDatesMatch(legs,q))
+    ? "leg dates (review route)" : "");
+}
+export function explicitFlightQuery(t, q) {
+  const next={...q, originMode: queryOrigin(q) === airportCode(t.origin) ? "home" : "custom"};
+  delete next.dateReview; // Explicitly saved route; inconsistent structured dates still fail matching.
+  return next;
+}
+function retimeVariantLegs(source,target) {
+  if (!target.legs || (source.start===target.start && source.end===target.end)) return;
+  const legs=datedLegs(target.legs);
+  if (!legs || !legDatesMatch(legs,source)) { target.dateReview=true; return; }
+  const offset=nights(source.start,target.start);
+  const moved=legs.map((leg,i)=>({...leg,date:i===legs.length-1 && source.end && target.end ? target.end : day(leg.date,offset)}));
+  if (!legDatesMatch(moved,target)) { target.dateReview=true; return; }
+  target.legs=moved.map(leg=>leg.from+" → "+leg.to+" "+leg.date).join("; ");
+}
+// Only rewrite structured airport endpoints, not prices, descriptions or free-form
+// search text. A more complicated query remains visible but requires confirmation.
+function retargetRoute(value, separator, oldHome, newHome, dated = false) {
+  const pattern = dated
+    ? /^([A-Z]{3})\s*→\s*([A-Z]{3})\s+(\d{4}-\d{2}-\d{2})$/
+    : /^([A-Z]{3})\s*(→|↔)\s*([A-Z]{3})$/;
+  const legs = String(value).split(separator).map(part => part.trim().match(pattern));
+  if (legs.some(leg => !leg) || legs[0][1] !== oldHome) return null;
+  return legs.map((leg,i) => {
+    const [from,to,arrow] = dated ? [leg[1],leg[2],"→"] : [leg[1],leg[3],leg[2]];
+    return (i === 0 ? newHome : from) + " " + arrow + " " +
+      (i === legs.length-1 && arrow === "→" && to === oldHome ? newHome : to) +
+      (dated ? " " + leg[3] : "");
+  }).join(separator === "/" ? " / " : "; ");
+}
+export function updateHomeAirport(t, value) {
+  const oldHome = airportCode(t.origin), newHome = airportCode(value);
+  if (oldHome !== newHome) {
+    for (const p of t.plans) {
+      const q = p.flightsQuery || defaultFlightQuery(t,p);
+      if (!q || q.originMode === "custom") continue;
+      const codes = /^[A-Z]{3}$/.test(oldHome) && /^[A-Z]{3}$/.test(newHome);
+      const name = codes && retargetRoute(q.name,"/",oldHome,newHome);
+      const legs = q.legs && codes && retargetRoute(q.legs,";",oldHome,newHome,true);
+      if (q.originMode === "review" || !name || (q.legs && !legs)) {
+        p.flightsQuery = {...q, originMode:"review"};
+        continue;
+      }
+      p.flightsQuery = {...q,name,originMode:"home",...(q.legs ? {legs} : {})};
+      // Keep planned boundary transfer labels consistent, but never rewrite a
+      // booked or priced itinerary item as though its ticket had changed.
+      for (const item of p.items) {
+        if (item.type !== "Transfer") continue;
+        const m = item.name.match(/^([A-Z]{3})\s*→\s*([A-Z]{3})(?=\b)/);
+        if (!m) continue;
+        const outbound = item.start === p.start && m[1] === oldHome;
+        const inbound = item.start === p.end && m[2] === oldHome;
+        if (!outbound && !inbound) continue;
+        if (item.status === "Booked" || known(item.amount)) {
+          item.review = "Home airport changed; check this transfer";
+          continue;
+        }
+        item.name = (outbound ? newHome : m[1]) + " → " + (inbound ? newHome : m[2]) + item.name.slice(m[0].length);
+      }
+    }
+  }
+  t.origin = newHome;
+  // Preserve quote history and selections, but exclude mismatched amounts.
+  for (const p of t.plans) for (const cost of p.costs) {
+    if (cost.type === "Flight" && known(cost.amount) && !cost.review) {
+      const m = quoteMatch(cost,t,p);
+      if (m.state !== "match") cost.review = "Plan no longer matches: " + [...m.mismatch,...m.unknown].join(", ");
+    }
+  }
+}
 export function quoteMatch(x, t, p, hotel = false) {
   const mismatch = [], unknown = [];
   const compare = (label, actual, expected) => {
@@ -328,6 +421,8 @@ export function quoteMatch(x, t, p, hotel = false) {
     }
     if (!q) unknown.push("route and dates");
     else {
+      if (x.scope !== "Domestic" && x.scope !== "Other" && flightQueryIssue(t,q))
+        unknown.push(flightQueryIssue(t,q));
       compare("route", routeKey(x.route || x.name), routeKey(q.name));
       compare("departure", x.start, q.start);
       if (q.end && (q.start < day(p.start,-3) || q.start > p.start || q.end < day(p.end,-2) || q.end > day(p.end,1))) mismatch.push("search dates outside plan");
@@ -355,15 +450,19 @@ export function variantPlan(t, original, edits) {
     y.review = "Check date and traveler count";
   const oldQuery = original.flightsQuery || defaultFlightQuery(t, original);
   const nextQuery = defaultFlightQuery(t, q);
+  const derive = oldQuery && nextQuery && !!oldQuery.end && !oldQuery.originMode && !oldQuery.dateReview &&
+      (t.sample || t.cityOption || t.template === "tokyo-vietnam");
   if (oldQuery && nextQuery) {
-    q.flightsQuery = {...oldQuery, ...(t.sample || t.cityOption || t.template === "tokyo-vietnam" ? nextQuery : {}), start: day(oldQuery.start, offset), end: q.end, people: q.people};
-    if (oldQuery.legs && !nextQuery.legs && (t.sample || t.cityOption || t.template === "tokyo-vietnam")) {
+    q.flightsQuery = {...oldQuery, ...(derive ? nextQuery : {}), start: day(oldQuery.start, offset), end: oldQuery.end ? q.end : "", people: q.people};
+    if (oldQuery.legs && !nextQuery.legs && derive) {
       delete q.flightsQuery.legs;
       q.flightsQuery = {...nextQuery, start: day(oldQuery.start, offset)};
     }
   } else if (oldQuery) q.flightsQuery = {...oldQuery, start: day(oldQuery.start, offset), end: oldQuery.end ? q.end : "", people:q.people};
   else if (nextQuery) q.flightsQuery = nextQuery;
   else delete q.flightsQuery;
+  if (oldQuery && q.flightsQuery?.legs)
+    retimeVariantLegs(derive && nextQuery.legs ? nextQuery : oldQuery,q.flightsQuery);
   if (original.hotelsQuery) q.hotelsQuery = {...original.hotelsQuery, start: q.start, end: q.end, people: q.people};
   for (const y of q.costs) {
     if (y.type || y.status === "Historical" || y.status === "Booked" || /flight|→/i.test(y.name)) {

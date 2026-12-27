@@ -10,7 +10,7 @@ import {
   summary,
   validate,
   parseCSV,
-  variantPlan, quoteMatch, defaultFlightQuery,
+  variantPlan, quoteMatch, defaultFlightQuery, updateHomeAirport, explicitFlightQuery, flightOriginIssue, flightQueryIssue,
 } from "../model.mjs";
 const sample = () =>
   preset(JSON.parse(readFileSync(new URL("../vietnam.json", import.meta.url))));
@@ -222,4 +222,105 @@ test("city ideas and combined itinerary favor indoor stops without island bookin
   const p=trips.at(-1).plans[0];
   assert.equal(p.items.filter(x=>x.city==="Saigon" && x.start<p.end).length,7);
   assert.equal(price(p.costs.find(x=>x.name==="Accommodation"),p),270);
+});
+
+test("changing the home airport retargets a derived open-jaw search without rewriting quotes", () => {
+  const t=tokyoVietnamTrip(sample()), p=t.plans[0], original=structuredClone(t.flights);
+  updateHomeAirport(t,"jfk");
+  assert.equal(t.origin,"JFK");
+  assert.equal(p.flightsQuery.name,"JFK → TYO / SGN → JFK");
+  assert.equal(p.flightsQuery.legs,"JFK → TYO 2027-02-23; SGN → JFK 2027-03-08");
+  assert.equal(p.items.at(-1).name,"SGN → JFK");
+  assert.equal(quoteMatch(t.flights[0],t,p).state,"mismatch");
+  assert.equal(quoteMatch(t.flights[2],t,p).state,"match");
+  assert.equal(summary(p).low,4162.5);
+  assert.deepEqual(t.flights,original);
+  updateHomeAirport(t,"ATL");
+  assert.equal(p.flightsQuery.name,original[0].name);
+  assert.equal(quoteMatch(t.flights[0],t,p).state,"match");
+  assert.equal(summary(p).low,4162.5); // explicit reselection is required
+  assert.deepEqual(t.flights,original);
+  validate(t);
+});
+test("legacy inconsistent home/query needs review while explicitly custom positioning survives", () => {
+  const t=tokyoVietnamTrip(sample()), p=t.plans[0];
+  t.origin="JFK"; // saved before the fix
+  assert.equal(flightOriginIssue(t,p.flightsQuery),"home airport (review route)");
+  assert.equal(quoteMatch(t.flights[0],t,p).state,"unknown");
+  migrateTrip(t,sample());
+  assert.equal(summary(p).low,4162.5);
+  p.flightsQuery=explicitFlightQuery(t,p.flightsQuery);
+  assert.equal(p.flightsQuery.originMode,"custom");
+  assert.equal(quoteMatch(t.flights[0],t,p).state,"match");
+  const original=structuredClone(p.flightsQuery);
+  updateHomeAirport(t,"LAX");
+  assert.deepEqual(p.flightsQuery,original);
+  assert.equal(quoteMatch(t.flights[0],t,p).state,"match");
+  const q=variantPlan(t,p,{end:"2027-03-09"});
+  assert.equal(q.flightsQuery.name,original.name);
+  assert.equal(p.flightsQuery.end,original.end);
+  assert.equal(q.flightsQuery.end,"2027-03-09");
+  assert.equal(q.flightsQuery.legs,"ATL → TYO 2027-02-23; SGN → ATL 2027-03-09");
+  assert.equal(quoteMatch({...t.flights[0],end:q.flightsQuery.end,legs:q.flightsQuery.legs},t,q).state,"match");
+  assert.deepEqual(p.flightsQuery,original);
+});
+test("explicit one-way search stays one-way when stay length changes; round trips still update", () => {
+  const t=blank("Example","2027-02-23","2027-02-28",2,"USD","ATL","");
+  t.dest=[{name:"Tokyo",airport:"HND"}];
+  const p=t.plans[0];
+  p.flightsQuery={name:"ATL → HND",start:p.start,end:"",people:2,cabin:"Economy"};
+  const original=structuredClone(p);
+  const quote={...p.flightsQuery,amount:650,basis:"Group"};
+  const q=variantPlan(t,p,{end:"2027-03-01"});
+  assert.equal(q.flightsQuery.end,"");
+  assert.equal(quoteMatch(quote,t,q).state,"match");
+  assert.deepEqual(p,original);
+  updateHomeAirport(t,"JFK");
+  assert.equal(p.flightsQuery.name,"JFK → HND");
+  assert.equal(p.flightsQuery.end,"");
+  p.flightsQuery={...p.flightsQuery,name:"JFK ↔ HND",end:p.end};
+  const round=variantPlan(t,p,{end:"2027-03-01"});
+  assert.equal(round.flightsQuery.end,"2027-03-01");
+  assert.equal(quoteMatch({...p.flightsQuery},t,round).state,"mismatch");
+  assert.equal(quoteMatch({...round.flightsQuery},t,round).state,"match");
+  const city=cityTrip(cities[1],6,sample()), cp=city.plans[0];
+  cp.flightsQuery={name:"ATL → HND",start:"2027-02-23",end:"",people:2,cabin:"Economy"};
+  const cv=variantPlan(city,cp,{end:"2027-03-01"});
+  assert.equal(cv.flightsQuery.name,"ATL → HND");
+  assert.equal(cv.flightsQuery.end,"");
+});
+test("freeform legs and booked transfers are not rewritten as if tickets had changed", () => {
+  const t=tokyoVietnamTrip(sample()), p=t.plans[0];
+  p.flightsQuery.legs="ATL to Tokyo via SFO; confirm return";
+  const original=structuredClone(p.flightsQuery);
+  updateHomeAirport(t,"JFK");
+  assert.equal(p.flightsQuery.name,original.name);
+  assert.equal(p.flightsQuery.legs,original.legs);
+  assert.equal(p.flightsQuery.originMode,"review");
+  assert.ok(flightOriginIssue(t,p.flightsQuery));
+  const booked=tokyoVietnamTrip(sample()), item=booked.plans[0].items.at(-1);
+  item.status="Booked";item.amount=200;
+  updateHomeAirport(booked,"JFK");
+  assert.equal(item.name,"SGN → ATL");
+  assert.equal(item.review,"Home airport changed; check this transfer");
+});
+
+test("custom multi-city leg dates follow variants or require explicit review",()=>{
+  const t=tokyoVietnamTrip(sample()), p=t.plans[0];
+  p.flightsQuery=explicitFlightQuery(t,{name:"SFO → TYO / SGN → SFO",start:"2027-02-23",end:"2027-03-08",people:2,cabin:"Economy",
+    legs:"SFO → TYO 2027-02-23; TYO → SGN 2027-03-01; SGN → SFO 2027-03-08"});
+  const original=structuredClone(p.flightsQuery);
+  const q=variantPlan(t,p,{start:"2027-02-25",end:"2027-03-10"});
+  assert.equal(q.flightsQuery.name,original.name);
+  assert.equal(q.flightsQuery.legs,"SFO → TYO 2027-02-24; TYO → SGN 2027-03-02; SGN → SFO 2027-03-10");
+  assert.equal(flightQueryIssue(t,q.flightsQuery),"");
+  assert.equal(quoteMatch({...q.flightsQuery,amount:123},t,q).state,"match");
+  assert.deepEqual(p.flightsQuery,original);
+  p.flightsQuery.legs="SFO first, Tokyo to Saigon, then SFO";
+  const free=variantPlan(t,p,{end:"2027-03-09"});
+  assert.equal(free.flightsQuery.legs,p.flightsQuery.legs);
+  assert.equal(flightQueryIssue(t,free.flightsQuery),"leg dates (review route)");
+  assert.equal(quoteMatch({...free.flightsQuery,amount:123},t,free).state,"unknown");
+  const inconsistent={...original,end:"2027-03-09"};
+  assert.equal(flightQueryIssue(t,explicitFlightQuery(t,inconsistent)),"leg dates (review route)");
 });
