@@ -1,4 +1,4 @@
-import { vietnamTrip, photos, dong, cities, cityTrip, migrateTrip, tokyoVietnamTrip } from "./cities.mjs";
+import { vietnamTrip, photos, dong, migrateTrip } from "./cities.mjs";
 import {
   stays, syncRoute, scenarios, blank,
   parseCSV,
@@ -155,10 +155,10 @@ function render() {
   p = t.plans[t.active];
   b = summary(p);
   app.innerHTML = `<a class="skip-link" href="#main">Skip to planner</a><header class="topbar"><div class="row"><strong><span class="mark" aria-hidden="true">✈</span> Trip Explorer</strong></div>
- ${row(undo ? btn("Undo", "undo", "undo") : "", state.trips.length > 1 ? '<select id="trip" aria-label="Current trip">' + options(state.trips, state.current) + "</select>" : "", btn("+ New trip", "new", "plain"))}</header>
+ ${row(undo ? btn("Undo", "undo", "undo") : "", state.trips.length > 1 ? '<select id="trip" aria-label="Current trip">' + options(state.trips.map((x,i)=>({name:tripLabel(x,i)})), state.current) + "</select>" : "", btn("+ New trip", "new", "plain"))}</header>
  <div class="layout"><nav>${navigation()}<small>${volatile ? "Storage unavailable • export before leaving" : "Saved on this device"}</small></nav>
  <main id="main" tabindex="-1">${view && view < 8 ? `<section class="planbar">${row('<select id="plan" aria-label="Current plan">' + options(t.plans, t.active) + "</select>", btn("Edit", "plan"))}<span>${range(p)}, ${p.end.slice(0, 4)}</span></section>` : ""}
- ${[overview, explore, itinerary, () => quotes("flights"), () => quotes("hotels"), compare, budget, checklist, library, cityOptions][view]()}</main></div>`;
+ ${[overview, explore, itinerary, () => quotes("flights"), () => quotes("hotels"), compare, budget, checklist, library][view]()}</main></div>`;
 }
 const palette = [
   "var(--watermelon)",
@@ -185,7 +185,7 @@ function navigation() {
   const icon = (i) =>
     `<svg aria-hidden="true" viewBox="0 0 24 24"><path d="${icons[i]}"/></svg>`;
   const tab = (i) =>
-    `<button data-act="nav:${i}" ${view === i || (view === 9 && i === 5) ? 'class="active" aria-current="page"' : ""}>${icon(i)}${tabs[i]}</button>`;
+    `<button data-act="nav:${i}" ${view === i ? 'class="active" aria-current="page"' : ""}>${icon(i)}${tabs[i]}</button>`;
   const extra = [3, 4, 6, 7, 8];
   return (
     [0, 1, 2, 5].map(tab).join("") +
@@ -319,50 +319,6 @@ function calendar(hotel) {
     .join("")}</div></article>`;
 }
 
-let lengthMode = 0;
-function cityOptions() {
-  const modes = ["Listed dates", "12 nights", "6 nights"];
-  return `<section class="options"><h1>Where should we go?</h1>
- <p>From Atlanta · Feb 23, 2027 · 2 adults · USD</p><p>Indoor days & evenings out · ${btn("Tokyo + Vietnam", "combined", "plain")}</p>
- <div class="durations">${modes.map((label, i) => btn(label, "length:" + i, lengthMode === i ? "active" : "")).join("")}</div>
- <p>${lengthMode ? "Return " + (lengthMode === 1 ? "Mar 8" : "Mar 2") + ". “Other dates” uses a different return fare." : "Round-trip fares for different stay lengths."}</p>
- <div class="cityList">${cities
-   .map((c, i) => {
-     const n = lengthMode
-       ? [0, 12, 6][lengthMode]
-       : c.observedReturn.endsWith("08")
-         ? 12
-         : 6;
-     const trip = cityTrip(c, n, seed),
-       plan = trip.plans[0],
-       cost = summary(plan).low,
-       air = price(plan.costs[0], plan) ?? 0;
-     const mismatch = c.observedReturn !== plan.end;
-     const same = state.trips.some((x) => x.indoorFirst && x.cityOption === trip.cityOption);
-     return `<article><div class="cityTitle"><div><h3>${c.name}</h3><span>${c.country} · ${n} nights</span></div><div><strong>${usd(cost)}</strong><span>${mismatch ? "known subtotal for two" : "est. for two"}</span></div></div>
- <div class="split" aria-hidden="true"><i style="width:${(100 * air) / cost}%"></i></div>
- <div class="cityPair"><span>Flights ${air ? usd(air) : "Unknown"}</span><span>Other costs ${usd(cost - air)}</span></div>
- <p>${c.airline} · ${mismatch ? "<em>Other dates · excluded</em> · " : ""}Feb 23 – ${date(c.observedReturn)}</p>
- <details><summary>See all costs</summary><p>ATL ↔ ${c.code} · from ${usd(c.fare)} per person. ${mismatch ? "Fare for other dates is excluded from subtotal." : ""}Confirm two seats and fees.</p>
- ${plan.costs.map((x) => `<div class="cityPair"><span>${esc(x.name)}</span><b>${price(x, plan) === null ? "Unknown" : usd(price(x, plan))}</b></div>`).join("")}
- <div class="cityPair"><b>Per traveler</b><b>${usd(cost / 2)}</b></div>
- <p>One room in ${c.area} or nearby, ${range(plan)}. City averages per night or day: ${usd(c.hotel)} per room, ${usd(c.food)} for meals and ${usd(c.transit)} for rides per person. Other lines are planning allowances.</p>
- <p>${esc(c.ideas.slice(0, 3).join(" · "))}</p>
- ${row(link(c.source, "Airline fare page"), link(c.guide, "City averages"), searchLink(plan.flightsQuery, "flights"), searchLink(plan.hotelsQuery, "hotels"))}
- </details>
- ${btn(same && raw !== null ? "Open saved trip" : "Plan this trip", "chooseCity:" + i + ":" + n)}
- </article>`;
-   })
-   .join("")}</div>
- <p>Historical planning observations from Dec 24, 2026, not current live prices. Advertised Economy starting fares doubled for two, subject to availability. Assuming arrival Feb 24 and one daily spending allowance per night. Hotel rates and two seats are unconfirmed. Opening a saved trip keeps your edits.</p></section>`;
-}
-const usd = (v) =>
-  v.toLocaleString("en-US", {
-    style: "currency",
-    currency: "USD",
-    minimumFractionDigits: 0,
-  });
-
 function overview() {
   const favorites = t.places.filter((x) => x.star).length;
   const stops = routeStops(p);
@@ -376,11 +332,12 @@ function overview() {
   <p>${range(p)}, ${p.end.slice(0, 4)}<br>${n} night${n === 1 ? "" : "s"} · ${p.people} traveler${p.people === 1 ? "" : "s"}</p>
   ${btn(started ? "View itinerary →" : "Plan my days →", "nav:2", "primary")}
   </div></section>
-  <div class="homeSections"><section><div class="heading"><h2>Your route</h2>${t.cityOption ? btn("Compare cities", "nav:9", "plain") : btn("Compare routes", "nav:5", "plain")}</div>
+  <div class="homeSections"><section><div class="heading"><h2>Your route</h2>${btn(t.template==="city-dates-2027" ? "Compare Hanoi" : "Compare routes", "nav:5", "plain")}</div>
   <article class="journey">
-  ${stops.map((x) => `<button data-act="showDay:${x.start}"><span><b>${esc(x.city === "Open" ? "Choose a city" : x.city)}</b><span>${date(x.start)} – ${date(day(x.start, x.count))}</span></span><span>${x.count} night${x.count === 1 ? "" : "s"}</span></button>`).join("") || "Day trip"}
+  ${stops.map((x) => `<button data-act="showDay:${x.start}"><span><b>${esc(x.city === "Open" ? "Choose a city" : x.city==="Saigon" ? "Ho Chi Minh City" : x.city)}</b><span>${date(x.start)} – ${date(day(x.start, x.count))}</span></span><span>${x.count} night${x.count === 1 ? "" : "s"}</span></button>`).join("") || "Day trip"}
   ${row(btn("Edit plan", "plan", "plain"),btn("Edit route","segments","plain"))}
   </article>
+  ${t.template==="city-dates-2027" ? btn("♡  Boutiques, photo booths & café dates","nav:1","favorites") : ""}
   ${favorites ? btn("♥ " + favorites + " saved " + (favorites === 1 ? "idea" : "ideas"), "favorites", "favorites") : ""}
   </section><section><h2>Trip details</h2><article class="summaryList">
   ${line("Flights", t.flights.length ? t.flights.length + (t.flights.length === 1 ? " saved fare" : " saved fares") : "Find fares", 3)}
@@ -398,7 +355,6 @@ function planCard(q, i) {
 function compare() {
   return (
     '<div class="heading"><h2>Compare plans</h2>' +
-    btn("Compare cities", "nav:9", "plain") +
     "</div>" + btn("Edit route","segments") + (p.segments ? "<p>Each bar shows overnight stays. Select a route to use it.</p>" : "<p>Nights follow the first city each day until you set a route.</p>") +
     routes() +
     (p.scenarios? '<div class="compareGrid">'+t.plans.map((plan,i)=>{
@@ -530,7 +486,7 @@ function itinerary() {
         let end = 0;
         return `<article data-day="${d}"><div class="heading"><h3>${date(d)} · ${esc(stop?.city || events[0]?.city || (d===p.end ? "Departure" : "Open day"))}</h3>${btn("+ Event", "event:" + d)}</div>
  <p>${esc(stays.map((x) => x.name).join(" + ") || (d === p.end ? "Departure day" : "Stay undecided"))}${minutes ? " · "+minutes+" min scheduled":""}</p>
- ${events.length?"":"<p>Open day · Sleep in, wander or rest.</p>"}
+ ${events.length?"":"<p>Open day · Sleep in, order in or rest.</p>"}
  ${events
    .map((x) => {
      const i = p.items.indexOf(x),
@@ -575,7 +531,7 @@ function searchLink(x, k) {
             group_adults: people,
             no_rooms: x.rooms || 1,
             group_children: 0,
-            selected_currency: view === 9 ? "USD" : t.currency,
+            selected_currency: t.currency,
           }),
         "Booking",
       ) +
@@ -616,7 +572,7 @@ function searchLink(x, k) {
       "https://www.google.com/travel/flights?q=" +
         enc(q) +
         "&curr=" +
-        (view === 9 ? "USD" : t.currency),
+        (t.currency),
       "Google Flights",
     ) +
     " " +
@@ -717,17 +673,21 @@ function checklist() {
       .join("")
   );
 }
+function legacySample(x) {
+  return x.sample || x.cityOption || ["vietnam-2027","tokyo-vietnam"].includes(x.template);
+}
+function tripLabel(x,i) {
+  return legacySample(x) && x!==t ? "Archived trip "+(i+1)+" · "+range(x.plans[x.active]) : x.name;
+}
 function library() {
   return (
     "<h2>My trips</h2>" + btn("Vietnam 2027 sample","vietnam","primary") +
-    btn("Compare cities", "nav:9", "plain") +
-    btn("Tokyo + Vietnam sample", "combined", "plain") +
     state.trips
       .map(
         (x, i) =>
           "<article>" +
           row(
-            "<h3>" + esc(x.name) + "</h3>",
+            "<h3>" + esc(tripLabel(x,i)) + "</h3>",
             btn("Open", "open:" + i),
             btn("Duplicate", "duplicate:" + i),
             btn("Delete", "delete:" + i),
@@ -740,7 +700,6 @@ function library() {
       btn("Settings", "settings"),
       btn("Export JSON", "export"),
       btn("Print itinerary & costs", "print"),
-      btn("Ho Chi Minh City only", "chooseCity:0:12"),
     ) +
     '<p>Backups include private notes. Save yours before clearing browser data. Imports add a separate trip.</p><label>Import trip JSON<input type="file" id="file" accept=".json"></label><h2>Import CSV</h2><p>Use the trip currency. Include name, city, notes and url. Activities can include category and minutes. Quotes need start, people, amount and basis (Group or Person). Hotels require end and rooms, with Group or Night basis. Use YYYY-MM-DD dates. Add checked, details and status for price history.</p><select id="collection" aria-label="Import into"><option value="places">Activities</option><option value="flights">Flights</option><option value="hotels">Hotels</option></select><input type="file" id="csvfile" aria-label="Import CSV" accept=".csv">'
   );
@@ -1364,22 +1323,8 @@ document.addEventListener("click", (e) => {
         return document
           .querySelector('[data-day="' + k + '"]')
           .scrollIntoView();
-      case "length":
-        lengthMode = i;
-        return render();
-      case "chooseCity": {
-        const trip = cityTrip(cities[i], +j, seed);
-        const index = state.trips.findIndex(
-          (x) => x.indoorFirst && x.cityOption === trip.cityOption,
-        );
-        change(() => {
-          if (index === -1) addTrip(trip);
-          else state.current = index;
-        });
-        return nav(0);
-      }
       case "nav":
-        return nav(i === 5 && view === 9 ? 9 : i);
+        return nav(i);
       case "close":
         return dialog.close();
       case "undo": {
@@ -1440,7 +1385,7 @@ document.addEventListener("click", (e) => {
           });
         break;
       case "vietnam": {
-        const index = state.trips.findIndex(x=>x.template==="vietnam-2027");
+        const index = state.trips.findIndex(x=>x.template==="city-dates-2027");
         change(()=>index<0 ? addTrip(vietnamTrip(seed)) : state.current=index);
         return nav(0);
       }
@@ -1448,11 +1393,6 @@ document.addEventListener("click", (e) => {
         change(()=>{ t.active=t.plans.push(variantPlan(t,p,{end:"2027-03-07",name:"Return Mar 7"}))-1; });
         return nav(5);
       case "segments": return editSegments();
-      case "combined": {
-        const index = state.trips.findIndex(x => x.indoorFirst && x.template === "tokyo-vietnam");
-        change(() => index === -1 ? addTrip(tokyoVietnamTrip(seed)) : state.current = index);
-        return nav(0);
-      }
       case "print": {
         let old = view;
         view = 2;
@@ -1614,7 +1554,14 @@ try {
   if (state.version !== 1) throw Error();
   state.trips.forEach(trip => migrateTrip(validate(trip), seed));
   state.trips.forEach(validate);
-  if (location.hash === "#cities") view = 9;
+  // Superseded templates remain available by explicit selection in My trips.
+  if (!state.cityDates && legacySample(state.trips[state.current])) {
+    const index=state.trips.findIndex(x=>x.template==="city-dates-2027");
+    if(index<0) addTrip(vietnamTrip(seed));
+    else state.current=index;
+  }
+  state.cityDates=true;
+  if (location.hash === "#cities") view = 5;
   render();
   if ("serviceWorker" in navigator)
     navigator.serviceWorker.register("sw.js").catch(() => {});
@@ -1668,16 +1615,6 @@ function editSegments() {
   };
   grid.after(more);
   grid.querySelectorAll('[name^="stop"]').forEach(el=>el.setAttribute("list","cities"));
-  if(p.scenarios) {
-    const select=document.createElement("select");
-    select.setAttribute("aria-label","Swap island");
-    select.innerHTML='<option value="">Swap island stay…</option>'+["Đà Nẵng","Hội An","Hanoi","Saigon"].map(c=>"<option>"+c+"</option>").join("");
-    const target=[...grid.querySelectorAll("input")].find(el=>el.value==="Phú Quốc");
-    if(target) {
-      select.onchange=()=>{if(select.value) target.value=select.value;};
-      more.after(select);
-    }
-  }
 }
 function picture(x) {
   return Object.hasOwn(photos,x.photo) ? '<img loading="lazy" class="snapshot" src="photos/'+esc(x.photo)+'.jpg" alt="'+esc(["pho","rice","banh","coffee"].includes(x.photo)?"Example of the dish or drink":x.name)+'">' : "";
@@ -1686,7 +1623,7 @@ function placeFacts(x) {
   const lines=[x.hours || "Hours unknown",x.booking || "Check booking and availability with venue"];
   if (known(x.amount)) lines.push(fmt(price(x,p)/p.people)+" each");
   if (known(x.vnd)) lines.push(x.vnd.toLocaleString()+" ₫ each · "+(x.vnd*p.people).toLocaleString()+" ₫ party");
-  if (p.scenarios && !x.custom && x.id<=67) lines.push(x.observed ? "Published information checked Dec 27, 2026. Reconfirm for 2027." : "Planning idea · timing and prices unverified");
+  if (p.scenarios && !x.custom && x.id<=70) lines.push(x.observed ? "Published information checked Dec 27, 2026. Reconfirm for 2027." : "Planning idea · timing and prices unverified");
   let credit="";
   if(Object.hasOwn(photos,x.photo)) {
     const [file,author,license]=photos[x.photo];
@@ -1700,7 +1637,7 @@ function fx() {
 }
 function practical() {
   return `<details class="guides"><summary>Before you go · Vietnam</summary>
-  <p>February and March are typically hot and drier in the south. Keep midday for cafés and check wind and sea conditions locally. ${link("https://vietnam.travel/things-to-do/weather-and-climate-vietnam/","Climate")}</p>
+  <p>February and March are typically hot and drier in the south. Plan indoor afternoons and use short rides between shops. Hanoi can be cooler and drizzly. ${link("https://vietnam.travel/things-to-do/weather-and-climate-vietnam/","Climate")}</p>
   <p>Check each traveler’s nationality and passport type separately. For a US tourist passport, allow at least six months’ validity from entry and obtain a visa in advance. The listed single-entry e-visa fee is $25 per applicant. No nationality assumed. ${link("https://mofa.gov.vn/vi/tin-chi-tiet/chi-tiet/viet-nam-39-s-visa-exemption-list-57163-596.html","Exemptions")} ${link("https://evisa.gov.vn/","Immigration")} ${link("https://vn.usembassy.gov/vietnamese-visas-and-entry-exit/","US Embassy")} ${link("https://travel.state.gov/en/international-travel/travel-advisories/vietnam.html","Passport guidance")}</p>
   <p>Check that your phone is unlocked for a local SIM or eSIM. Install Grab before landing and follow pickup signs for your terminal. Carry small đồng notes for markets and ask about card fees at hotels. ${link("https://www.grab.com/vn/blog/huong-dan-don-tra-grabcar-tai-ga-quoc-noi-nha-ga-t3-san-bay-tan-son-nhat/","SGN T3 pickup")} ${link("https://vietnam.travel/things-to-do/currency-and-payments-vietnam/","Payments")}</p>
   <small>Checked Dec 27, 2026 · confirm before travel. ${fx()}</small></details>`;
@@ -1711,14 +1648,14 @@ function routeGuide() {
   if(!last) return "";
   const url="https://www.google.com/maps/dir/?api=1&"+new URLSearchParams({origin:stops[0].city,destination:last.city,waypoints:stops.slice(1,-1).map(s=>s.city).join("|")});
   return '<div class="routeNote">'+row("<b>"+esc(stops.map(s=>s.city).join(" → "))+"</b>",stops.length>1?link(url,"Route map"):maps({name:last.city}),btn("Print","print"))+
-    (p.scenarios ? "<p>Local time · ICT (UTC+7). "+(last.city==="Saigon" && stops.length>1?last.count+" mainland nights before flying home. ":last.city==="Phú Quốc"?"No mainland buffer. ":"")+"Swap the island for Hội An via Đà Nẵng or opt into Hanoi in Edit route. Bến Tre works as a day trip.</p>":"")+"</div>";
+    (p.scenarios ? "<p>Local time · ICT (UTC+7). Check opening hours before booking a ride.</p>":"")+"</div>";
 }
 function hotelLinks(x,i) {
   return stays(p).map((s,j)=>s.city===x.city ? row("<b>"+range(s)+"</b>",searchLink({...x,...s,people:p.people,rooms:p.hotelsQuery?.rooms||1},"hotels"),btn("Save stay","rate:"+i+":"+j)):"").join("") || "<small>Outside route</small>";
 }
 function travelPanel(flight,q) {
   if(!flight) return `<article><h3>Compare stays</h3><p>${p.people} travelers · ${p.hotelsQuery?.rooms||1} room(s). Property leads checked Dec 27, 2026. All-in rates, room availability, cancellation and included breakfast unknown. Use Save stay to keep each dated offer.</p>
-    ${stays(p).some(s=>s.city==="Phú Quốc")?"<p>Estimated PQC rides · Long Beach 10–25 min for cafés and sunsets, Ông Lang 30–50 min for quieter coves, Gành Dầu 50–75 min. Check shuttles.</p>":""}</article>`;
+</article>`;
   const chosen=p.costs.find(x=>x.type==="Flight" && !["Domestic","Other"].includes(x.scope) && !x.review && x.homeArrival && price(x,p)!==null);
   const atl=t.origin==="ATL";
   const zone=atl ? " · "+new Intl.DateTimeFormat("en-US",{timeZone:"America/New_York",timeZoneName:"short"}).formatToParts(new Date(q.start+"T12:00:00Z")).find(x=>x.type==="timeZoneName").value : " local";

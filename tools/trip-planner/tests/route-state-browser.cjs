@@ -27,7 +27,7 @@ async function run() {
     generic.plans[0].flightsQuery = {name:"ATL → HND",start:"2027-02-23",end:"",people:2,cabin:"Economy"};
     generic.flights = [{...generic.plans[0].flightsQuery,amount:650,basis:"Group",status:"Historical",checked:"2026-12-25"},
       {...generic.plans[0].flightsQuery,name:"SFO → HND",amount:500,basis:"Group",status:"Historical",checked:"2026-12-25"}];
-    const fixture = {version:1,current:0,trips:[tokyoVietnamTrip(seed),generic]};
+    const fixture = {cityDates:true,version:1,current:0,trips:[tokyoVietnamTrip(seed),generic]};
     for (const width of [390, 1360]) {
       const page = await browser.newPage({viewport:{width,height:844}});
       page.on("dialog",d=>d.accept());

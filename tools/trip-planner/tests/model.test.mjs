@@ -167,7 +167,7 @@ test("generic multi-city preset includes dated observed quotes but leaves unveri
 });
 test("actual application renders matching warnings and rejects stale quote without mutating plan", async()=>{
   const seed=sample(), t=sample();
-  let saved=JSON.stringify({version:1,current:0,trips:[t,tokyoVietnamTrip(seed)]});
+  let saved=JSON.stringify({cityDates:true,version:1,current:0,trips:[t,tokyoVietnamTrip(seed)]});
   const app={innerHTML:""},noop=()=>{};
   const values={fetch:async()=>({json:async()=>seed}),document:{querySelector:s=>s==="#app"?app:{},addEventListener:noop},
     location:{hash:""},localStorage:{getItem:()=>saved,setItem:(_,v)=>saved=v},confirm:()=>true,matchMedia:()=>({matches:true}),window:{scrollTo:noop}};
@@ -329,28 +329,28 @@ import {vietnamTrip} from "../cities.mjs";
 import {stays,syncRoute} from "../model.mjs";
 const vietnam = () => validate(vietnamTrip(JSON.parse(readFileSync(new URL("../vietnam.json",import.meta.url)))));
 test("Vietnam is isolated from old quotes, generic trips and other variants",()=>{
-  const t=vietnam(), [p,short,city]=t.plans;
-  assert.doesNotMatch(JSON.stringify(t),/TYO|NRT|Tokyo|Japan/i);
+  const t=vietnam(), [city,p]=t.plans;
+  assert.doesNotMatch(JSON.stringify(t),/TYO|NRT|Tokyo|Japan|Phú Quốc|PQC|beach|Outdoor/i);
   assert.deepEqual(t.flights,[]);
-  assert.deepEqual(stays(p).map(s=>[s.start,s.count]),[["2027-02-24",3],["2027-02-27",4],["2027-03-03",5]]);
-  assert.deepEqual(stays(short).map(s=>s.count),[3,2,7]);
-  assert.equal(summary(p).low,2657.22);
+  assert.deepEqual(stays(p).map(s=>[s.start,s.count]),[["2027-02-24",4],["2027-02-28",3],["2027-03-03",5]]);
+  assert.deepEqual(stays(city).map(s=>s.count),[12]);
+  assert.equal(summary(p).low,2511.32);
   assert.equal(summary(p).gaps,12);
   assert.equal(summary(p).rows.filter(x=>x.computed && !x.amount).length,3);
   assert.equal(summary(city).rows.some(x=>x.name.includes("PQC")),false);
   p.segments[0].city="New";
-  assert.equal(short.segments[0].city,"Saigon");
+  assert.equal(city.segments[0].city,"Saigon");
   const other=validate(blank("Test","2027-01-01","2027-01-02",1,"EUR","CDG",""));
   assert.equal(summary(other.plans[0]).rows.length,0);
   assert.equal(other.dest.length,0);
 });
-test("a delayed arrival keeps the island dates, return and mainland buffer",()=>{
-  const t=vietnam(),p=t.plans[0];
+test("a delayed arrival keeps the Hanoi dates and return buffer",()=>{
+  const t=vietnam(),p=t.plans[1];
   const q=variantPlan(t,p,{start:"2027-02-25"});
-  assert.deepEqual(stays(q).map(s=>s.count),[2,4,5]);
+  assert.deepEqual(stays(q).map(s=>s.count),[3,3,5]);
   assert.equal(q.flightsQuery.start,"2027-02-23");
-  assert.deepEqual(q.items.filter(x=>x.routeTransfer).map(x=>x.start),["2027-02-27","2027-03-03"]);
-  assert.deepEqual(stays(variantPlan(t,p,{end:"2027-03-07"})).map(x=>x.count),[3,4,4]);
+  assert.deepEqual(q.items.filter(x=>x.routeTransfer).map(x=>x.start),["2027-02-28","2027-03-03"]);
+  assert.deepEqual(stays(variantPlan(t,p,{end:"2027-03-07"})).map(x=>x.count),[4,3,4]);
   assert.deepEqual(stays(variantPlan(t,p,{end:"2027-02-26"})).map(x=>x.count),[2]);
   assert.equal(nights(p.start,p.end),12);
   assert.equal(nights("2027-03-13","2027-03-15"),2);
@@ -359,16 +359,16 @@ test("a delayed arrival keeps the island dates, return and mainland buffer",()=>
   assert.deepEqual(validate(JSON.parse(JSON.stringify(t))),t);
 });
 test("arrival, baggage, origin, airport, cabin, route removal and return affect eligibility",()=>{
-  const t=vietnam(),p=t.plans[0];
+  const t=vietnam(),p=t.plans[1];
   p.flightsQuery.bags=1;
   const x={...p.flightsQuery,arrival:p.start,homeArrival:"2027-03-09",amount:3000};
   assert.equal(quoteMatch(x,t,p).state,"match");
   for(const change of [{bags:0},{cabin:"First"},{homeArrival:"2027-03-07"},{arrival:"2027-02-25"},{people:1},{end:"2027-03-07"}])
     assert.equal(quoteMatch({...x,...change},t,p).state,"mismatch");
-  const leg={name:"SGN → PQC",start:"2027-02-27",people:2,cabin:"Economy",bags:1,scope:"Domestic"};
+  const leg={name:"SGN → HAN",start:"2027-02-28",people:2,cabin:"Economy",bags:1,scope:"Domestic"};
   assert.equal(quoteMatch(leg,t,p).state,"match");
   assert.equal(quoteMatch({...leg,start:"2027-03-04"},t,p).state,"mismatch");
-  p.segments[1].city="Hội An"; syncRoute(t,p);
+  t.dest.push({name:"Hội An",airport:"DAD"}); p.segments[1].city="Hội An"; syncRoute(t,p);
   assert.equal(quoteMatch(leg,t,p).state,"mismatch");
   assert.equal(p.items.find(x=>x.routeTransfer).name,"SGN → DAD");
   p.segments=[{city:"Saigon",count:12}]; syncRoute(t,p);
@@ -380,19 +380,19 @@ test("arrival, baggage, origin, airport, cabin, route removal and return affect 
   assert.equal(p.flightsQuery.name,"JFK ↔ HAN");
 });
 test("lodging covers only matching rooms and nights, independent of day outings",()=>{
-  const t=vietnam(),p=t.plans[0];
-  const hotel={name:"Test",city:"Saigon",people:2,rooms:1,start:p.start,end:"2027-02-27",type:"Hotel",basis:"Night",amount:50};
+  const t=vietnam(),p=t.plans[1];
+  const hotel={name:"Test",city:"Saigon",people:2,rooms:1,start:p.start,end:"2027-02-28",type:"Hotel",basis:"Night",amount:50};
   p.items.unshift({name:"Excursion",city:"Bến Tre",start:p.start});
   assert.equal(quoteMatch(hotel,t,p,true).state,"match");
-  assert.equal(quoteMatch({...hotel,end:"2027-02-28"},t,p,true).state,"mismatch");
+  assert.equal(quoteMatch({...hotel,end:"2027-03-01"},t,p,true).state,"mismatch");
   p.costs.push(hotel);
-  assert.equal(summary(p).gaps,9);
-  assert.equal(summary(p).low,2627.22);
+  assert.equal(summary(p).gaps,8);
+  assert.equal(summary(p).low,2471.32);
   p.hotelsQuery={name:"Saigon",start:p.start,end:hotel.end,rooms:2,people:2};
   assert.equal(quoteMatch(hotel,t,p,true).state,"mismatch");
   migrateTrip(t,{});
   assert.equal(summary(p).gaps,12);
-  assert.equal(summary(p).low,3517.22);
+  assert.equal(summary(p).low,3231.32);
   p.scenarios="Value";
   assert.ok(summary(p).low<3517);
 });

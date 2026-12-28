@@ -618,10 +618,12 @@ export function syncRoute(t,p) {
     if (!i) continue;
     const from = code(legs[i-1]), to = code(s);
     const flight = !!(p.scenarios && from && to && from!==to && [from,to].every(v=>["SGN","DAD","PQC","HAN"].includes(v)));
+    const hanoi = flight && [from,to].sort().join() === "HAN,SGN";
     const island = flight && [from,to].sort().join() === "PQC,SGN";
     p.items.push({name:flight ? from+" → "+to : legs[i-1].city+" → "+s.city,
       city:s.city, start:s.start, type:"Transfer", status:"Idea", routeTransfer:true,
-      included:flight, minutes:island ? 300 : "", notes:island ?
+      included:flight, minutes:hanoi ? 360 : island ? 300 : "", notes:hanoi ?
+      "Set aside about 6 hours door to door for rides, airport time and the flight. Keep the rest of the day open." : island ?
       "Allow 4–6 h hotel to hotel including rides, bag drop, security and baggage claim. Confirm terminal and check-in deadline." :
       "Confirm travel time, transport and luggage."});
   }
