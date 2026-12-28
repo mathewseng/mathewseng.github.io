@@ -1612,9 +1612,9 @@
       "name": "Trip Explorer",
       "path": "/tools/trip-planner/",
       "category": "tools",
-      "description": "A day-by-day guide to Tokyo and Ho Chi Minh City with indoor activities, alternatives and costs.",
+      "description": "Explore Vietnam or build your own trip. Compare routes, flights, hotels and daily costs.",
       "created": "2026-12-25",
-      "updated": "2026-12-25",
+      "updated": "2026-12-27",
       "historyPath": "tools/trip-planner/index.html",
       "sourcePaths": [
         "tools/trip-planner/"

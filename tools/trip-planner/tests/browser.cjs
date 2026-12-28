@@ -19,6 +19,7 @@ const server = http.createServer((req, res) => {
       js: "text/javascript",
       mjs: "text/javascript",
       css: "text/css",
+      jpg: "image/jpeg",
       svg: "image/svg+xml",
       json: "application/json",
     }[file.split(".").pop()] || "text/html",
@@ -62,36 +63,73 @@ async function run() {
       await page.goto(base + "/tools/trip-planner/");
       await page.locator("h1").waitFor();
       await page.waitForLoadState("networkidle");
-      await page.screenshot({
-        path: "/tmp/trip-" + width + ".png",
-        fullPage: width > 400,
-      });
+      if (process.env.CAPTURES && [390,1360].includes(width))
+        await page.screenshot({path:path.join(process.env.CAPTURES,"vietnam-"+width+".png")});
       await check();
-      assert.equal(await page.locator(".day").count(),14);
-      assert.match(await page.innerText("#costs"),/6,102.50.*7,326.50/);
-      assert.doesNotMatch(await page.innerText("main"),/Phú Quốc|beach/i);
-      await page.locator("#japan summary").nth(2).click();
-      assert.match(await page.innerText("#tokyo"),/Another option/);
-      await page.getByRole("link",{name:"Ho Chi Minh City",exact:true}).click();
-      await page.locator("#vietnam summary").nth(1).click();
+      assert.equal(await page.innerText("h1"),"Vietnam");
+      assert.doesNotMatch(await page.innerText("main"),/Tokyo|Japan/);
+      assert.match(await page.innerText(".journey"),/4 nights/);
+      await click("View itinerary →");
+      assert.equal(await page.locator("[data-day]").count(),13);
+      assert.match(await page.innerText('[data-day="2027-02-27"]'),/SGN → PQC/);
       await check();
-      if(width===390)await page.screenshot({path:"/tmp/trip-saigon.png"});
-      await page.getByRole("link",{name:"Costs",exact:true}).click();
-      await page.getByText("Hotel options",{exact:true}).click();
-      assert.match(await page.innerText("#costs"),/Sanouva Saigon/);
-      await page.getByText("Planner & saved trips →").click();
+      await click("Hotels");
+      assert.equal(await page.locator('[data-act^="rate:0:"]').count(),2);
+      await check();
+      await page.locator('[data-act="rate:0:2"]').click();
+      assert.equal(await page.inputValue("form [name=start]"),"2027-03-03");
+      assert.equal(await page.inputValue("form [name=end]"),"2027-03-08");
+      await click("Cancel");
+      await click("Flights");
+      assert.match(await page.innerText("main"),/arrival unknown/);
+      if (width===390 || width===1360) {
+        await click("+ Add quote");
+        await fill("amount","3000");
+        await fill("arrival","2027-02-24");
+        await fill("homeArrival","2027-03-09");
+        await fill("checked","2026-01-01");
+        await click("Save");
+        assert.match(await page.innerText("#results"),/Stale/);
+        page.once("dialog",d=>d.accept());
+        await click("Use quote");
+        assert.match(await page.innerText("main"),/5,657.22/);
+        await page.selectOption("#scenario","Value");
+        await click("Flights");
+        assert.match(await page.innerText("main"),/ATL Mar 9/);
+        if(width===390) await page.locator(".providers summary").first().click();
+        await click("Set route & dates");
+        await fill("bags","1");
+        await click("Save");
+        await click("Budget");
+        assert.match(await page.innerText("main"),/Plan no longer matches|Search changed/);
+        assert.equal(await page.inputValue("#scenario"),"Value");
+      }
+      await check();
+      await click("Explore");
+      await page.locator(".snapshot").first().evaluate(img=>img.decode());
+      await check();
+      await page.locator(".finder summary").click();
+      await page.selectOption("#tag","Shopping");
+      assert.match(await page.innerText("#results"),/DAWN/);
+      await click("Compare");
+      await click("Edit route");
+      await fill("count2","3");
+      await click("Save");
+      await page.locator("dialog").waitFor({state:"hidden"});
+      await page.reload();
+      await page.locator("h1").waitFor();
+      assert.match(await page.innerText(".journey"),/Mar 7/);
+      await page.evaluate(()=>localStorage.removeItem("trip-explorer-v1"));
+      await page.goto(base + "/tools/trip-planner/planner.html#cities");
       await page.locator(".cityTitle").first().waitFor();
+      await page.evaluate(()=>history.replaceState(null,"",location.pathname));
       assert.equal(await page.locator(".cityTitle").count(), 3);
       assert.doesNotMatch(await page.innerText("main"), /Phú Quốc/);
       await click("Tokyo + Vietnam");
       assert.doesNotMatch(await page.innerText("main"),/Phú Quốc|beach/i);
       await click("View itinerary →");
       assert.match(await page.innerText("main"),/Indoor days/);
-      if(width===390) {
-        await page.locator('[data-day="2027-03-02"]').scrollIntoViewIfNeeded();
-        await page.locator('[data-day="2027-03-02"]').evaluate(el=>el.scrollIntoView());
-        await page.screenshot({path:"/tmp/indoor.png"});
-      }
+
       await click("Undo");
       await click("Compare");
       await click("Compare cities");
@@ -147,11 +185,9 @@ async function run() {
         await click(tab);
         if (["Compare", "Budget", "Flights"].includes(tab)) {
           assert((await page.locator(".series").count()) > 0);
-          if (width === 390)
-            await page.screenshot({ path: "/tmp/trip-" + tab + ".png" });
+
         }
-        if (tab === "Explore" && width === 390)
-          await page.screenshot({ path: "/tmp/trip-Explore.png" });
+
         if (tab === "Hotels")
           assert.equal(await page.locator(".calendar span").count(), 12);
         await check();
@@ -171,8 +207,7 @@ async function run() {
       await click("+ Add to day");
       assert.equal(await page.locator(".choices button").count(), 13);
       await page.locator('.choices button[value="2027-02-25"]').click();
-      if (width === 390)
-        await page.screenshot({ path: "/tmp/trip-picker.png" });
+
       await click("Save");
       await click("View day");
       await check();

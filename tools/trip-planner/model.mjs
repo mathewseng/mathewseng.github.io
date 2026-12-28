@@ -171,6 +171,7 @@ export function price(x, p, high = false) {
 export function summary(p) {
   const rows = [
     ...p.costs,
+    ...allowances(p),
     ...p.items.filter(
       (x) => (x.type !== "Rest" && !x.included) || known(x.amount),
     ),
@@ -237,6 +238,9 @@ export function validate(t) {
       if (x.currency) check(/^[A-Z]{3}$/.test(x.currency));
       if (x.checked) check(date(x.checked));
       if (x.start) check(date(x.start));
+      if (x.arrival) check(date(x.arrival));
+      if (x.homeArrival) check(date(x.homeArrival));
+      if (known(x.bags)) check(Number.isInteger(x.bags) && x.bags>=0);
       if (x.end) check(date(x.end) && x.end >= x.start);
       if (x.type === "Hotel" || x.basis === "Night")
         check(count(x.rooms) && nights(x.start, x.end) > 0);
@@ -269,6 +273,13 @@ export function validate(t) {
         nights(p.start, p.end) <= 730 &&
         count(p.people),
     );
+    if (p.segments !== undefined) {
+      check(Array.isArray(p.segments) && p.segments.length && p.segments.every(s =>
+        typeof s.city==="string" && s.city.trim() && count(s.count)));
+      check(p.segments.reduce((sum,s)=>sum+s.count,0)===nights(p.start,p.end));
+    }
+    if (p.scenarios) check(p.segments && Object.hasOwn(scenarios,p.scenarios) && t.currency==="USD");
+    if (p.hotelsQuery?.rooms !== undefined) check(count(p.hotelsQuery.rooms));
     records(p.items);
     records(p.costs);
     records(p.tasks);
@@ -287,12 +298,13 @@ const cityKey = s => String(s || "").normalize("NFD").replace(/\p{M}/gu, "").toL
 const routeKey = s => String(s || "").toUpperCase().replace(/\s+/g, "").replace(/⇄|↔/g, "↔").replace(/->|→/g, "→");
 const cabinKey = x => String(x.cabin || (/\beconomy\b/i.test(x.details || "") ? "Economy" : "")).trim().toLowerCase();
 export function defaultFlightQuery(t, p) {
-  const first = t.dest[0]?.airport;
+  const airports=p.segments?.map(s=>t.dest.find(d=>d.name===s.city)?.airport);
+  const first = airports ? airports[0] : t.dest[0]?.airport;
   const lastTransfer = [...p.items].reverse().find(x => x.type === "Transfer" && /→\s*[A-Z]{3}\b/.test(x.name));
   const match = lastTransfer?.name.match(/\b([A-Z]{3})\s*→\s*([A-Z]{3})/);
-  const last = match?.[2] === t.origin ? match[1] : first;
+  const last = airports ? airports.at(-1) : match?.[2] === t.origin ? match[1] : first;
   const from = t.origin;
-  const start = t.sample || t.cityOption || t.template === "tokyo-vietnam" ? day(p.start, -1) : p.start;
+  const start = p.scenarios || t.sample || t.cityOption || t.template === "tokyo-vietnam" ? day(p.start, -1) : p.start;
   if (!from || !first) return undefined;
   return {name: last && last !== first ? from + " → " + first + " / " + last + " → " + from : from + " ↔ " + first,
     start, end: p.end, people: p.people, cabin: "Economy", currency: t.currency,
@@ -403,8 +415,12 @@ export function quoteMatch(x, t, p, hotel = false) {
   if (hotel) {
     if (!x.start || !x.end) unknown.push("stay dates");
     else if (x.start < p.start || x.end > p.end || x.start >= x.end) mismatch.push("stay dates");
-    if (p.hotelsQuery?.rooms) compare("rooms", x.rooms, p.hotelsQuery.rooms);
-    if (x.city && x.start && x.end && p.items.length && x.start >= p.start && x.end <= p.end) {
+    if (p.hotelsQuery?.rooms || p.scenarios) compare("rooms", x.rooms, p.hotelsQuery?.rooms || 1);
+    if (p.hotelsQuery?.roomType) compare("room type",x.roomType,p.hotelsQuery.roomType);
+    if (p.segments) {
+      if (!x.city) unknown.push("city");
+      else if (!stays(p).some(s=>cityKey(s.city)===cityKey(x.city) && s.start<=x.start && s.end>=x.end)) mismatch.push("overnight city or dates");
+    } else if (x.city && x.start && x.end && p.items.length && x.start >= p.start && x.end <= p.end) {
       for (let d=x.start; d<x.end; d=day(d,1)) {
         const cities=[...new Set(p.items.filter(y=>y.start===d && y.city).map(y=>cityKey(y.city)))];
         if (cities.length && !cities.includes(cityKey(x.city))) { mismatch.push("city on "+d); break; }
@@ -416,7 +432,7 @@ export function quoteMatch(x, t, p, hotel = false) {
     let q = p.flightsQuery || intended;
     if (x.scope === "Domestic" || x.scope === "Other") {
       const item = p.items.find(y => y.type === "Transfer" && routeKey(y.name.split("·")[0].trim()) === routeKey(x.route || x.name) && y.start === x.start);
-      if (item) q = {name: x.route || x.name, start: item.start, people: p.people, cabin: q?.cabin || "Economy"};
+      if (item) q = {name: x.route || x.name, start: item.start, people: p.people, cabin: q?.cabin || "Economy", bags:q?.bags};
       else mismatch.push("no matching transfer in itinerary");
     }
     if (!q) unknown.push("route and dates");
@@ -429,6 +445,15 @@ export function quoteMatch(x, t, p, hotel = false) {
       if (q.end || x.end) compare("return", x.end, q.end);
       if (q.legs || x.legs) compare("legs", routeKey(x.legs), routeKey(q.legs));
       compare("cabin", cabinKey(x), cabinKey(q));
+      if (known(q.bags)) compare("bags per passenger",x.bags,q.bags);
+      if (p.scenarios && !["Domestic","Other"].includes(x.scope)) {
+        compare("arrival in destination",x.arrival,p.start);
+        compare("return departure",x.end,p.end);
+        if (!x.homeArrival) unknown.push("arrival home");
+        if (x.arrival < x.start || x.homeArrival < x.end) mismatch.push("local arrival dates");
+        const expected = stays(p).map(s=>t.dest.find(d=>d.name===s.city)?.airport?.toUpperCase());
+        if (!expected[0] || !expected.at(-1) || !routeKey(q.name).includes(expected[0]) || !routeKey(q.name).includes(expected.at(-1))) mismatch.push("destination airports");
+      }
       if (q.preferences && !x.fees) unknown.push("fee/inclusion preferences");
     }
   }
@@ -472,6 +497,16 @@ export function variantPlan(t, original, edits) {
     }
   }
   q.tasks = q.tasks.map(y => ({...y, done: false}));
+  if (original.segments) {
+    q.segments = fitSegments(original,q.start,q.end);
+    if (q.flightsQuery?.autoRoute && q.start>=original.start && q.start<=day(original.start,1))
+      q.flightsQuery.start = original.flightsQuery.start;
+    // Keep optional outings on the same local date for a delayed arrival.
+    if (q.start===day(original.start,1) && q.end===original.end && original.scenarios) {
+      q.items=q.items.map(x=>x.routeTransfer || x.start===q.start ? x : {...x,start:day(x.start,-1)});
+    }
+    syncRoute(t,q);
+  }
   return q;
 }
 
@@ -530,4 +565,104 @@ export function parseCSV(text, kind) {
     }
     return x;
   });
+}
+
+// Local calendar dates, independent of the browser's UTC offset. Stays are
+// separate from activities so a day excursion cannot move a hotel night.
+export function stays(p) {
+  let start = p.start;
+  return (p.segments || []).map(({city,count}) => {
+    const end = day(start,count);
+    const stay = {city,count,start,end};
+    start = end;
+    return stay;
+  });
+}
+
+export function fitSegments(original,start,end) {
+  const result = structuredClone(original.segments);
+  let count = nights(start,end);
+  if (count < 1) throw Error("Choose at least one night for a route.");
+  // Keep intermediate check-ins fixed where possible. Reserve a final night.
+  if (result.length > 1) {
+    result[0].count = Math.max(1,result[0].count - nights(original.start,start));
+  }
+  const fitted = [];
+  for (const s of result.slice(0,-1)) {
+    if (count <= 1) break;
+    s.count = Math.min(s.count,count-1);
+    fitted.push(s);
+    count -= s.count;
+  }
+  const city = result.at(-1).city;
+  if (fitted.at(-1)?.city === city) fitted.at(-1).count += count;
+  else fitted.push({city,count});
+  return fitted;
+}
+
+export function syncRoute(t,p) {
+  if (!p.segments) return;
+  const legs = stays(p);
+  const code = s => t.dest.find(d=>d.name===s.city)?.airport?.trim().toUpperCase();
+  const first = code(legs[0]), last = code(legs.at(-1));
+  const q = p.flightsQuery;
+  if (q?.autoRoute) {
+    const home = t.origin.trim().toUpperCase();
+    q.name = first && last && home ? first===last ? home+" ↔ "+first : home+" → "+first+" / "+last+" → "+home : "Set airports";
+    q.legs = first && last && first!==last ? home+" → "+first+" "+q.start+"; "+last+" → "+home+" "+p.end : "";
+    q.end = p.end;
+    q.people = p.people;
+  }
+  p.items = p.items.filter(x=>!x.routeTransfer);
+  for (const [i,s] of legs.entries()) {
+    if (!i) continue;
+    const from = code(legs[i-1]), to = code(s);
+    const flight = !!(p.scenarios && from && to && from!==to && [from,to].every(v=>["SGN","DAD","PQC","HAN"].includes(v)));
+    const island = flight && [from,to].sort().join() === "PQC,SGN";
+    p.items.push({name:flight ? from+" → "+to : legs[i-1].city+" → "+s.city,
+      city:s.city, start:s.start, type:"Transfer", status:"Idea", routeTransfer:true,
+      included:flight, minutes:island ? 300 : "", notes:island ?
+      "Allow 4–6 h hotel to hotel including rides, bag drop, security and baggage claim. Confirm terminal and check-in deadline." :
+      "Confirm travel time, transport and luggage."});
+  }
+  p.items.sort((a,b)=>a.start.localeCompare(b.start)||Number(!!b.routeTransfer)-Number(!!a.routeTransfer));
+}
+
+// These are chosen spending limits in USD, never provider quotes. Derive
+// them at read time so changing rooms, covered dates or stops cannot leave
+// old amounts in a cloned plan.
+export const scenarios = {
+  Value:[35,55,18,6,8,12,6],
+  Balanced:[60,95,30,12,16,20,12],
+  Comfort:[110,180,55,22,32,35,22],
+};
+export function allowances(p) {
+  if (!p.scenarios) return [];
+  const [city,resort,food,rides,fun,transfer,reserve] = scenarios[p.scenarios];
+  const rooms = p.hotelsQuery?.rooms || 1;
+  const legs = stays(p);
+  const rows = [];
+  function add(name,amount,notes="") {
+    rows.push({name,amount,status:known(amount)?"Allowance":"Unknown",computed:true,notes});
+  }
+  const flights = p.costs.filter(x=>x.type==="Flight" && price(x,p)!==null);
+  if (!flights.some(x=>!["Domestic","Other"].includes(x.scope))) add("International flights","");
+  for (const x of p.items.filter(x=>x.routeTransfer && x.included)) {
+    if (!flights.some(y=>y.start===x.start && routeKey(y.route||y.name)===routeKey(x.name)))
+      add(x.name+" · "+x.start,"");
+  }
+  for (const s of legs) {
+    let open = 0;
+    for(let d=s.start;d<s.end;d=day(d,1))
+      if (!p.costs.some(x=>isCoveredStay(x) && x.start<=d && d<x.end)) open++;
+    const unit = s.city==="Phú Quốc" ? resort : city;
+    if(open) add("Lodging · "+s.city+" · "+s.start,open*rooms*unit,open+" uncovered nights × "+rooms+" room(s) × $"+unit);
+  }
+  const days = nights(p.start,p.end)+1;
+  add("Meals & coffee",food*days*p.people,"$"+food+" per person daily");
+  add("Local rides",rides*days,"Group per day $"+rides);
+  add("Airport rides",transfer*legs.length*2,"Two rides per stay, group allowance");
+  add("Other activities",fun*days*p.people,"Unscheduled extras only. Paid events are additional.");
+  add("Contingency",reserve*days*p.people);
+  return rows;
 }

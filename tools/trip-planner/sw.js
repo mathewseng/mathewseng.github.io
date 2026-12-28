@@ -1,13 +1,13 @@
-const cacheName = "trip-explorer-3";
+const cacheName = "trip-explorer-4";
 const files = [
   "./",
   "index.html",
   "planner.html",
-  "itinerary.css",
-  "itinerary.mjs",
   "app.js",
   "model.mjs",
   "cities.mjs",
+  "vietnam.mjs",
+  ...["palace","post","museum","market","pho","sao","coffee","banh","rice"].map(id=>"photos/"+id+".jpg"),
   "vietnam.json",
   "styles.css",
   "postcard.svg",
@@ -21,7 +21,7 @@ self.addEventListener("install", (e) =>
   e.waitUntil(caches.open(cacheName).then((c) => c.addAll(files))),
 );
 self.addEventListener("fetch", (e) => {
-  if (!files.some((f) => new URL(f, self.location).href === e.request.url))
+  if (!files.some((f) => new URL(f, self.location).href === e.request.url.split("#")[0]))
     return;
   e.respondWith(
     fetch(e.request)
