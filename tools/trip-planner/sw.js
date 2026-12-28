@@ -1,4 +1,4 @@
-const cacheName = "trip-explorer-6";
+const cacheName = "trip-explorer-7";
 const files = [
   "./",
   "index.html",
@@ -7,7 +7,7 @@ const files = [
   "model.mjs",
   "cities.mjs",
   "vietnam.mjs",
-  ...["palace","post","museum","market","pho","sao","coffee","banh","rice","egg","silk","puppet","pottery","bun"].map(id=>"photos/"+id+".jpg"),
+  ...["palace","post","museum","market","pho","sao","coffee","banh","rice","egg","silk","puppet","pottery","bun","opera"].map(id=>"photos/"+id+".jpg"),
   "vietnam.json",
   "styles.css",
   "postcard.svg",

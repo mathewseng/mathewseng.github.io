@@ -70,10 +70,15 @@ export const photos = {
     "Bun_thit_nuong.jpg",
     "Lưu Ly",
     "public"
+  ],
+  "opera": [
+    "%C3%93pera%2C_Ciudad_Ho_Chi_Minh%2C_Vietnam%2C_2013-08-14%2C_DD_01.JPG",
+    "Diego Delso",
+    "by-sa/3.0"
   ]
 };
 // Photos for sample ideas saved before these files were added.
-export const photoIds = {17:"egg",69:"silk",21:"puppet",68:"pottery",49:"bun"};
+export const photoIds = {17:"egg",69:"silk",21:"puppet",68:"pottery",49:"bun",12:"opera"};
 export const dong = 25701; // BNP Paribas Vietnam, central rate 25 Dec 2026
 const sg = "Saigon", hn = "Hanoi";
 const tourism = "https://vietnam.travel/place-to-go/southeastern-vietnam/ho-chi-minh-city/";

@@ -1623,3 +1623,41 @@ form.sheet { position: relative; }
 @media print {
   .daystrip, .dayActions, .dayCard .event .row, .unplanned { display: none !important; }
 }
+
+/* Icon-first facts: chips replace sentences */
+.facts { display: flex; flex-wrap: wrap; gap: 4px 6px; margin: 4px 0; }
+.fact { display: inline-flex; align-items: center; gap: 4px; max-width: 100%; padding: 3px 9px; border-radius: 999px; background: var(--wash); color: var(--plum); font-size: 12px; font-weight: 750; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fact.warn { background: color-mix(in srgb, var(--watermelon) 32%, var(--sheet)); white-space: normal; }
+.fact.slot { background: color-mix(in srgb, var(--family-blackjack) 34%, var(--sheet)); }
+.idea .facts { margin: 4px 10px 0; }
+.idea .kindBadge { position: absolute; left: 8px; top: 8px; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: var(--sheet); font-size: 17px; }
+.idea .ideaActions button[aria-label^="Details"] { flex: none; width: 44px; padding: 0; border: 0; border-radius: 50%; background: var(--wash); color: var(--berry); font-size: 18px; }
+.tip { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-size: 13px; }
+.dayHead { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 12px; align-items: center; margin-bottom: 8px; }
+.dateTile { display: grid; justify-items: center; width: 54px; padding: 6px 0; border-radius: 14px; background: var(--berry); color: var(--sheet); line-height: 1.1; }
+.dateTile b { font-size: 21px; }
+.dateTile small { color: inherit; font-size: 11px; font-weight: 750; }
+.dayHead h3 { margin: 0; }
+.dayCard .dayHead h3 small { display: block; }
+.meter { display: flex; gap: 3px; font-size: 19px; }
+.meter span { opacity: 0.25; }
+.meter .on { opacity: 1; }
+.daystrip .dots { height: 16px; font-size: 13px; line-height: 16px; letter-spacing: -1px; }
+.daystrip button { width: 52px; min-height: 68px; }
+.dayCard .event { grid-template-columns: 76px minmax(0, 1fr); }
+.dayCard .thumb, .dayCard .thumb .snapshot { width: 76px; height: 76px; }
+.dayCard .event h4 { margin: 2px 0 4px; font-size: 16px; }
+.tools { grid-column: 2; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.tools > button, .tools summary { display: grid; place-items: center; width: 44px; height: 44px; min-height: 44px; padding: 0; border: 0; border-radius: 50%; background: var(--wash); color: var(--plum); font-size: 17px; list-style: none; }
+.tools summary::-webkit-details-marker { display: none; }
+.tools details[open] { flex-basis: 100%; }
+.freeDay { display: grid; justify-items: center; gap: 2px; padding: 14px; border: 1.5px dashed var(--seam); border-radius: 16px; color: var(--quiet); font-weight: 750; }
+.freeDay span { font-size: 30px; line-height: 1.1; }
+.factList { display: grid; gap: 8px; margin: 12px 0; padding: 0; list-style: none; }
+.factList li { display: grid; grid-template-columns: 28px minmax(0, 1fr); align-items: start; font-size: 14px; }
+.tally { display: flex; flex-wrap: wrap; gap: 4px 10px; margin: 6px 0; font-weight: 800; font-size: 14px; }
+.tally > span { display: inline-flex; gap: 3px; align-items: center; }
+.tally > span > span { font-size: 18px; }
+@media print {
+  .tools, .meter { display: none !important; }
+}

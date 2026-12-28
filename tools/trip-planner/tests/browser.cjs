@@ -219,7 +219,7 @@ async function run() {
       await page
         .locator('[data-day="2027-02-25"] .event')
         .last()
-        .getByText("Edit")
+        .locator('[data-act^="edit:items"]')
         .click();
       await fill("start", "2027-02-28");
       await click("Save");
