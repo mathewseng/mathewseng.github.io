@@ -134,6 +134,63 @@ function ideas(seed) {
   return list.sort((a,b)=>rank(a)-rank(b));
 }
 
+// Refresh only the current Vietnam template, not archived island/Tokyo plans.
+// Keep the previous generated values so local edits and booked events survive.
+const auditDate = "2026-12-28";
+const toUSD = vnd => Math.round(vnd * 100 / dong) / 100;
+const ticketUpdates = [
+  {id:1, vnd:80000, oldVnd:80000, oldNotes:"Include the exhibition house. Check for state closures.",
+    oldURL:"https://dinhdoclap.gov.vn/en/contact/", url:"https://dinhdoclap.gov.vn/en/visiting-hours",
+    notes:"Palace + exhibition admission: 80,000 ₫ each, effective May 1, 2026. Palace-only tickets are 40,000 ₫. Check for state closures.",
+    hours:"Daily 07:00–18:00; second entrance 08:00–16:00."},
+  {id:2, vnd:60000, oldVnd:60000, oldNotes:"Tickets at the gate or online. The exhibits are intense. Leave the afternoon open.",
+    oldURL:"https://ticket.baotangchungtichchientranh.vn/terms-and-conditions-en.html", url:"https://ticket.baotangchungtichchientranh.vn/terms-and-conditions.html",
+    notes:"Standard adult admission: 60,000 ₫ each, effective Oct 1, 2026. Buy at the gate or online within 30 days. The exhibits are intense; leave the afternoon open."},
+  {id:12, vnd:800000, oldVnd:"", oldNotes:"Check the Saigon performance calendar before buying seats. No confirmed show for this trip.",
+    oldURL:"https://www.luneproduction.com/ao-show", url:"https://v2.luneproduction.com/ao-show?location_id=1",
+    notes:"Vietnamese bamboo circus at the Opera House. Published tickets start at 800,000 ₫ each; seat tier, date and availability vary. Check the performance calendar before booking.", priceQualifier:"From"},
+  {id:13, vnd:150000, oldVnd:90000, oldNotes:"Music cover only. Drinks extra. Confirm lineup and reserve ahead.",
+    oldURL:"https://www.barlegato.com/about", url:"https://www.barlegato.com/",
+    notes:"From Jan 1, 2027: 150,000 ₫ music cover per person, plus VAT and drinks. The earlier 90,000 ₫ rate ends Dec 31; confirm the lineup, tax and any early-bird offer before booking.", priceQualifier:"+ VAT"},
+];
+const waterbus = {
+  id:71, name:"Saigon Waterbus · Thảo Điền date", city:sg, area:"Bạch Đằng → Thảo Điền",
+  category:"Culture", tags:"Culture Romantic Riverside Shopping", minutes:180,
+  notes:"Ride from central Bạch Đằng pier to Thảo Điền (20 min each way), browse boutiques, stop for coffee or take photos, then ride back. 15,000 ₫ per person per direction; round trip is 30,000 ₫ each. Food and other transport extra. Choose a fair-weather day.",
+  url:"https://saigonwaterbus.com/dat-ve-truc-tuyen", priceSource:"https://saigonwaterbus.com/cau-hoi-thuong-gap",
+  hours:"Check departure times both ways. Arrive 15 min early.", booking:"Book each direction separately; tickets cannot be refunded.",
+  amount:toUSD(30000), vnd:30000, basis:"Person", observed:auditDate,
+};
+export function applySaigonActivityAudit(t) {
+  if (t.template !== "city-dates-2027" || t.currency !== "USD" || t.saigonActivityAudit === auditDate) return t;
+  for (const u of ticketUpdates) {
+    const x=t.places.find(y=>y.id===u.id);
+    const oldAmount=u.oldVnd==="" ? undefined : toUSD(u.oldVnd);
+    const oldBasis=u.oldVnd==="" ? undefined : "Person";
+    if (!x || x.custom || x.vnd!==u.oldVnd || x.amount!==oldAmount || x.basis!==oldBasis) continue;
+    const oldName=x.name;
+    Object.assign(x,{vnd:u.vnd,amount:toUSD(u.vnd),basis:"Person",observed:auditDate});
+    if (x.notes===u.oldNotes) x.notes=u.notes;
+    if (x.url===u.oldURL) x.url=u.url;
+    if (u.hours && x.hours==="Daily 07:00–18:00 per contact FAQ. Check last admission.") x.hours=u.hours;
+    if (u.priceQualifier) x.priceQualifier=u.priceQualifier;
+    // Update unbooked estimates that still match the old catalog price.
+    // Changes to dates, slots, custom notes, and paid/overridden prices stay intact.
+    for (const p of t.plans) for (const item of p.items) {
+      if (item.place!==u.id || item.name!==oldName || !["Idea","Planned"].includes(item.status) ||
+          (oldAmount===undefined ? ![undefined,""].includes(item.amount) : item.amount!==oldAmount) ||
+          (oldBasis===undefined ? ![undefined,"Group"].includes(item.basis) : item.basis!==oldBasis)) continue;
+      Object.assign(item,{amount:x.amount,basis:x.basis});
+      if (u.priceQualifier) item.priceQualifier=u.priceQualifier;
+      if (item.notes===u.oldNotes) item.notes=u.notes;
+      if (item.url===u.oldURL) item.url=u.url;
+    }
+  }
+  if (!t.places.some(x=>x.id===waterbus.id || x.name===waterbus.name)) t.places.splice(4,0,{...waterbus});
+  t.saigonActivityAudit=auditDate;
+  return t;
+}
+
 export function vietnamTrip(seed) {
   const t = blank("Vietnam", "2027-02-24", "2027-03-08", 2, "USD", "ATL", "");
   t.template="city-dates-2027";
@@ -177,5 +234,5 @@ export function vietnamTrip(seed) {
     syncRoute(t,p);
     return p;
   });
-  return t;
+  return applySaigonActivityAudit(t);
 }

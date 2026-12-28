@@ -27,7 +27,7 @@ const server = http.createServer((req, res) => {
   res.end(fs.readFileSync(file));
 });
 async function run() {
-  const browser = await chromium.launch();
+  const browser = await chromium.launch({executablePath:process.env.CHROMIUM_PATH || undefined});
   try {
     const live = process.env.LIVE;
     if (!live)
@@ -95,7 +95,7 @@ async function run() {
         assert.match(await page.innerText("#results"),/Stale/);
         page.once("dialog",d=>d.accept());
         await click("Use quote");
-        assert.match(await page.innerText("main"),/5,511.32/);
+        assert.match(await page.innerText("main"),/5,516/);
         await page.selectOption("#scenario","Value");
         await click("Flights");
         assert.match(await page.innerText("main"),/ATL Mar 9/);
@@ -110,6 +110,22 @@ async function run() {
       await check();
       await click("Explore");
       await page.locator("img.snapshot").first().evaluate(img=>img.decode());
+      await page.fill("#search","Waterbus");
+      const waterbus=page.locator("#results .idea");
+      assert.equal(await waterbus.count(),1);
+      assert.match(await waterbus.innerText(),/Saigon Waterbus/);
+      await waterbus.locator(".shot").click();
+      assert.match(await page.innerText("form.sheet"),/30,000 ₫/);
+      assert.match(await page.innerText("form.sheet"),/2026-12-28/);
+      assert.match(await page.innerText("form.sheet"),/20 min each way/);
+      assert.equal(await page.getByRole("link",{name:"Fare source ↗"}).getAttribute("href"),"https://saigonwaterbus.com/cau-hoi-thuong-gap");
+      await page.locator(".closeSheet").click();
+      await page.fill("#search","Legato");
+      await page.locator("#results .idea .shot").click();
+      assert.match(await page.innerText("form.sheet"),/150,000 ₫.*\+ VAT/);
+      await page.locator(".closeSheet").click();
+      await page.fill("#search","");
+
       await check();
       await page.locator(".finder summary").click();
       await page.selectOption("#tag","Shopping");

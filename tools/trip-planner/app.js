@@ -64,6 +64,7 @@ const tool = (glyph, label, action) =>
   `<button type="button" data-act="${esc(action)}" aria-label="${esc(label)}" title="${esc(label)}"><span aria-hidden="true">${glyph}</span></button>`;
 const itemIcon = (y) => icon((y.place != null && t.places.find((z) => z.id === y.place)) || y);
 const cash = (x, plan = p) => !x.currency || x.currency === t.currency ? fmt(price(x, plan)) : x.currency + " " + x.amount;
+const ticketPrice = (x, value) => x.priceQualifier === "From" ? "From " + value : x.priceQualifier === "+ VAT" ? value + " + VAT" : value;
 const range = (x) => date(x.start) + " – " + date(x.end);
 const today = () => new Date().toISOString().slice(0, 10);
 const freshness = x => !x.checked ? "No check date" : x.checked === today() ? "Observed today · recheck before booking" :
@@ -464,7 +465,7 @@ function results(k) {
             const where = x.area?.split(" · ").at(-1) || x.city || "";
             return `<article class="idea"><button type="button" class="shot" data-act="place:${i}" aria-label="Details for ${esc(x.name)}">${picture(x)}${photoOf(x) ? '<span class="kindBadge" aria-hidden="true">' + icon(x) + "</span>" : ""}${on.length ? '<span class="onDay">✓ ' + esc(on.join(", ")) + "</span>" : ""}</button>
            <button class="star" data-act="star:${a}" aria-pressed="${!!x.star}" aria-label="Save ${esc(x.name)}">${x.star ? "♥" : "♡"}</button>
-           <h3>${esc(x.name)}</h3><div class="facts">${where ? fact("📍", where) : ""}${x.minutes ? fact("⏱", dur(+x.minutes)) : ""}${known(x.amount) ? fact("💵", cash(x)) : ""}</div>
+           <h3>${esc(x.name)}</h3><div class="facts">${where ? fact("📍", where) : ""}${x.minutes ? fact("⏱", dur(+x.minutes)) : ""}${known(x.amount) ? fact("💵", ticketPrice(x,cash(x))) : ""}</div>
            <div class="ideaActions">${fillDay && p.items.some((y) => y.place === x.id && y.start === fillDay) ? '<button type="button" class="add" disabled>✓ Added</button>' : `<button type="button" class="add" data-act="${fillDay ? "addDay:" + i + ":" + fillDay : "schedule:" + i}" aria-label="Add ${esc(x.name)} to ${fillDay ? date(fillDay) : "a day"}">+ Add</button>`}${tool("ⓘ", "Details for " + x.name, "place:" + i)}</div></article>`;
           }
           const match = quoteMatch(x, t, p, !flight);
@@ -481,11 +482,18 @@ function results(k) {
     (k === "places" ? '<p class="empty">Nothing here yet. Try another category or ' + (saved ? "tap ♡ on ideas you like." : "clear the search.") + "</p>" : "<p>No matches. Add a new record or clear your filters.</p>")
   );
 }
+function cityTicketPreview() {
+  if (t.template !== "city-dates-2027" || t.currency !== "USD") return "";
+  const tickets=[1,2,71,12].map(id=>t.places.find(x=>x.id===id));
+  if (!tickets.every(x=>x?.observed==="2026-12-28" && !x.custom && known(x.amount))) return "";
+  const subtotal=tickets.reduce((sum,x)=>sum+Math.round(price(x,p)*100),0)/100;
+  return '<details class="guides"><summary>Saigon ticket audit · from '+fmt(subtotal)+' for '+p.people+'</summary><p>'+tickets.map(x=>esc(x.name)+": "+ticketPrice(x,cash(x))).join(" · ")+'</p><p>Optional activities, not automatically added to the itinerary or budget. Published prices checked Dec 28, 2026; meals, rides and other extras excluded. Reconfirm before travel.</p></details>';
+}
 function explore() {
   const n = fillDay ? p.items.filter((x) => x.start === fillDay && !x.routeTransfer).length : 0;
   return `<div class="heading"><h2 id="places">${fillDay ? "Pick ideas" : "Explore"}</h2>${btn("+ Activity", "add:places", "plain")}</div>
   ${fillDay ? `<div class="fillbar" role="status"><span>Adding to <b>${weekday(fillDay)}, ${date(fillDay)}</b> · ${n} planned</span>${btn("Done", "showDay:" + fillDay, "primary")}</div>` : t.places.length ? "" : ""}
-  ${controls("places")}<div class="grid ideas" id="results">${results("places")}</div>
+  ${fillDay ? "" : cityTicketPreview()}${controls("places")}<div class="grid ideas" id="results">${results("places")}</div>
   <details class="guides" ${t.dest.length ? "" : "open"}><summary>Destination guides</summary><div class="heading"><h2>Where to?</h2>${btn("+ City", "add:dest")}</div><div class="grid destinations">${t.dest.map((x, i) => `<article>${t.sample && i < 6 ? '<span aria-hidden="true" class="stamp" style="background-position:' + i * 20 + '% center"></span>' : ""}<small>${esc(x.airport)}</small><h3>${esc(x.name)}</h3><p>${esc(x.notes)}</p>${row(maps(x), link(x.url, "Guide"), link(x.climate, "Climate"), btn("Explore", "focus:" + i), btn("Edit", "edit:dest:" + i))}</article>`).join("")}</div>
 </details>
   ${p.scenarios ? "<small>Times are estimates. Food photos illustrate dishes. "+fx()+"</small>":""}`;
@@ -509,8 +517,8 @@ function sheet(i, full) {
   form.onsubmit = (e) => e.preventDefault();
   form.innerHTML = `<button type="button" class="closeSheet" data-act="close" aria-label="Close">✕</button>
   ${full ? picture(x) : ""}<h2>${esc(x.name)}</h2>
-  <div class="facts">${x.category ? fact(icon(x), x.category) : ""}${x.minutes ? fact("⏱", dur(+x.minutes)) : ""}${known(x.amount) ? fact("💵", cash(x) + " for " + p.people) : ""}</div>
-  ${full ? `<p>${esc(x.notes)}</p>${placeFacts(x)}${row(maps(x), link(x.url, "Website"), btn(x.star ? "♥ Saved" : "♡ Save", "star:places:" + i), btn("Edit", "edit:places:" + i), btn("Copy", "copy:places:" + i))}` : ""}
+  <div class="facts">${x.category ? fact(icon(x), x.category) : ""}${x.minutes ? fact("⏱", dur(+x.minutes)) : ""}${known(x.amount) ? fact("💵", ticketPrice(x,cash(x)) + " for " + p.people) : ""}</div>
+  ${full ? `<p>${esc(x.notes)}</p>${placeFacts(x)}${row(maps(x), link(x.url, "Website"), link(x.priceSource, "Fare source"), btn(x.star ? "♥ Saved" : "♡ Save", "star:places:" + i), btn("Edit", "edit:places:" + i), btn("Copy", "copy:places:" + i))}` : ""}
   <h3>Which day?</h3><div class="slots" role="group" aria-label="Time of day">${slots}</div>
   ${dayChoices("addDay:" + i, x.id, "", x.city)}<p role="alert"></p>`;
   dialog.showModal();
@@ -596,7 +604,7 @@ function itinerary() {
      const slot = x.slot && x.slot !== "Flexible" ? x.slot : "";
      const alert = (stop && x.city && x.city!==stop.city ? "Away from overnight city. " : "") + warning;
      return `<section draggable="true" data-index="${i}" class="event">${thumb}<div><h4>${esc(x.name)}</h4>
-     <div class="facts">${fact(x.time ? "🕒" : slotIcon[slot] || "🕒", x.time || slot || "Any time", "slot")}${x.minutes ? fact("⏱", dur(+x.minutes)) : ""}${x.buffer ? fact("🚕", dur(+x.buffer)) : ""}${known(x.amount) ? fact("💵", cash(x)) : ""}${alert ? fact("⚠️", alert, "warn") : ""}</div>
+     <div class="facts">${fact(x.time ? "🕒" : slotIcon[slot] || "🕒", x.time || slot || "Any time", "slot")}${x.minutes ? fact("⏱", dur(+x.minutes)) : ""}${x.buffer ? fact("🚕", dur(+x.buffer)) : ""}${known(x.amount) ? fact("💵", ticketPrice(x,cash(x))) : ""}${alert ? fact("⚠️", alert, "warn") : ""}</div>
      ${pi < 0 && x.notes ? '<span class="note">' + esc(x.notes) + "</span>" : ""}</div>
      <div class="tools">${tool("📅", "Move " + x.name + " to another day", "moveItem:" + i)}${tool("✏️", "Edit " + x.name, "edit:items:" + i)}${tool("🗑️", "Remove " + x.name, "unplan:" + i)}<details><summary aria-label="More for ${esc(x.name)}" title="More">⋯</summary>${row(link(x.url,"Source"), maps(x), next && next.city && x.city ? link("https://www.google.com/maps/dir/?api=1&origin=" + enc(x.name + " " + x.city) + "&destination=" + enc(next.name + " " + next.city), "Route") : "", btn("↑", "up:" + i), btn("↓", "down:" + i))}</details></div></section>`;
    })
@@ -1170,9 +1178,12 @@ function editor(k, i = -1, defaults = {}) {
       if (k === "places" && i < 0) y.id = crypto.randomUUID();
       if (k==="places" && (y.amount!==x.amount || y.basis!==x.basis || y.name!==x.name)) {
         delete y.vnd;
+        delete y.priceQualifier;
+        delete y.priceSource;
         delete y.photo;
         y.custom=true;
       }
+      if (k === "items" && (y.amount!==x.amount || y.basis!==x.basis)) delete y.priceQualifier;
       if (
         k === "items" &&
         y.place &&
@@ -1463,7 +1474,7 @@ document.addEventListener("click", (e) => {
         change(() => {
           if (p.items.some((y) => y.place === x.id && y.start === j)) throw Error("Already planned for this day.");
           p.items.push({ start: j, name: x.name, city: x.city || "", place: x.id, type: "Activity", status: "Planned", slot,
-            url: x.url || "", minutes: x.minutes ?? "", notes: x.notes || "", basis: x.basis || "Group", amount: x.amount ?? "" });
+            url: x.url || "", minutes: x.minutes ?? "", notes: x.notes || "", basis: x.basis || "Group", amount: x.amount ?? "", ...(x.priceQualifier ? {priceQualifier:x.priceQualifier} : {}) });
           p.items.sort((a, b) => a.start.localeCompare(b.start));
         });
         if (dialog.open) dialog.close();
@@ -1758,9 +1769,9 @@ function placeFacts(x) {
     ["📍", [x.city === "Saigon" ? "Ho Chi Minh City" : x.city, x.area].filter(Boolean).join(" · ")],
     ["🕒", x.hours || "Hours not listed"],
     ["🎟️", x.booking || "Check availability with the venue"],
-    ["💵", known(x.amount) ? fmt(price(x,p)/p.people) + " each" + (known(x.vnd) ? " · " + x.vnd.toLocaleString() + " ₫" : "") : "Price not listed"],
+    ["💵", known(x.amount) ? ticketPrice(x,fmt(price(x,p)/p.people) + " each" + (known(x.vnd) ? " · " + x.vnd.toLocaleString() + " ₫" : "")) : "Price not listed"],
   ].filter((r) => r[1]);
-  const checked = p.scenarios && !x.custom && x.id<=70 ? (x.observed ? "Checked Dec 27, 2026. Reconfirm for 2027." : "Planning idea · timing and prices unverified") : "";
+  const checked = t.template === "city-dates-2027" && !x.custom && Number.isInteger(x.id) ? (x.observed ? "Checked " + x.observed + ". Reconfirm for your dates." : "Planning idea · timing and prices unverified") : "";
   let credit="";
   if(photoOf(x)) {
     const [file,author,license]=photos[photoOf(x)];

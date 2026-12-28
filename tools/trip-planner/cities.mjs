@@ -1,4 +1,5 @@
 import { blank, day, quoteMatch, preset } from "./model.mjs";
+import { applySaigonActivityAudit } from "./vietnam.mjs";
 
 const indoorNote = "Indoor days and evenings out. Use short rides between venues and check opening times before visiting.";
 const setting = name => /after dark|evening|jazz/i.test(name) ? "Evening" : "Indoors";
@@ -227,6 +228,7 @@ export function cityTrip(c, n, seed) {
 
 // Upgrade old generated budgets without overwriting customized costs or saved data.
 export function migrateTrip(t, seed) {
+  applySaigonActivityAudit(t);
   if (t.template === "tokyo-vietnam") addCheckedQuotes(t);
   if (t.budgetSchema === 2) {
     for (const p of t.plans) for (const x of p.costs) if (["Flight","Hotel"].includes(x.type) && x.amount !== "" && !x.review) {
