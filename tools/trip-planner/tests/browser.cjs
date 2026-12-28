@@ -109,7 +109,7 @@ async function run() {
       }
       await check();
       await click("Explore");
-      await page.locator(".snapshot").first().evaluate(img=>img.decode());
+      await page.locator("img.snapshot").first().evaluate(img=>img.decode());
       await check();
       await page.locator(".finder summary").click();
       await page.selectOption("#tag","Shopping");
@@ -161,8 +161,7 @@ async function run() {
           .locator('[data-day="2027-03-01"]')
           .evaluate((el) => Math.abs(el.getBoundingClientRect().top) < 140),
       );
-      await page.locator(".guides summary").first().click();
-      assert(await page.locator(".calendar").isVisible());
+      assert.equal(await page.locator(".daystrip button").count(), 13);
       await click("Overview");
       await click("Compare routes");
       assert.equal(await page.locator(".routes button").count(), 3);
@@ -191,18 +190,31 @@ async function run() {
       assert(await page.locator("#city").isVisible());
       await page.locator(".finder summary").click();
       await page.fill("#search", "palace");
-      await page.locator(".idea summary").first().click();
-      assert(await page.locator(".idea a").first().isVisible());
+      await page.locator(".idea .shot").first().click();
+      assert(await page.locator("form.sheet a").first().isVisible());
+      assert.equal(await page.locator(".choices button").count(), 13);
+      await page.locator(".closeSheet").click();
       await page.locator("#results .star").first().click();
       await click("Overview");
       await click("♥ 1 saved idea");
       assert.equal(await page.locator("#results article").count(), 1);
-      await click("+ Add to day");
+      await page.locator(".idea .add").first().click();
       assert.equal(await page.locator(".choices button").count(), 13);
       await page.locator('.choices button[value="2027-02-25"]').click();
-
-      await click("Save");
       await click("View day");
+      await page.locator('[data-act="fill:2027-03-07"]').click();
+      await page.locator(".idea .add").first().click();
+      assert.match(await page.innerText(".fillbar"), /Mar 7 · \d planned/);
+      assert.equal(await page.locator(".idea .add:disabled").count(), 1);
+      await click("Done");
+      assert.match(await page.innerText('[data-day="2027-03-07"]'), /Palace/);
+      await page.locator('[data-day="2027-03-07"] .event').filter({hasText:"Palace"}).locator('[data-act^="unplan"]').click();
+      assert.doesNotMatch(await page.innerText('[data-day="2027-03-07"]'), /Palace/);
+      await page.locator('[data-day="2027-02-25"] .event').last().locator('[data-act^="moveItem"]').click();
+      await page.locator(".choices button:enabled").last().click();
+      assert.match(await page.innerText('[data-day="2027-03-08"]'), /Palace/);
+      await page.locator(".toast [data-act=undo]").click();
+      assert.match(await page.innerText('[data-day="2027-02-25"]'), /Palace/);
       await check();
       await page
         .locator('[data-day="2027-02-25"] .event')

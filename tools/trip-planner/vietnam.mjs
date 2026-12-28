@@ -45,8 +45,35 @@ export const photos = {
     "C%C6%A1m_T%E1%BA%A5m%2C_Da_Nang%2C_Vietnam.jpg",
     "Christopher Crouzet",
     "by-sa/4.0"
+  ],
+  "egg": [
+    "C%C3%A0_ph%C3%AA_tr%E1%BB%A9ng.jpg",
+    "travel oriented",
+    "by-sa/2.0"
+  ],
+  "silk": [
+    "Hang_Gai_Street_%289753903136%29.jpg",
+    "Gary Todd",
+    "zero"
+  ],
+  "puppet": [
+    "Hanoi_Vietnam_Thang-Long-Water-Puppet-Theatre-01.jpg",
+    "CEphoto, Uwe Aranas",
+    "by-sa/3.0"
+  ],
+  "pottery": [
+    "Ceramics_shop_in_B%C3%A1t_Tr%C3%A0ng%2C_Hanoi_%281_March_2018%29_12.jpg",
+    "Donald Trung",
+    "by-sa/4.0"
+  ],
+  "bun": [
+    "Bun_thit_nuong.jpg",
+    "Lưu Ly",
+    "public"
   ]
 };
+// Photos for sample ideas saved before these files were added.
+export const photoIds = {17:"egg",69:"silk",21:"puppet",68:"pottery",49:"bun"};
 export const dong = 25701; // BNP Paribas Vietnam, central rate 25 Dec 2026
 const sg = "Saigon", hn = "Hanoi";
 const tourism = "https://vietnam.travel/place-to-go/southeastern-vietnam/ho-chi-minh-city/";

@@ -1,4 +1,4 @@
-import { vietnamTrip, photos, dong, migrateTrip } from "./cities.mjs";
+import { vietnamTrip, photos, photoIds, dong, migrateTrip } from "./cities.mjs";
 import {
   stays, syncRoute, scenarios, blank,
   parseCSV,
@@ -52,6 +52,10 @@ const date = (s) =>
         timeZone: "UTC",
       })
     : "Unconfirmed";
+const weekday = (s) =>
+  new Date(s).toLocaleDateString("en-US", { weekday: "short", timeZone: "UTC" });
+const emoji = {Shopping:"🛍️",Photos:"📸",Food:"🍜",Wellness:"💆",Culture:"🏛️",History:"🏛️",Nightlife:"🎷",Show:"🎭",Nature:"🌿",Beach:"🏖️",Transfer:"🚕",Hotel:"🏨"};
+const icon = (x) => emoji[x.category] || emoji[x.type] || "✨";
 const range = (x) => date(x.start) + " – " + date(x.end);
 const today = () => new Date().toISOString().slice(0, 10);
 const freshness = x => !x.checked ? "No check date" : x.checked === today() ? "Observed today · recheck before booking" :
@@ -80,6 +84,8 @@ let state,
   saved = false,
   sort = "", area = "", tag = "", timeLimit = "", spend = "",
   drag,
+  fillDay = "",
+  slotPick = "",
   volatile = false;
 const fmt = (v) =>
   known(v)
@@ -145,7 +151,7 @@ document.addEventListener("keydown", (e) => {
 });
 function nav(i) {
   view = +i;
-  filter = city = kind = sort = area = tag = timeLimit = spend = "";
+  filter = city = kind = sort = area = tag = timeLimit = spend = fillDay = "";
   saved = false;
   render();
   window.scrollTo(0, 0);
@@ -337,14 +343,18 @@ function overview() {
   ${stops.map((x) => `<button data-act="showDay:${x.start}"><span><b>${esc(x.city === "Open" ? "Choose a city" : x.city==="Saigon" ? "Ho Chi Minh City" : x.city)}</b><span>${date(x.start)} – ${date(day(x.start, x.count))}</span></span><span>${x.count} night${x.count === 1 ? "" : "s"}</span></button>`).join("") || "Day trip"}
   ${row(btn("Edit plan", "plan", "plain"),btn("Edit route","segments","plain"))}
   </article>
-  ${t.template==="city-dates-2027" ? btn("♡  Boutiques, photo booths & café dates","nav:1","favorites") : ""}
   ${favorites ? btn("♥ " + favorites + " saved " + (favorites === 1 ? "idea" : "ideas"), "favorites", "favorites") : ""}
-  </section><section><h2>Trip details</h2><article class="summaryList">
+  </section>${ideaStrip()}<section><h2>Trip details</h2><article class="summaryList">
   ${line("Flights", t.flights.length ? t.flights.length + (t.flights.length === 1 ? " saved fare" : " saved fares") : "Find fares", 3)}
   ${line("Hotels", b.overlap ? b.overlap + " overlapping nights" : b.gaps ? b.gaps + " nights to cover" : "Covered", 4)}
   ${line("Budget", total(b) === "Unknown" ? "Add costs" : total(b) + (p.scenarios && b.missing ? " + unknowns" : " subtotal"), 6)}
   ${line("Checklist", remaining ? remaining + " left" : "All done", 7)}
   </article></section></div>${p.scenarios ? practical() : btn("Vietnam 2027 sample","vietnam","plain")}</div>`;
+}
+function ideaStrip() {
+  const xs = t.places.map((x, i) => [x, i]).filter(([x]) => !p.items.some((y) => y.place === x.id)).slice(0, 8);
+  if (!xs.length) return "";
+  return `<section><div class="heading"><h2>Ideas to add</h2>${btn("See all", "nav:1", "plain")}</div><div class="strip">${xs.map(([x, i]) => `<button type="button" class="mini" data-act="place:${i}">${picture(x)}<b>${esc(x.name)}</b><small>${esc([x.category, x.minutes && "~" + x.minutes + " min"].filter(Boolean).join(" · "))}</small></button>`).join("")}</div></section>`;
 }
 function planCard(q, i) {
   const s = summary(q);
@@ -371,7 +381,14 @@ function controls(k) {
   let select = (id, label, values, current) =>
     `<select id="${id}" aria-label="${label}"><option value="">${label}</option>${[...new Set(values.filter(Boolean))].map((v) => `<option ${v === current ? "selected" : ""}>${esc(v)}</option>`).join("")}</select>`;
   const search = `<input type="search" id="search" aria-label="Search" placeholder="Search ${k}" value="${esc(filter)}">`;
-  const toggle = btn(
+  const places = k === "places";
+  const chip = (label, act, on) =>
+    `<button type="button" class="chip" data-act="${act}" aria-pressed="${!!on}">${label}</button>`;
+  const cats = categories(), towns = towns_();
+  const chips = !places ? "" :
+    `<div class="chips" role="group" aria-label="Categories">${chip("All", "kind:", !kind && !saved)}${chip((saved ? "♥" : "♡") + " Saved", "saved", saved)}${cats.map((c, i) => chip((emoji[c] || "✨") + " " + esc(c), "kind:" + i, kind === c)).join("")}</div>` +
+    (towns.length > 1 ? `<div class="chips" role="group" aria-label="Cities">${chip("Everywhere", "town:", !city)}${towns.map((c, i) => chip(esc(c === "Saigon" ? "Ho Chi Minh City" : c), "town:" + i, city === c)).join("")}</div>` : "");
+  const toggle = places ? "" : btn(
     saved ? "♥ Saved" : "♡ Saved",
     "saved",
     saved ? "active" : "",
@@ -383,7 +400,7 @@ function controls(k) {
       t[k].map((x) => x.city),
       city,
     ),
-    select(
+    places ? "" : select(
       "kind",
       "All types",
       t[k].map((x) => x.category || x.status),
@@ -396,8 +413,10 @@ function controls(k) {
       select("timeLimit","Minutes up to",["45","90","180","360"],timeLimit)+
       select("spend","Party price",["Free","Up to 10","Up to 50","Unknown"],spend),
   );
-  return `<div class="finder">${search}${toggle}<details ${city || kind || sort || tag || area || timeLimit || spend ? "open" : ""}><summary>Filters</summary>${filters}</details></div>`;
+  return `${chips}<div class="finder ${places ? "slim" : ""}">${search}${toggle}<details ${city || kind || sort || tag || area || timeLimit || spend ? "open" : ""}><summary>Filters</summary>${filters}</details></div>`;
 }
+const categories = () => [...new Set(t.places.map((x) => x.category).filter(Boolean))];
+const towns_ = () => [...new Set(t.places.map((x) => x.city).filter(Boolean))];
 const normalize = (s) =>
   s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().replaceAll("đ", "d");
 function results(k) {
@@ -430,11 +449,14 @@ function results(k) {
             a = k + ":" + i,
             flight = k === "flights",
             place = k === "places";
-          if (place)
-            return `<article class="idea">${picture(x)}
+          if (place) {
+            const on = p.items.filter((y) => y.place === x.id).map((y) => date(y.start));
+            const meta = [!city && towns_().length > 1 && x.city, x.area, x.minutes && "~" + x.minutes + " min", known(x.amount) && amount(x) + " for " + p.people].filter(Boolean);
+            return `<article class="idea"><button type="button" class="shot" data-act="place:${i}" aria-label="Details for ${esc(x.name)}">${picture(x)}${on.length ? '<span class="onDay">✓ ' + esc(on.join(", ")) + "</span>" : ""}</button>
            <button class="star" data-act="star:${a}" aria-pressed="${!!x.star}" aria-label="Save ${esc(x.name)}">${x.star ? "♥" : "♡"}</button>
-           <h3>${esc(x.name)}</h3><p>${esc([x.city, x.area, x.category, x.minutes && "~"+x.minutes + " min", known(x.amount) ? amount(x)+" party" : "Price unknown"].filter(Boolean).join(" · "))}</p>
-           <div class="ideaActions">${btn("+ Add to day", "schedule:" + i)}<details><summary>Details</summary><div><p>${esc(x.notes)}</p>${placeFacts(x)}${row(maps(x), link(x.url, "Source"), btn("Edit", "edit:" + a), btn("Copy", "copy:" + a))}</div></details></div></article>`;
+           <h3>${esc(x.name)}</h3><p>${esc(meta.join(" · "))}</p>
+           <div class="ideaActions">${fillDay && p.items.some((y) => y.place === x.id && y.start === fillDay) ? '<button type="button" class="add" disabled>✓ Added</button>' : `<button type="button" class="add" data-act="${fillDay ? "addDay:" + i + ":" + fillDay : "schedule:" + i}" aria-label="Add ${esc(x.name)} to ${fillDay ? date(fillDay) : "a day"}">+ Add</button>`}${btn("Details", "place:" + i, "plain")}</div></article>`;
+          }
           const match = quoteMatch(x, t, p, !flight);
           const label = !known(x.amount) ? "Research lead" : match.state === "match" ? "Matches plan · verify fees" : match.state === "mismatch" ? "Does not match: " + match.mismatch.join(", ") : "Unconfirmed: " + match.unknown.join(", ");
           return `<article><div class="heading"><small>${esc([x.city, x.category, x.status || "Lead"].filter(Boolean).join(" · "))}</small><button class="star" data-act="star:${a}" aria-pressed="${!!x.star}" aria-label="Save ${esc(x.name)}">${x.star ? "♥" : "♡"}</button></div>
@@ -446,14 +468,58 @@ function results(k) {
  ${row(btn(known(x.amount) ? (match.state === "match" ? "Use quote" : "Review quote") : "Add rate", "select:" + a), btn("Edit", "edit:" + a), btn("Copy", "copy:" + a))}</article>`;
         })
         .join("") ||
-    "<p>No matches. Add a new record or clear your filters.</p>"
+    (k === "places" ? '<p class="empty">Nothing here yet. Try another category or ' + (saved ? "tap ♡ on ideas you like." : "clear the search.") + "</p>" : "<p>No matches. Add a new record or clear your filters.</p>")
   );
 }
 function explore() {
-  return `<div class="heading"><h2 id="places">Explore</h2>${btn("+ Activity", "add:places", "plain")}</div>
+  const n = fillDay ? p.items.filter((x) => x.start === fillDay && !x.routeTransfer).length : 0;
+  return `<div class="heading"><h2 id="places">${fillDay ? "Pick ideas" : "Explore"}</h2>${btn("+ Activity", "add:places", "plain")}</div>
+  ${fillDay ? `<div class="fillbar" role="status"><span>Adding to <b>${weekday(fillDay)}, ${date(fillDay)}</b> · ${n} planned</span>${btn("Done", "showDay:" + fillDay, "primary")}</div>` : t.places.length ? "<p class=\"lede\">Tap a picture for details. Tap + to drop it on a day.</p>" : ""}
+  ${controls("places")}<div class="grid ideas" id="results">${results("places")}</div>
   <details class="guides" ${t.dest.length ? "" : "open"}><summary>Destination guides</summary><div class="heading"><h2>Where to?</h2>${btn("+ City", "add:dest")}</div><div class="grid destinations">${t.dest.map((x, i) => `<article>${t.sample && i < 6 ? '<span aria-hidden="true" class="stamp" style="background-position:' + i * 20 + '% center"></span>' : ""}<small>${esc(x.airport)}</small><h3>${esc(x.name)}</h3><p>${esc(x.notes)}</p>${row(maps(x), link(x.url, "Guide"), link(x.climate, "Climate"), btn("Explore", "focus:" + i), btn("Edit", "edit:dest:" + i))}</article>`).join("")}</div>
 </details>
-  ${p.scenarios ? "<small>Times are estimates. Food photos illustrate dishes. "+fx()+"</small>":""}${controls("places")}<div class="grid" id="results">${results("places")}</div>`;
+  ${p.scenarios ? "<small>Times are estimates. Food photos illustrate dishes. "+fx()+"</small>":""}`;
+}
+function dayChoices(act, placeId, current, town) {
+  const stops = routeStops(p);
+  return '<div class="choices">' + days().map((d) => {
+    const events = p.items.filter((y) => y.start === d && !y.routeTransfer);
+    const has = (placeId != null && events.some((y) => y.place === placeId)) || d === current;
+    const stop = stops.find((s) => s.start <= d && d < day(s.start, s.count));
+    const away = town && stop && stops.length > 1 && stop.city !== town;
+    return `<button type="button" value="${d}" data-act="${act}:${d}" class="${away ? "away" : ""}" ${has ? "disabled" : ""}><small>${weekday(d)}</small>${date(d)}<small>${esc(has ? (d === current ? "Now" : "Added") : away ? stop.city : events.length ? events.length + " planned" : "Free")}</small></button>`;
+  }).join("") + "</div>";
+}
+function sheet(i, full) {
+  const x = t.places[i];
+  slotPick = "";
+  const slots = ["", "Morning", "Afternoon", "Evening"].map((s) =>
+    `<button type="button" data-act="slot:${s}" aria-pressed="${s === ""}">${s || "Any time"}</button>`).join("");
+  form.className = "sheet";
+  form.onsubmit = (e) => e.preventDefault();
+  form.innerHTML = `<button type="button" class="closeSheet" data-act="close" aria-label="Close">✕</button>
+  ${full ? picture(x) : ""}<h2>${esc(x.name)}</h2>
+  <p class="meta">${esc([x.city === "Saigon" ? "Ho Chi Minh City" : x.city, x.area, x.category, x.minutes && "~" + x.minutes + " min", known(x.amount) && amount(x) + " for " + p.people].filter(Boolean).join(" · "))}</p>
+  ${full ? `<p>${esc(x.notes)}</p>${placeFacts(x)}${row(maps(x), link(x.url, "Website"), btn(x.star ? "♥ Saved" : "♡ Save", "star:places:" + i), btn("Edit", "edit:places:" + i), btn("Copy", "copy:places:" + i))}` : ""}
+  <h3>Which day?</h3><div class="slots" role="group" aria-label="Time of day">${slots}</div>
+  ${dayChoices("addDay:" + i, x.id, "", x.city)}<p role="alert"></p>`;
+  dialog.showModal();
+}
+function moveSheet(i) {
+  const x = p.items[i];
+  form.className = "sheet";
+  form.onsubmit = (e) => e.preventDefault();
+  form.innerHTML = `<button type="button" class="closeSheet" data-act="close" aria-label="Close">✕</button><h2>Move ${esc(x.name)}</h2><h3>To which day?</h3>${dayChoices("moveTo:" + i, x.place ?? null, x.start, x.city)}<p role="alert"></p>`;
+  dialog.showModal();
+}
+function toast(text, d, back) {
+  document.querySelector(".toast")?.remove();
+  const el = document.createElement("div");
+  el.className = "toast";
+  el.setAttribute("role", "status");
+  el.innerHTML = esc(text) + (d ? btn("View day", "showDay:" + d) : "") + (back ? btn("Undo", "undo") : "");
+  app.append(el);
+  setTimeout(() => el.remove(), 5000);
 }
 
 function itinerary() {
@@ -464,15 +530,17 @@ function itinerary() {
         : "",
     )
     .join("");
+  const strip = days().map((d) => {
+    const n = p.items.filter((x) => x.start === d && !x.routeTransfer).length;
+    return `<button type="button" data-act="jump:${d}" aria-label="${weekday(d)}, ${date(d)}, ${n} planned"><small>${weekday(d)}</small><b>${+d.slice(8)}</b><span class="dots">${"•".repeat(Math.min(n, 3))}</span></button>`;
+  }).join("");
   return (
     '<div class="heading"><h2>Itinerary</h2>' +
     row(btn("Edit route","segments"),btn("+ Add event", "event:" + p.start, "plain")) +
     "</div>" +
-    (p.notes ? "<p>" + esc(p.notes) + "</p>" : "") +
-    '<details class="guides"><summary>Jump to a date</summary>' +
-    calendar(false) +
-    "</details>" +
-    row(stars) + routeGuide() +
+    (p.notes ? '<p class="lede">' + esc(p.notes) + "</p>" : "") +
+    '<div class="daystrip" role="group" aria-label="Jump to a day">' + strip + "</div>" +
+    (stars ? '<div class="unplanned"><small>Saved, not planned yet</small>' + row(stars) + "</div>" : "") + routeGuide() +
     days()
       .map((d, k) => {
         const events = p.items.filter((x) => x.start === d);
@@ -484,9 +552,11 @@ function itinerary() {
         );
         const minutes=events.reduce((s,x)=>s+(+x.minutes||0)+(+x.buffer||0),0);
         let end = 0;
-        return `<article data-day="${d}"><div class="heading"><h3>${date(d)} · ${esc(stop?.city || events[0]?.city || (d===p.end ? "Departure" : "Open day"))}</h3>${btn("+ Event", "event:" + d)}</div>
- <p>${esc(stays.map((x) => x.name).join(" + ") || (d === p.end ? "Departure day" : "Stay undecided"))}${minutes ? " · "+minutes+" min scheduled":""}</p>
- ${events.length?"":"<p>Open day · Sleep in, order in or rest.</p>"}
+        const hours = minutes ? " · about " + (minutes >= 60 ? Math.round(minutes / 30) / 2 + " h" : minutes + " min") + " planned" : "";
+        const tail = `<div class="dayActions">${btn("+ Add ideas", "fill:" + d, "add")}${btn("+ Custom", "event:" + d, "plain")}</div></article>`;
+        return `<article data-day="${d}" class="dayCard"><div class="heading"><h3><small>Day ${k + 1} · ${weekday(d)}</small>${date(d)} · ${esc(stop?.city || events[0]?.city || (d===p.end ? "Departure" : "Open day"))}</h3></div>
+ <p class="stay">${esc(stays.map((x) => x.name).join(" + ") || (d === p.end ? "Departure day" : "Stay undecided"))}${hours}</p>
+ ${events.length?"":'<p class="empty">Free day · sleep in, or add something fun.</p>'}
  ${events
    .map((x) => {
      const i = p.items.indexOf(x),
@@ -505,9 +575,14 @@ function itinerary() {
      if (x.time) end = Math.max(end, start + (+x.minutes || 0));
      if (x.routeTransfer) return '<section class="event"><div><b>'+esc(x.name)+'</b><p>'+esc(x.notes)+'</p></div>'+btn("Transport","nav:3")+'</section>';
      const next = p.items[i + 1];
-     return `<section draggable="true" data-index="${i}" class="event"><div><small>${esc(x.time || x.slot || x.setting || "Flexible")} · ${esc(x.status)} ${x.minutes ? "· " + esc(x.minutes) + " min" : ""} ${x.buffer ? " + " + esc(x.buffer) + " min travel" : ""}</small><h4>${esc(x.name)}</h4>${known(x.amount)?"<b>"+amount(x)+" party · "+fmt(price(x,p)/p.people)+" each</b> ":""}${esc(x.notes)} ${link(x.url,"Source")} ${maps(x)} <em>${stop && x.city && x.city!==stop.city?"Away from overnight city · verify transport. ":""}${warning}</em></div>${row(btn("Edit", "edit:items:" + i, "plain"), "<details><summary>More</summary>" + row(next && next.city && x.city ? link("https://www.google.com/maps/dir/?api=1&origin=" + enc(x.name + " " + x.city) + "&destination=" + enc(next.name + " " + next.city), "Route") : "", btn("↑", "up:" + i), btn("↓", "down:" + i)) + "</details>")}</section>`;
+     const pi = x.place == null ? -1 : t.places.findIndex((y) => y.id === x.place);
+     const thumb = pi >= 0
+       ? `<button type="button" class="thumb" data-act="place:${pi}" aria-label="Details for ${esc(x.name)}">${picture(t.places[pi])}</button>`
+       : `<span class="thumb">${picture(x)}</span>`;
+     return `<section draggable="true" data-index="${i}" class="event">${thumb}<div><small>${esc(x.time || (x.slot && x.slot !== "Flexible" ? x.slot : "Any time"))}${x.minutes ? " · " + esc(x.minutes) + " min" : ""}${x.buffer ? " + " + esc(x.buffer) + " travel" : ""}</small><h4>${esc(x.name)}</h4>${known(x.amount)?"<b>"+amount(x)+" party · "+fmt(price(x,p)/p.people)+" each</b> ":""}<span class="note">${esc(x.notes)}</span> <em>${stop && x.city && x.city!==stop.city?"Away from overnight city · verify transport. ":""}${warning}</em>
+     ${row(btn("Move", "moveItem:" + i, "plain"), btn("Edit", "edit:items:" + i, "plain"), btn("Remove", "unplan:" + i, "plain"), "<details><summary>More</summary>" + row(link(x.url,"Source"), maps(x), next && next.city && x.city ? link("https://www.google.com/maps/dir/?api=1&origin=" + enc(x.name + " " + x.city) + "&destination=" + enc(next.name + " " + next.city), "Route") : "", btn("↑", "up:" + i), btn("↓", "down:" + i)) + "</details>")}</div></section>`;
    })
-   .join("")}</article>`;
+   .join("")}${tail}`;
       })
       .join("")
   );
@@ -732,6 +807,7 @@ const name = field("name", "Name", "text", true),
     "Unavailable",
   ]);
 function modal(title, x, fields, save, remove) {
+  form.className = "";
   const quick = x.place && !remove && x.type === "Activity";
   if (quick) {
     title = x.name;
@@ -1329,9 +1405,51 @@ document.addEventListener("click", (e) => {
         return dialog.close();
       case "undo": {
         let u = undo;
+        const inToast = !!target.closest(".toast");
         change(() => (state = u));
         undo = null;
-        return nav(0);
+        return inToast ? render() : nav(0);
+      }
+      case "place":
+        return sheet(i, true);
+      case "slot":
+        slotPick = k;
+        for (const el of target.parentNode.children) el.setAttribute("aria-pressed", el === target);
+        return;
+      case "kind":
+        kind = k === "" ? "" : categories()[i];
+        if (k === "") saved = false;
+        return render();
+      case "town":
+        city = k === "" ? "" : towns_()[i];
+        return render();
+      case "fill":
+        nav(1);
+        fillDay = k;
+        return render();
+      case "moveItem":
+        return moveSheet(i);
+      case "moveTo":
+        move(i, j);
+        dialog.close();
+        return toast("Moved to " + weekday(j) + ", " + date(j), j, true);
+      case "unplan": {
+        const name = p.items[i].name;
+        change(() => p.items.splice(i, 1));
+        return toast("Removed " + name, "", true);
+      }
+      case "addDay": {
+        const x = t.places[i];
+        const used = p.items.filter((y) => y.start === j).map((y) => y.slot);
+        const slot = slotPick || (["Nightlife", "Show"].includes(x.category) ? "Evening" : ["Afternoon", "Morning", "Evening"].find((s) => !used.includes(s)) || "Flexible");
+        change(() => {
+          if (p.items.some((y) => y.place === x.id && y.start === j)) throw Error("Already planned for this day.");
+          p.items.push({ start: j, name: x.name, city: x.city || "", place: x.id, type: "Activity", status: "Planned", slot,
+            url: x.url || "", minutes: x.minutes ?? "", notes: x.notes || "", basis: x.basis || "Group", amount: x.amount ?? "" });
+          p.items.sort((a, b) => a.start.localeCompare(b.start));
+        });
+        if (dialog.open) dialog.close();
+        return toast("Added to " + weekday(j) + ", " + date(j), fillDay ? "" : j, true);
       }
       case "new":
         return editTrip(true);
@@ -1414,7 +1532,9 @@ document.addEventListener("click", (e) => {
       case "csv":
         return csv();
       case "star":
-        return change(() => (list(k)[j].star = !list(k)[j].star));
+        change(() => (list(k)[j].star = !list(k)[j].star));
+        if (dialog.open) target.textContent = list(k)[j].star ? "♥ Saved" : "♡ Save";
+        return;
       case "done":
         return change(() => (p.tasks[i].done = !p.tasks[i].done));
       case "favorites":
@@ -1434,26 +1554,15 @@ document.addEventListener("click", (e) => {
       case "add":
         return editor(k);
       case "edit":
+        if (dialog.open) dialog.close();
         return editor(k, +j);
       case "copy":
+        if (dialog.open) dialog.close();
         return editor(k, -1, { ...list(k)[j] });
       case "event":
         return editor("items", -1, { start: k });
-      case "schedule": {
-        let x = t.places[i];
-        return editor("items", -1, {
-          name: x.name,
-          city: x.city || "",
-          place: x.id, notes:x.notes||"",
-          type: "Activity",
-          status: "Planned",
-          minutes: x.minutes ?? "",
-          start: p.start,
-          basis: x.basis || "Group",
-          amount: x.amount ?? "",
-          url: x.url || "",
-        });
-      }
+      case "schedule":
+        return sheet(i, false);
       case "select":
         return selectQuote(k, +j);
       case "up":
@@ -1616,8 +1725,15 @@ function editSegments() {
   grid.after(more);
   grid.querySelectorAll('[name^="stop"]').forEach(el=>el.setAttribute("list","cities"));
 }
+function photoOf(x) {
+  if (Object.hasOwn(photos, x.photo)) return x.photo;
+  const k = t.template === "city-dates-2027" && !x.custom ? photoIds[x.id] : "";
+  return k && Object.hasOwn(photos, k) ? k : "";
+}
 function picture(x) {
-  return Object.hasOwn(photos,x.photo) ? '<img loading="lazy" class="snapshot" src="photos/'+esc(x.photo)+'.jpg" alt="'+esc(["pho","rice","banh","coffee"].includes(x.photo)?"Example of the dish or drink":x.name)+'">' : "";
+  const k = photoOf(x);
+  return k ? '<img loading="lazy" class="snapshot" src="photos/'+esc(k)+'.jpg" alt="'+esc(["pho","rice","banh","coffee","egg","bun"].includes(k)?"Example of the dish or drink":x.name)+'">'
+    : '<span class="snapshot tile" data-kind="'+esc(x.category||x.type||"")+'" aria-hidden="true">'+icon(x)+"</span>";
 }
 function placeFacts(x) {
   const lines=[x.hours || "Hours unknown",x.booking || "Check booking and availability with venue"];
@@ -1625,8 +1741,8 @@ function placeFacts(x) {
   if (known(x.vnd)) lines.push(x.vnd.toLocaleString()+" ₫ each · "+(x.vnd*p.people).toLocaleString()+" ₫ party");
   if (p.scenarios && !x.custom && x.id<=70) lines.push(x.observed ? "Published information checked Dec 27, 2026. Reconfirm for 2027." : "Planning idea · timing and prices unverified");
   let credit="";
-  if(Object.hasOwn(photos,x.photo)) {
-    const [file,author,license]=photos[x.photo];
+  if(photoOf(x)) {
+    const [file,author,license]=photos[photoOf(x)];
     credit=link("https://commons.wikimedia.org/wiki/File:"+file,"Photo by "+author)+" "+
       (license==="public"?"Public domain":license==="zero"?"CC0":link("https://creativecommons.org/licenses/"+license+"/","CC "+license.replace("/"," ").toUpperCase()));
   }
