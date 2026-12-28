@@ -1645,6 +1645,21 @@ Start: 9:30 PM. Duration: 90 minutes, including time spent chatting throughout.
 
 Felt a bit tired beforehand. Smith setup inferred from the plan and prior sessions.
 
+# 42. Pull Workout — December 27, 2026
+
+Start: 9:15 PM. Duration: 105 minutes.
+
+- Overhand Pull-Up: 5, 5, 4, 3
+- Reverse Cable Fly: 15 lb × 10, 10, 10, 10
+- Standing Two-Arm Cable Row: 35 lb × 10, 10, 10, 10
+- Cable Ab Crunch: 75 lb × 10, 10, 10, 10
+- Incline Dumbbell Curl: 15 lb × 12, 12, 12, 12
+- Spider Dumbbell Curl: 20 lb × 12, 12, 12, 12
+- Dumbbell Preacher Curl: 15 lb × 10, 10, 10, 10
+- Leg Raise with Spinal Flexion: 10, 10, 10, 10
+
+Overhand grip and per-dumbbell loads follow prior conventions. Leg raise position unspecified.
+
 # Current Benchmarks
 
 ## Smith-Machine Flat Bench
