@@ -10,7 +10,7 @@ import {
   summary,
   validate,
   parseCSV,
-  variantPlan, quoteMatch, defaultFlightQuery, updateHomeAirport, explicitFlightQuery, flightOriginIssue, flightQueryIssue,
+  orderedDayItems, moveItineraryItem, variantPlan, quoteMatch, defaultFlightQuery, updateHomeAirport, explicitFlightQuery, flightOriginIssue, flightQueryIssue,
 } from "../model.mjs";
 const sample = () =>
   preset(JSON.parse(readFileSync(new URL("../vietnam.json", import.meta.url))));
@@ -168,7 +168,7 @@ test("generic multi-city preset includes dated observed quotes but leaves unveri
 test("actual application renders matching warnings and rejects stale quote without mutating plan", async()=>{
   const seed=sample(), t=sample();
   let saved=JSON.stringify({cityDates:true,version:1,current:0,trips:[t,tokyoVietnamTrip(seed)]});
-  const app={innerHTML:""},noop=()=>{};
+  const noop=()=>{},app={innerHTML:"",addEventListener:noop};
   const values={fetch:async()=>({json:async()=>seed}),document:{querySelector:s=>s==="#app"?app:{},addEventListener:noop},
     location:{hash:""},localStorage:{getItem:()=>saved,setItem:(_,v)=>saved=v},confirm:()=>true,matchMedia:()=>({matches:true}),window:{scrollTo:noop}};
   const descriptors = Object.fromEntries(Object.keys(values).map(k=>[k,Object.getOwnPropertyDescriptor(globalThis,k)]));
@@ -443,4 +443,33 @@ test("Saigon audit migrates saved catalog and unbooked estimates once, not custo
   migrateTrip(other,{});
   assert.equal(other.places.find(x=>x.id===13).amount,10);
   validate(t);
+});
+
+test("manual itinerary order preserves slots, price, route transfer and saved plan data",()=>{
+  const t=validate(blank("Trip","2027-02-24","2027-02-27",2,"USD","ATL","")),p=t.plans[0];
+  t.dest=[{name:"Saigon",airport:"SGN"},{name:"Hanoi",airport:"HAN"}];
+  p.segments=[{city:"Saigon",count:1},{city:"Hanoi",count:2}];
+  const a={name:"Café",start:"2027-02-25",city:"Hanoi",place:1,slot:"Evening",amount:10,basis:"Person"};
+  const b={name:"Gallery",start:"2027-02-25",city:"Hanoi",place:2,slot:"Morning",amount:15,basis:"Group"};
+  const c={...a,start:"2027-02-26"};
+  const transfer={name:"SGN → HAN",start:a.start,type:"Transfer",routeTransfer:true};
+  p.items=[a,b,c,transfer];p.costs=[{name:"Hotel estimate",amount:120,basis:"Group"}];
+  assert.deepEqual(orderedDayItems(p,a.start).map(x=>x.name),["SGN → HAN","Gallery","Café"]);
+  const summaryBefore=summary(p).low;
+  assert(moveItineraryItem(p,0,a.start,1,false));
+  assert.deepEqual(orderedDayItems(p,a.start).map(x=>x.name),["SGN → HAN","Café","Gallery"]);
+  assert.equal(a.slot,"Evening");assert.equal(a.amount,10);
+  assert.equal(summary(p).low,summaryBefore);
+  const snapshot=JSON.stringify(p);
+  assert.throws(()=>moveItineraryItem(p,p.items.indexOf(a),c.start),/Already scheduled/);
+  assert.throws(()=>moveItineraryItem(p,p.items.indexOf(transfer),c.start),/valid event/);
+  assert.equal(JSON.stringify(p),snapshot);
+  assert.equal(moveItineraryItem(p,p.items.indexOf(a),a.start,p.items.indexOf(a)),false);
+  assert.equal(JSON.stringify(p),snapshot);
+  const q=validate(JSON.parse(JSON.stringify(t))).plans[0];
+  assert.deepEqual(orderedDayItems(q,a.start).map(x=>x.name),["SGN → HAN","Café","Gallery"]);
+  // Move relative to a card on another day, leaving the source record intact.
+  assert(moveItineraryItem(p,p.items.indexOf(b),c.start,p.items.indexOf(c),true));
+  assert.deepEqual(orderedDayItems(p,c.start).map(x=>x.name),["Café","Gallery"]);
+  assert.equal(b.slot,"Morning");
 });

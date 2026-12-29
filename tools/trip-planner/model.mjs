@@ -600,6 +600,41 @@ export function fitSegments(original,start,end) {
   return fitted;
 }
 
+// A day initially follows its time/slot order. Once explicitly arranged,
+// preserve that order without changing the event's scheduled time or price.
+export function orderedDayItems(p, date) {
+  const items=p.items.filter(x=>x.start===date);
+  const manual=items.some(x=>!x.routeTransfer && Number.isInteger(x.itineraryOrder));
+  const clock=x=>x.time ? +x.time.replace(":","") : ({Morning:900,Afternoon:1400,Evening:1900}[x.slot]??2400);
+  return items.sort((a,b)=>{
+    const pinned=Number(!!b.routeTransfer)-Number(!!a.routeTransfer);
+    if (pinned) return pinned;
+    if (manual) return (Number.isInteger(a.itineraryOrder)?a.itineraryOrder:Infinity)-
+      (Number.isInteger(b.itineraryOrder)?b.itineraryOrder:Infinity);
+    return p.segments ? clock(a)-clock(b) : 0;
+  });
+}
+export function moveItineraryItem(p, index, date, targetIndex=null, after=false) {
+  const item=p.items[index], target=targetIndex===null?null:p.items[targetIndex];
+  if (!item || item.routeTransfer || date<p.start || date>p.end ||
+      (targetIndex!==null && (!target || target.routeTransfer || target.start!==date)))
+    throw Error("Choose a valid event and day.");
+  if (item===target) return false;
+  if (item.place && p.items.some(x=>x!==item && x.place===item.place && x.start===date))
+    throw Error("Already scheduled on this day.");
+  const original=orderedDayItems(p,date).filter(x=>!x.routeTransfer);
+  const destination=original.filter(x=>x!==item);
+  const at=target ? destination.indexOf(target)+(after?1:0) : destination.length;
+  destination.splice(at,0,item);
+  if (item.start===date && original.every((x,i)=>x===destination[i])) return false;
+  item.start=date;
+  destination.forEach((x,i)=>x.itineraryOrder=i);
+  // Day order is presentation-only; don't change the first same-day
+  // record used to infer legacy route cities, or the order of transfer legs.
+  p.items.sort((a,b)=>a.start.localeCompare(b.start) ||
+    Number(!!b.routeTransfer)-Number(!!a.routeTransfer));
+  return true;
+}
 export function syncRoute(t,p) {
   if (!p.segments) return;
   const legs = stays(p);

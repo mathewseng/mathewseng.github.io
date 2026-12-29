@@ -16,6 +16,7 @@ import {
   variantPlan,
   coveredNights,
   isCoveredStay,
+  orderedDayItems, moveItineraryItem,
 } from "./model.mjs";
 const $ = (s) => document.querySelector(s),
   app = $("#app"),
@@ -92,7 +93,7 @@ let state,
   kind = "",
   saved = false,
   sort = "", area = "", tag = "", timeLimit = "", spend = "",
-  drag,
+  drag = null, suppressGripClick = false,
   fillDay = "",
   slotPick = "",
   volatile = false;
@@ -527,7 +528,8 @@ function moveSheet(i) {
   const x = p.items[i];
   form.className = "sheet";
   form.onsubmit = (e) => e.preventDefault();
-  form.innerHTML = `<button type="button" class="closeSheet" data-act="close" aria-label="Close">✕</button><h2>Move ${esc(x.name)}</h2><h3>To which day?</h3>${dayChoices("moveTo:" + i, x.place ?? null, x.start, x.city)}<p role="alert"></p>`;
+  const events=orderedDayItems(p,x.start).filter(y=>!y.routeTransfer), pos=events.indexOf(x);
+  form.innerHTML = `<button type="button" class="closeSheet" data-act="close" aria-label="Close">✕</button><h2>Move ${esc(x.name)}</h2><div class="moveSteps">${pos>0?btn("↑ Earlier on this day","up:"+i):""}${pos<events.length-1?btn("↓ Later on this day","down:"+i):""}</div><h3>To which day?</h3>${dayChoices("moveTo:" + i, x.place ?? null, x.start, x.city)}<p role="alert"></p>`;
   dialog.showModal();
 }
 function toast(text, d, back) {
@@ -550,26 +552,25 @@ function itinerary() {
     .join("");
   const strip = days().map((d) => {
     const n = p.items.filter((x) => x.start === d && !x.routeTransfer).length;
-    return `<button type="button" data-act="jump:${d}" aria-label="${weekday(d)}, ${date(d)}, ${n} planned"><small>${weekday(d)}</small><b>${+d.slice(8)}</b><span class="dots">${[...new Set(p.items.filter((x) => x.start === d && !x.routeTransfer).map(itemIcon))].slice(0, 2).join("")}</span></button>`;
+    return `<button type="button" data-act="jump:${d}" data-drop-day="${d}" aria-label="${weekday(d)}, ${date(d)}, ${n} planned"><small>${weekday(d)}</small><b>${+d.slice(8)}</b><span class="dots">${[...new Set(p.items.filter((x) => x.start === d && !x.routeTransfer).map(itemIcon))].slice(0, 2).join("")}</span></button>`;
   }).join("");
   return (
     '<div class="heading"><h2>Itinerary</h2>' +
     row(btn("Edit route","segments"),btn("+ Add event", "event:" + p.start, "plain")) +
     "</div>" +
     (p.notes ? '<p class="lede tip"><span aria-hidden="true">💡</span> ' + esc(p.notes) + "</p>" : "") +
+    '<p class="reorderHint">Drag the grip to arrange events, or tap it to move. Drop on a date to move to that day. Times stay as entered.</p>' +
     '<div class="daystrip" role="group" aria-label="Jump to a day">' + strip + "</div>" +
     (stars ? '<div class="unplanned"><small>Saved, not planned yet</small>' + row(stars) + "</div>" : "") + routeGuide() +
     days()
       .map((d, k) => {
-        const events = p.items.filter((x) => x.start === d);
-        const order=x=>x.routeTransfer ? -1 : x.time ? +x.time.replace(":","") : ({Morning:900,Afternoon:1400,Evening:1900}[x.slot]??2400);
-        if (p.segments) events.sort((a,b)=>order(a)-order(b));
+        const events = orderedDayItems(p,d);
         const stop = routeStops(p).find(s=>s.start<=d && d<day(s.start,s.count));
         const stays = p.costs.filter(
           (x) => isCoveredStay(x) && x.start <= d && x.end > d,
         );
         const minutes=events.reduce((s,x)=>s+(+x.minutes||0)+(+x.buffer||0),0);
-        let end = 0;
+        let end = 0, lastStart = -1;
         const tail = `<div class="dayActions">${btn("+ Add ideas", "fill:" + d, "add")}${btn("+ Custom", "event:" + d, "plain")}</div></article>`;
         const slotOf = (x) => x.time ? (+x.time.slice(0, 2) < 12 ? "Morning" : +x.time.slice(0, 2) < 17 ? "Afternoon" : "Evening") : x.slot;
         const meter = Object.entries(slotIcon).map(([name, glyph]) => `<span class="${events.some((x) => !x.routeTransfer && slotOf(x) === name) ? "on" : ""}" title="${name}">${glyph}</span>`).join("");
@@ -587,6 +588,8 @@ function itinerary() {
      const warning =
        start + Number(x.minutes) > 1440
          ? "Overnight • verify arrival date and zone"
+         : start < lastStart
+           ? "Times out of order"
          : start - (+x.buffer || 0) < end
            ? "Time conflict"
            : h >= 21 && x.type === "Transfer"
@@ -594,19 +597,22 @@ function itinerary() {
              : x.type === "Transfer" && !x.minutes
                ? "Verify transit time"
                : "";
-     if (x.time) end = Math.max(end, start + (+x.minutes || 0));
+     if (x.time) {
+       end = Math.max(end, start + (+x.minutes || 0));
+       lastStart = Math.max(lastStart,start);
+     }
      if (x.routeTransfer) return '<section class="event"><div><b>'+esc(x.name)+'</b><p>'+esc(x.notes)+'</p></div>'+btn("Transport","nav:3")+'</section>';
-     const next = p.items[i + 1];
+     const next = events[events.indexOf(x)+1];
      const pi = x.place == null ? -1 : t.places.findIndex((y) => y.id === x.place);
      const thumb = pi >= 0
        ? `<button type="button" class="thumb" data-act="place:${pi}" aria-label="Details for ${esc(x.name)}">${picture(t.places[pi])}</button>`
        : `<span class="thumb">${picture(x)}</span>`;
      const slot = x.slot && x.slot !== "Flexible" ? x.slot : "";
      const alert = (stop && x.city && x.city!==stop.city ? "Away from overnight city. " : "") + warning;
-     return `<section draggable="true" data-index="${i}" class="event">${thumb}<div><h4>${esc(x.name)}</h4>
+     return `<section data-index="${i}" class="event">${thumb}<div><h4>${esc(x.name)}</h4>
      <div class="facts">${fact(x.time ? "🕒" : slotIcon[slot] || "🕒", x.time || slot || "Any time", "slot")}${x.minutes ? fact("⏱", dur(+x.minutes)) : ""}${x.buffer ? fact("🚕", dur(+x.buffer)) : ""}${known(x.amount) ? fact("💵", ticketPrice(x,cash(x))) : ""}${alert ? fact("⚠️", alert, "warn") : ""}</div>
      ${pi < 0 && x.notes ? '<span class="note">' + esc(x.notes) + "</span>" : ""}</div>
-     <div class="tools">${tool("📅", "Move " + x.name + " to another day", "moveItem:" + i)}${tool("✏️", "Edit " + x.name, "edit:items:" + i)}${tool("🗑️", "Remove " + x.name, "unplan:" + i)}<details><summary aria-label="More for ${esc(x.name)}" title="More">⋯</summary>${row(link(x.url,"Source"), maps(x), next && next.city && x.city ? link("https://www.google.com/maps/dir/?api=1&origin=" + enc(x.name + " " + x.city) + "&destination=" + enc(next.name + " " + next.city), "Route") : "", btn("↑", "up:" + i), btn("↓", "down:" + i))}</details></div></section>`;
+     <div class="tools"><button type="button" class="reorderGrip" draggable="false" data-grip="${i}" data-act="moveItem:${i}" aria-label="Move ${esc(x.name)} (drag or tap)" title="Drag or tap to move"><span aria-hidden="true">⠿</span></button>${tool("✏️", "Edit " + x.name, "edit:items:" + i)}${tool("🗑️", "Remove " + x.name, "unplan:" + i)}<details><summary aria-label="More for ${esc(x.name)}" title="More">⋯</summary>${row(link(x.url,"Source"), maps(x), next && next.city && x.city ? link("https://www.google.com/maps/dir/?api=1&origin=" + enc(x.name + " " + x.city) + "&destination=" + enc(next.name + " " + next.city), "Route") : "", events.slice(0,events.indexOf(x)).some(y=>!y.routeTransfer) ? btn("↑", "up:" + i) : "", events.slice(events.indexOf(x)+1).some(y=>!y.routeTransfer) ? btn("↓", "down:" + i) : "")}</details></div></section>`;
    })
    .join("")}${tail}`;
       })
@@ -1184,6 +1190,7 @@ function editor(k, i = -1, defaults = {}) {
         y.custom=true;
       }
       if (k === "items" && (y.amount!==x.amount || y.basis!==x.basis)) delete y.priceQualifier;
+      if (k === "items" && y.start!==x.start) delete y.itineraryOrder;
       if (
         k === "items" &&
         y.place &&
@@ -1379,38 +1386,99 @@ function csv() {
       .join("\r\n"),
   );
 }
-function move(i, d, index) {
-  change(() => {
-    let x = p.items.splice(i, 1)[0];
-    x.start = d;
-    if (x.place && p.items.some((y) => y.place === x.place && y.start === d))
-      throw Error("Already scheduled on this day.");
-    p.items.splice(index ?? p.items.length, 0, x);
-    p.items.sort((a, b) => a.start.localeCompare(b.start));
-  });
+function move(i, d, targetIndex=null, after=false) {
+  const draft={...p,items:structuredClone(p.items)};
+  const moved=draft.items[i];
+  if(!moveItineraryItem(draft,i,d,targetIndex,after)) return false;
+  change(() => { p.items=draft.items; });
+  app.querySelector('[data-grip="'+p.items.indexOf(moved)+'"]')?.focus({preventScroll:true});
+  return true;
 }
-app.ondragstart = (e) => {
-  drag = e.target.closest("[data-index]")?.dataset.index;
-};
-app.ondragover = (e) => {
-  if (e.target.closest("[data-day]")) e.preventDefault();
-};
-app.ondrop = (e) => {
-  const d = e.target.closest("[data-day]");
-  if (d && drag != null) {
-    e.preventDefault();
-    try {
-      move(
-        +drag,
-        d.dataset.day,
-        e.target.closest("[data-index]")?.dataset.index,
-      );
-    } catch (err) {
-      alert(err.message);
-    }
-    drag = null;
+function eventDrop(x,y) {
+  const hit=document.elementFromPoint(x,y);
+  if (!hit) return null;
+  const date=hit.closest("[data-drop-day]");
+  if (date) return {el:date,date:date.dataset.dropDay,index:null,after:false};
+  const card=hit.closest("[data-day]");
+  if (!card) return null;
+  const event=hit.closest("[data-index]");
+  if (!event) return {el:card,date:card.dataset.day,index:null,after:false};
+  const box=event.getBoundingClientRect();
+  return {el:event,date:card.dataset.day,index:+event.dataset.index,after:y>box.top+box.height/2};
+}
+function paintDrag() {
+  if (!drag?.active) return;
+  drag.drop?.el.classList.remove("drop-before","drop-after","drop-day");
+  drag.drop=eventDrop(drag.x,drag.y);
+  if (drag.drop && drag.drop.index!==drag.index)
+    drag.drop.el.classList.add(drag.drop.index===null?"drop-day":drag.drop.after?"drop-after":"drop-before");
+  drag.label.style.left=Math.max(8,Math.min(drag.x+12,innerWidth-drag.label.offsetWidth-8))+"px";
+  drag.label.style.top=Math.max(8,Math.min(drag.y+14,innerHeight-drag.label.offsetHeight-8))+"px";
+}
+function dragFrame() {
+  if (!drag?.active) return;
+  // Scroll only while holding the dedicated grip near the viewport edge.
+  const edge=70, speed=drag.y<edge?-Math.ceil((edge-drag.y)/5):drag.y>innerHeight-edge?Math.ceil((drag.y-innerHeight+edge)/5):0;
+  if(speed) { window.scrollBy(0,speed); paintDrag(); }
+  drag.frame=requestAnimationFrame(dragFrame);
+}
+function endDrag(event,cancel=false) {
+  if (!drag || (event && event.pointerId!==drag.id)) return;
+  const current=drag;
+  if(current.active && event && !cancel) {
+    current.x=event.clientX; current.y=event.clientY; paintDrag();
   }
-};
+  drag=null;
+  cancelAnimationFrame(current.frame);
+  current.drop?.el.classList.remove("drop-before","drop-after","drop-day");
+  current.el.closest(".event")?.classList.remove("dragging");
+  current.label?.remove();
+  if(current.el.hasPointerCapture(current.id)) current.el.releasePointerCapture(current.id);
+  if(!current.active) return; // A normal tap opens the move sheet.
+  suppressGripClick=true;
+  setTimeout(()=>suppressGripClick=false,300);
+  if(cancel || !current.drop || current.drop.index===current.index || current.plan!==p ||
+      current.item!==p.items[current.index] || !current.el.isConnected) return;
+  try {
+    const oldDate=p.items[current.index].start;
+    if (move(current.index,current.drop.date,current.drop.index,current.drop.after))
+      toast(oldDate===current.drop.date?"Order updated":"Moved to "+weekday(current.drop.date)+", "+date(current.drop.date),oldDate===current.drop.date?"":current.drop.date,true);
+  } catch(err) { toast(err.message); }
+}
+app.addEventListener("pointerdown",e=>{
+  const grip=e.target.closest("[data-grip]");
+  if(!grip || !e.isPrimary || e.button!==0 || drag) return;
+  drag={id:e.pointerId,index:+grip.dataset.grip,plan:p,item:p.items[+grip.dataset.grip],el:grip,x:e.clientX,y:e.clientY,startX:e.clientX,startY:e.clientY,active:false};
+  grip.setPointerCapture(e.pointerId);
+  if (e.pointerType==="mouse") { e.preventDefault(); grip.focus({preventScroll:true}); }
+});
+app.addEventListener("dragstart",e=>{if(drag)e.preventDefault();});
+app.addEventListener("pointermove",e=>{
+  if(!drag || e.pointerId!==drag.id) return;
+  drag.x=e.clientX; drag.y=e.clientY;
+  if(!drag.active && Math.hypot(drag.x-drag.startX,drag.y-drag.startY)<8) return;
+  if(!drag.active) {
+    drag.active=true;
+    drag.el.closest(".event").classList.add("dragging");
+    drag.label=document.createElement("span");
+    drag.label.className="dragPreview";
+    drag.label.textContent=p.items[drag.index].name;
+    drag.label.setAttribute("aria-hidden","true");
+    app.append(drag.label);
+    drag.frame=requestAnimationFrame(dragFrame);
+  }
+  e.preventDefault();
+  paintDrag();
+},{passive:false});
+app.addEventListener("pointerup",e=>endDrag(e));
+app.addEventListener("pointercancel",e=>endDrag(e,true));
+app.addEventListener("lostpointercapture",e=>endDrag(e,true));
+document.addEventListener("keydown",e=>{if(e.key==="Escape" && drag)endDrag(null,true);});
+app.addEventListener("click",e=>{
+  if(suppressGripClick && (e.target.closest("[data-grip]") || e.target===app)) {
+    e.preventDefault();e.stopPropagation();suppressGripClick=false;
+  }
+},true);
 document.addEventListener("click", (e) => {
   if (!e.target.closest("nav")) $("nav details")?.removeAttribute("open");
   const target = e.target.closest("[data-act]");
@@ -1596,8 +1664,12 @@ document.addEventListener("click", (e) => {
         return selectQuote(k, +j);
       case "up":
       case "down": {
-        let n = i + (action === "up" ? -1 : 1);
-        if (p.items[n]) move(i, p.items[n].start, n);
+        const item=p.items[i], siblings=orderedDayItems(p,item.start).filter(x=>!x.routeTransfer);
+        const next=siblings[siblings.indexOf(item)+(action==="up"?-1:1)];
+        if (next) {
+          if (dialog.open) dialog.close();
+          if(move(i,item.start,p.items.indexOf(next),action==="down")) toast("Order updated","",true);
+        }
         break;
       }
     }

@@ -215,9 +215,6 @@ i:nth-child(even) {
 .event > div {
   min-width: 0;
 }
-.event[draggable] {
-  cursor: grab;
-}
 em {
   color: var(--berry);
 }
@@ -1661,3 +1658,20 @@ form.sheet { position: relative; }
 @media print {
   .tools, .meter { display: none !important; }
 }
+
+/* Dedicated pointer grip: native scrolling remains available elsewhere. */
+.reorderHint { color: var(--quiet); font-size: 13px; margin: 6px 0; }
+.tools .reorderGrip { cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; font-size: 24px; }
+.tools .reorderGrip:active { cursor: grabbing; }
+.event.dragging { opacity: .55; }
+.event.drop-before { box-shadow: inset 0 3px var(--berry); }
+.event.drop-after { box-shadow: inset 0 -3px var(--berry); }
+.dayCard.drop-day, .daystrip button.drop-day { outline: 2px solid var(--berry); outline-offset: -2px; }
+.dragPreview { position: fixed; z-index: 100; pointer-events: none; max-width: min(240px,75vw); padding: 8px 12px; background: var(--plum); color: var(--sheet); border-radius: 12px; font-weight: 750; }
+.moveSteps { display: flex; flex-wrap: wrap; gap: 8px; }
+.moveSteps button { min-height: 44px; }
+@media (max-width: 980px) {
+  /* Sticky day strip must not obscure the bottom navigation in landscape. */
+  nav { z-index: 5; }
+}
+@media print { .reorderHint {display:none} }
