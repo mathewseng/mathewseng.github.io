@@ -1804,20 +1804,40 @@ function hotelLinks(x,i) {
 function travelPanel(flight,q) {
   if(!flight) return `<article><h3>Compare stays</h3><p>${p.people} travelers · ${p.hotelsQuery?.rooms||1} room(s). Property leads checked Dec 27, 2026. All-in rates, room availability, cancellation and included breakfast unknown. Use Save stay to keep each dated offer.</p>
 </article>`;
-  const chosen=p.costs.find(x=>x.type==="Flight" && !["Domestic","Other"].includes(x.scope) && !x.review && x.homeArrival && price(x,p)!==null);
-  const atl=t.origin==="ATL";
-  const zone=atl ? " · "+new Intl.DateTimeFormat("en-US",{timeZone:"America/New_York",timeZoneName:"short"}).formatToParts(new Date(q.start+"T12:00:00Z")).find(x=>x.type==="timeZoneName").value : " local";
-  const dates=Array.from(new Set([q.start,day(p.start,-2),day(p.start,-1)]));
-  return `<article><h3>${esc(q.name)} · ${p.people} travelers</h3>
-    <p>Leave ${esc(t.origin)} ${date(q.start)}${esc(zone)} → Vietnam ${date(chosen?.arrival||p.start)} ${esc(chosen?.arrivalTime)} ICT (UTC+7) ${chosen?"per quote":"target"}<br>Return ${date(p.end)} ICT → ${esc(t.origin)} ${chosen ? date(chosen.homeArrival)+" "+esc(chosen.homeTime)+esc(atl ? " "+new Intl.DateTimeFormat("en-US",{timeZone:"America/New_York",timeZoneName:"short"}).formatToParts(new Date(chosen.homeArrival+"T12:00:00Z")).find(x=>x.type==="timeZoneName").value : " local") : "arrival unknown"}</p>
+  if (!q) return '<article><h3>Flight search</h3><p>Set route & dates to compare flights.</p></article>';
+  // Search dates and airports are independent of the itinerary and home airport.
+  // Only interpret the same simple route shape used by the provider links.
+  const route = !q.legs && q.name?.match(/^([A-Z]{3})\s*(→|↔)\s*([A-Z]{3})$/);
+  const issue = flightQueryIssue(t,q);
+  const simple = route && !issue && ((route[2]==="↔") === Boolean(q.end));
+  const chosen = simple && q.people===p.people && p.costs.find(x=>
+    x.type==="Flight" && !["Domestic","Other"].includes(x.scope) &&
+    price(x,p)!==null && quoteMatch(x,t,p).state==="match");
+  const arriving = (airport,d,time) => esc(airport) + " " +
+    (d ? date(d) + (time ? " " + esc(time) : "") + " local" : "arrival unknown");
+  const narrative = simple
+    ? "Depart "+esc(route[1])+" "+date(q.start)+" local → "+arriving(route[3],chosen?.arrival,chosen?.arrivalTime)+
+      (q.end ? "<br>Return "+esc(route[3])+" "+date(q.end)+" local → "+arriving(route[1],chosen?.homeArrival,chosen?.homeTime) : "")+
+      (chosen ? " · selected quote" : "")
+    : issue ? "Saved search needs review. Check route and dates before comparing quotes."
+      : "See the exact route and leg dates in Search providers & dates.";
+  const dates = simple ? Array.from(new Set([q.start,day(q.start,-1)])) : [];
+  const sample = simple && q.name==="ATL ↔ SGN" && q.start==="2027-02-23" &&
+    q.end==="2027-03-08" && p.start==="2027-02-24" && p.end==="2027-03-08" &&
+    q.people===2 && p.people===2 && q.cabin==="Economy";
+  return `<article><h3>${esc(q.name)} · ${esc(q.people||p.people)} travelers</h3>
+    <p>${narrative}</p>
     ${chosen ? "<p>"+esc(chosen.details)+"</p>":""}
-    ${!q.legs && !flightQueryIssue(t,q) ? dates.map(start=>row("<b>"+range({start,end:q.end})+"</b>",searchLink({...q,start},"flights"))).join(""):""}
-    ${atl && q.name==="ATL ↔ SGN" && p.start==="2027-02-24" && p.end==="2027-03-08" && p.people===2 && q.cabin==="Economy" ? '<details><summary>One night shorter · Mar 7 return</summary><p>Feb 23 – Mar 7 · Korean Air advertised from $1,637 each ($3,274 for two by multiplication). Observed Dec 27, 2026. Seats, fare rules, schedule and fees unverified. Excluded from totals.</p>'+row(link("https://www.koreanair.com/flights/en-us/flights-from-atlanta-to-ho-chi-minh","Korean Air"),btn("Compare Mar 7","early"))+"</details>":""}
+    ${dates.map(start=>row("<b>"+(q.end?range({start,end:q.end}):date(start))+"</b>",searchLink({...q,start},"flights"))).join("")}
+    ${sample ? '<details><summary>One night shorter · Mar 7 return</summary><p>Feb 23 – Mar 7 · Korean Air advertised from $1,637 each ($3,274 for two by multiplication). Observed Dec 27, 2026. Seats, fare rules, schedule and fees unverified. Excluded from totals.</p>'+row(link("https://www.koreanair.com/flights/en-us/flights-from-atlanta-to-ho-chi-minh","Korean Air"),btn("Compare Mar 7","early"))+"</details>":""}
     ${journeyLegs().filter(x=>x.scope==="Domestic").map(x=>row("<b>"+esc(x.name)+" · "+date(x.start)+"</b>",searchLink(x,"flights"),btn("Save leg quote","legquote:"+x.index))).join("")}
     <details><summary>Compare connections &amp; fares</summary>
-    <p>Original Vietnam sample search checked Dec 27, 2026. No exact all-in party fare confirmed. Compare a through ticket via Seoul on Delta / Korean Air with two-stop options via a US hub and Taipei. Check both directions, total hotel-to-home time, layovers, seat fees, bags per traveler and change/refund terms. No connection protection assumed.</p>
+    <p>Compare through tickets and connections in both directions, total hotel-to-home time, layovers, seat fees, bags per traveler and change/refund terms. No connection protection assumed.</p>
+    ${sample ? '<p>Original ATL–SGN Vietnam sample search checked Dec 27, 2026. No exact all-in party fare confirmed in that snapshot. Compare a through ticket via Seoul on Delta / Korean Air with two-stop options via a US hub and Taipei.</p>'+row(link("https://www.koreanair.com/flights/en-us/flights-from-atlanta-to-ho-chi-minh","Korean Air")) : ""}
+    </details>
+    <details><summary>Vietnam itinerary advice (reference)</summary>
     <p>Allow 45–90 min between District 1 and SGN plus airline check-in time. Platinum Medallion corresponds to SkyTeam Elite Plus. Verify partner, operating carrier, fare exclusions and companion eligibility separately. No savings applied.</p>
-    ${row(link("https://www.delta.com/us/en/skymiles/medallion-program/international-partner-skyteam-benefits","Delta benefits"),atl?link("https://www.koreanair.com/flights/en-us/flights-from-atlanta-to-ho-chi-minh","Korean Air"):"",link("https://www.vietnamairlines.com/","Vietnam Airlines"))}</details></article>`;
+    ${row(link("https://www.delta.com/us/en/skymiles/medallion-program/international-partner-skyteam-benefits","Delta benefits"),link("https://www.vietnamairlines.com/","Vietnam Airlines"))}</details></article>`;
 }
 function scenarioPanel() {
   const days=nights(p.start,p.end)+1;
