@@ -16,7 +16,7 @@ import {
   variantPlan,
   coveredNights,
   isCoveredStay,
-  orderedDayItems, moveItineraryItem,
+  orderedDayItems, moveItineraryItem, addItineraryIdea, ideaCityMismatch,
 } from "./model.mjs";
 const $ = (s) => document.querySelector(s),
   app = $("#app"),
@@ -518,7 +518,7 @@ function sheet(i, full) {
   form.onsubmit = (e) => e.preventDefault();
   form.innerHTML = `<button type="button" class="closeSheet" data-act="close" aria-label="Close">✕</button>
   ${full ? picture(x) : ""}<h2>${esc(x.name)}</h2>
-  <div class="facts">${x.category ? fact(icon(x), x.category) : ""}${x.minutes ? fact("⏱", dur(+x.minutes)) : ""}${known(x.amount) ? fact("💵", ticketPrice(x,cash(x)) + " for " + p.people) : ""}</div>
+  <div class="facts">${x.category ? fact(icon(x), x.category) : ""}${x.minutes ? fact("⏱", dur(+x.minutes)) : ""}${known(x.amount) ? fact("💵", ticketPrice(x,cash(x)) + (x.basis==="Group"?" group total":" for "+p.people)) : ""}</div>
   ${full ? `<p>${esc(x.notes)}</p>${placeFacts(x)}${row(maps(x), link(x.url, "Website"), link(x.priceSource, "Fare source"), btn(x.star ? "♥ Saved" : "♡ Save", "star:places:" + i), btn("Edit", "edit:places:" + i), btn("Copy", "copy:places:" + i))}` : ""}
   <h3>Which day?</h3><div class="slots" role="group" aria-label="Time of day">${slots}</div>
   ${dayChoices("addDay:" + i, x.id, "", x.city)}<p role="alert"></p>`;
@@ -546,7 +546,7 @@ function itinerary() {
   let stars = t.places
     .map((x, i) =>
       x.star && !p.items.some((y) => y.place === x.id)
-        ? btn("+ " + x.name, "schedule:" + i)
+        ? `<div class="shelfIdea"><button type="button" class="shelfGrip reorderGrip" draggable="false" data-idea-grip="${i}" data-act="schedule:${i}" aria-label="Add ${esc(x.name)} (drag or tap)" title="Drag or tap to add"><span aria-hidden="true">⠿</span></button><button type="button" class="shelfText" data-act="schedule:${i}"><b>${esc(x.name)}</b><small>${esc([x.city, known(x.amount)?ticketPrice(x,cash(x)):"Price unknown"].filter(Boolean).join(" · "))}</small></button></div>`
         : "",
     )
     .join("");
@@ -559,9 +559,9 @@ function itinerary() {
     row(btn("Edit route","segments"),btn("+ Add event", "event:" + p.start, "plain")) +
     "</div>" +
     (p.notes ? '<p class="lede tip"><span aria-hidden="true">💡</span> ' + esc(p.notes) + "</p>" : "") +
-    '<p class="reorderHint">Drag the grip to arrange events, or tap it to move. Drop on a date to move to that day. Times stay as entered.</p>' +
+    '<p class="reorderHint">Drag a grip onto a day or event to arrange your plan. Tap instead to choose a day. Times stay as entered.</p>' +
     '<div class="daystrip" role="group" aria-label="Jump to a day">' + strip + "</div>" +
-    (stars ? '<div class="unplanned"><small>Saved, not planned yet</small>' + row(stars) + "</div>" : "") + routeGuide() +
+    (stars ? '<section class="unplanned"><div class="shelfHeading"><b>Saved ideas</b><small>Drag or tap to add</small></div><div class="ideaShelf" aria-label="Saved, not planned yet">' + stars + "</div></section>" : "") + routeGuide() +
     days()
       .map((d, k) => {
         const events = orderedDayItems(p,d);
@@ -1386,6 +1386,11 @@ function csv() {
       .join("\r\n"),
   );
 }
+function addIdea(i,d,{slot="",targetIndex=null,after=false,append=false,allowAway=false}={}) {
+  const x=t.places[i];
+  change(()=>addItineraryIdea(p,x,d,{slot,targetIndex,after,append,allowAway}));
+  toast("Added to "+weekday(d)+", "+date(d),fillDay?"":d,true);
+}
 function move(i, d, targetIndex=null, after=false) {
   const draft={...p,items:structuredClone(p.items)};
   const moved=draft.items[i];
@@ -1410,7 +1415,7 @@ function paintDrag() {
   if (!drag?.active) return;
   drag.drop?.el.classList.remove("drop-before","drop-after","drop-day");
   drag.drop=eventDrop(drag.x,drag.y);
-  if (drag.drop && drag.drop.index!==drag.index)
+  if (drag.drop && (drag.idea || drag.drop.index!==drag.index))
     drag.drop.el.classList.add(drag.drop.index===null?"drop-day":drag.drop.after?"drop-after":"drop-before");
   drag.label.style.left=Math.max(8,Math.min(drag.x+12,innerWidth-drag.label.offsetWidth-8))+"px";
   drag.label.style.top=Math.max(8,Math.min(drag.y+14,innerHeight-drag.label.offsetHeight-8))+"px";
@@ -1431,24 +1436,37 @@ function endDrag(event,cancel=false) {
   drag=null;
   cancelAnimationFrame(current.frame);
   current.drop?.el.classList.remove("drop-before","drop-after","drop-day");
-  current.el.closest(".event")?.classList.remove("dragging");
+  current.el.closest(".event,.shelfIdea")?.classList.remove("dragging");
   current.label?.remove();
   if(current.el.hasPointerCapture(current.id)) current.el.releasePointerCapture(current.id);
-  if(!current.active) return; // A normal tap opens the move sheet.
+  if(!current.active) {
+    // A normal click opens the sheet. Capture can suppress click for a touch
+    // on the saved shelf, so use a fallback after the native click has settled.
+    if(current.idea && !cancel && event?.pointerType==="touch")
+      setTimeout(()=>{if(!dialog.open && current.el.isConnected && current.plan===p) sheet(current.index,false);},60);
+    return;
+  }
   suppressGripClick=true;
   setTimeout(()=>suppressGripClick=false,300);
-  if(cancel || !current.drop || current.drop.index===current.index || current.plan!==p ||
-      current.item!==p.items[current.index] || !current.el.isConnected) return;
+  if(cancel || !current.drop || (!current.idea && current.drop.index===current.index) || current.plan!==p ||
+      current.item!==(current.idea?t.places[current.index]:p.items[current.index]) || !current.el.isConnected) return;
   try {
+    if(current.idea) {
+      addIdea(current.index,current.drop.date,{targetIndex:current.drop.index,after:current.drop.after,append:true});
+      return;
+    }
     const oldDate=p.items[current.index].start;
     if (move(current.index,current.drop.date,current.drop.index,current.drop.after))
       toast(oldDate===current.drop.date?"Order updated":"Moved to "+weekday(current.drop.date)+", "+date(current.drop.date),oldDate===current.drop.date?"":current.drop.date,true);
   } catch(err) { toast(err.message); }
 }
 app.addEventListener("pointerdown",e=>{
-  const grip=e.target.closest("[data-grip]");
+  // A fresh deliberate press is not the synthesized click from an earlier drag.
+  if(!drag && e.isPrimary) suppressGripClick=false;
+  const grip=e.target.closest("[data-grip],[data-idea-grip]");
   if(!grip || !e.isPrimary || e.button!==0 || drag) return;
-  drag={id:e.pointerId,index:+grip.dataset.grip,plan:p,item:p.items[+grip.dataset.grip],el:grip,x:e.clientX,y:e.clientY,startX:e.clientX,startY:e.clientY,active:false};
+  const idea=grip.hasAttribute("data-idea-grip"), index=+(idea?grip.dataset.ideaGrip:grip.dataset.grip);
+  drag={id:e.pointerId,index,idea,plan:p,item:idea?t.places[index]:p.items[index],el:grip,x:e.clientX,y:e.clientY,startX:e.clientX,startY:e.clientY,active:false};
   grip.setPointerCapture(e.pointerId);
   if (e.pointerType==="mouse") { e.preventDefault(); grip.focus({preventScroll:true}); }
 });
@@ -1459,10 +1477,10 @@ app.addEventListener("pointermove",e=>{
   if(!drag.active && Math.hypot(drag.x-drag.startX,drag.y-drag.startY)<8) return;
   if(!drag.active) {
     drag.active=true;
-    drag.el.closest(".event").classList.add("dragging");
+    drag.el.closest(".event,.shelfIdea").classList.add("dragging");
     drag.label=document.createElement("span");
     drag.label.className="dragPreview";
-    drag.label.textContent=p.items[drag.index].name;
+    drag.label.textContent=drag.item.name;
     drag.label.setAttribute("aria-hidden","true");
     app.append(drag.label);
     drag.frame=requestAnimationFrame(dragFrame);
@@ -1475,7 +1493,7 @@ app.addEventListener("pointercancel",e=>endDrag(e,true));
 app.addEventListener("lostpointercapture",e=>endDrag(e,true));
 document.addEventListener("keydown",e=>{if(e.key==="Escape" && drag)endDrag(null,true);});
 app.addEventListener("click",e=>{
-  if(suppressGripClick && (e.target.closest("[data-grip]") || e.target===app)) {
+  if(suppressGripClick && (e.target.closest("[data-grip],[data-idea-grip]") || e.target===app)) {
     e.preventDefault();e.stopPropagation();suppressGripClick=false;
   }
 },true);
@@ -1536,17 +1554,12 @@ document.addEventListener("click", (e) => {
         return toast("Removed " + name, "", true);
       }
       case "addDay": {
-        const x = t.places[i];
-        const used = p.items.filter((y) => y.start === j).map((y) => y.slot);
-        const slot = slotPick || (["Nightlife", "Show"].includes(x.category) ? "Evening" : ["Afternoon", "Morning", "Evening"].find((s) => !used.includes(s)) || "Flexible");
-        change(() => {
-          if (p.items.some((y) => y.place === x.id && y.start === j)) throw Error("Already planned for this day.");
-          p.items.push({ start: j, name: x.name, city: x.city || "", place: x.id, type: "Activity", status: "Planned", slot,
-            url: x.url || "", minutes: x.minutes ?? "", notes: x.notes || "", basis: x.basis || "Group", amount: x.amount ?? "", ...(x.priceQualifier ? {priceQualifier:x.priceQualifier} : {}) });
-          p.items.sort((a, b) => a.start.localeCompare(b.start));
-        });
-        if (dialog.open) dialog.close();
-        return toast("Added to " + weekday(j) + ", " + date(j), fillDay ? "" : j, true);
+        const x=t.places[i], away=ideaCityMismatch(p,x,j);
+        if(away && !confirm("This day is in "+away+", not "+x.city+". Add as an intentional day trip?")) return;
+        const slot=dialog.open?slotPick:"";
+        addIdea(i,j,{slot,allowAway:!!away});
+        if(dialog.open) dialog.close();
+        return;
       }
       case "new":
         return editTrip(true);
@@ -1841,7 +1854,7 @@ function placeFacts(x) {
     ["📍", [x.city === "Saigon" ? "Ho Chi Minh City" : x.city, x.area].filter(Boolean).join(" · ")],
     ["🕒", x.hours || "Hours not listed"],
     ["🎟️", x.booking || "Check availability with the venue"],
-    ["💵", known(x.amount) ? ticketPrice(x,fmt(price(x,p)/p.people) + " each" + (known(x.vnd) ? " · " + x.vnd.toLocaleString() + " ₫" : "")) : "Price not listed"],
+    ["💵", known(x.amount) ? ticketPrice(x,x.basis==="Group" ? cash(x)+" group total"+(known(x.vnd)?" · "+x.vnd.toLocaleString()+" ₫ total":"") : fmt(price(x,p)/p.people) + " each" + (known(x.vnd) ? " · " + x.vnd.toLocaleString() + " ₫ each" : "")) : "Price not listed"],
   ].filter((r) => r[1]);
   const checked = t.template === "city-dates-2027" && !x.custom && Number.isInteger(x.id) ? (x.observed ? "Checked " + x.observed + ". Reconfirm for your dates." : "Planning idea · timing and prices unverified") : "";
   let credit="";

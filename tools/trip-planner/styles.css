@@ -1675,3 +1675,17 @@ form.sheet { position: relative; }
   nav { z-index: 5; }
 }
 @media print { .reorderHint {display:none} }
+
+/* Saved ideas are a compact scrollable shelf; only the grip captures touch. */
+.unplanned { margin: 4px 0 12px; padding: 10px; border-radius: 16px; border: 1px solid var(--seam); background: var(--sheet); }
+.shelfHeading { display:flex; align-items:center; justify-content:space-between; gap:8px; padding-bottom:6px; }
+.shelfHeading small {font-size: 12px;}
+.ideaShelf { display:flex; gap:8px; overflow-x:auto; padding:2px 2px 6px; scrollbar-width:thin; }
+.shelfIdea { flex:0 0 min(236px,82%); display:flex; align-items:stretch; min-width:0; border:1px solid var(--seam); border-radius:12px; overflow:hidden; }
+.shelfIdea button { min-height:44px; border:0; border-radius:0; background:transparent; color:inherit; }
+.shelfIdea .shelfGrip { flex:0 0 44px; font-size:24px; cursor:grab; touch-action:none; user-select:none; -webkit-user-select:none; border-right:1px solid var(--seam); }
+.shelfIdea .shelfText { display:grid; align-content:center; text-align:left; min-width:0; flex:1; padding:6px 8px; overflow-wrap:anywhere; }
+.shelfText b {font-size:13px; line-height:1.15;}
+.shelfText small {font-size:11px; line-height:1.15; margin-top:4px;}
+.shelfIdea.dragging {opacity:.55;}
+.shelfIdea button:focus-visible {outline:2px solid var(--berry);outline-offset:-2px;}

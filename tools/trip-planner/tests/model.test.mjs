@@ -10,7 +10,7 @@ import {
   summary,
   validate,
   parseCSV,
-  orderedDayItems, moveItineraryItem, variantPlan, quoteMatch, defaultFlightQuery, updateHomeAirport, explicitFlightQuery, flightOriginIssue, flightQueryIssue,
+  orderedDayItems, moveItineraryItem, addItineraryIdea, variantPlan, quoteMatch, defaultFlightQuery, updateHomeAirport, explicitFlightQuery, flightOriginIssue, flightQueryIssue,
 } from "../model.mjs";
 const sample = () =>
   preset(JSON.parse(readFileSync(new URL("../vietnam.json", import.meta.url))));
@@ -472,4 +472,36 @@ test("manual itinerary order preserves slots, price, route transfer and saved pl
   assert(moveItineraryItem(p,p.items.indexOf(b),c.start,p.items.indexOf(c),true));
   assert.deepEqual(orderedDayItems(p,c.start).map(x=>x.name),["Café","Gallery"]);
   assert.equal(b.slot,"Morning");
+});
+
+test("saved idea copy adds one group price, exact position, and keeps route and alternatives",()=>{
+  const t=vietnam(), p=t.plans[1], x=t.places.find(x=>x.id===72);
+  assert.equal(x.vnd,750000);
+  assert.equal(x.basis,"Group");
+  assert.equal(price(x,p),29.18);
+  assert.equal(x.observed,"2026-12-29");
+  assert(!t.plans.some(q=>q.items.some(y=>y.place===x.id)));
+  x.star=true;
+  const original=structuredClone(t), baseline=summary(p).low;
+  assert.throws(()=>addItineraryIdea(p,x,"2027-03-01"),/Hanoi/);
+  assert.deepEqual(t,original);
+  const target=orderedDayItems(p,"2027-03-04").find(y=>!y.routeTransfer);
+  assert(target);
+  const item=addItineraryIdea(p,x,"2027-03-04",{targetIndex:p.items.indexOf(target),after:false});
+  assert.equal(orderedDayItems(p,item.start).indexOf(item)+1,orderedDayItems(p,item.start).indexOf(target));
+  assert.equal(Math.round((summary(p).low-baseline)*100),2918);
+  assert.equal(item.place,x.id);
+  assert.equal(x.star,true);
+  assert.deepEqual(t.plans[0],original.plans[0]);
+  assert.deepEqual(p.costs,original.plans[1].costs);
+  assert.deepEqual(p.flightsQuery,original.plans[1].flightsQuery);
+  assert.throws(()=>addItineraryIdea(p,x,item.start),/Already planned/);
+  assert.deepEqual(validate(JSON.parse(JSON.stringify(t))),t);
+  // Existing presets get one new optional record; deleting it remains respected.
+  const legacy=vietnam(); delete legacy.aoDaiMuseIdea; legacy.places=legacy.places.filter(y=>y.id!==72);
+  const plans=structuredClone(legacy.plans); migrateTrip(legacy,{});
+  assert.equal(legacy.places.filter(y=>y.id===72).length,1);
+  assert.deepEqual(legacy.plans,plans);
+  legacy.places=legacy.places.filter(y=>y.id!==72); migrateTrip(legacy,{});
+  assert(!legacy.places.some(y=>y.id===72));
 });

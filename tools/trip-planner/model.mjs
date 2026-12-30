@@ -635,6 +635,35 @@ export function moveItineraryItem(p, index, date, targetIndex=null, after=false)
     Number(!!b.routeTransfer)-Number(!!a.routeTransfer));
   return true;
 }
+// Catalog ideas are copied, never removed from the saved collection.
+export function ideaCityMismatch(p, place, date) {
+  if (!p.segments || !place.city) return "";
+  const stop=stays(p).find(s=>s.start<=date && date<s.end);
+  return stop && stop.city!==place.city ? stop.city : "";
+}
+export function addItineraryIdea(p, place, date, {slot="", targetIndex=null, after=false, append=false, allowAway=false}={}) {
+  const target=targetIndex===null ? null : p.items[targetIndex];
+  if (!place || date<p.start || date>p.end ||
+      (targetIndex!==null && (!target || target.routeTransfer || target.start!==date)))
+    throw Error("Choose a valid activity and day.");
+  const away=ideaCityMismatch(p,place,date);
+  if (away && !allowAway) throw Error("This day is in "+away+". Choose a "+place.city+" day, or use Add to confirm a day trip.");
+  if (p.items.some(x=>x.place===place.id && x.start===date)) throw Error("Already planned for this day.");
+  const existing=orderedDayItems(p,date).filter(x=>!x.routeTransfer);
+  const used=existing.map(x=>x.slot);
+  const chosen=slot || (["Nightlife","Show"].includes(place.category) ? "Evening" :
+    ["Afternoon","Morning","Evening"].find(s=>!used.includes(s)) || "Flexible");
+  const item={start:date,name:place.name,city:place.city||"",place:place.id,type:"Activity",status:"Planned",slot:chosen,
+    url:place.url||"",minutes:place.minutes??"",notes:place.notes||"",basis:place.basis||"Group",amount:place.amount??""};
+  for (const key of ["priceQualifier","high","currency","rate","local","taxPercent"]) if (place[key]!==undefined) item[key]=place[key];
+  if (target || append) {
+    existing.splice(target ? existing.indexOf(target)+(after?1:0) : existing.length,0,item);
+    existing.forEach((x,i)=>x.itineraryOrder=i);
+  }
+  p.items.push(item);
+  p.items.sort((a,b)=>a.start.localeCompare(b.start)||Number(!!b.routeTransfer)-Number(!!a.routeTransfer));
+  return item;
+}
 export function syncRoute(t,p) {
   if (!p.segments) return;
   const legs = stays(p);

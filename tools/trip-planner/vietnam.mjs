@@ -161,6 +161,22 @@ const waterbus = {
   hours:"Check departure times both ways. Arrive 15 min early.", booking:"Book each direction separately; tickets cannot be refunded.",
   amount:toUSD(30000), vnd:30000, basis:"Person", observed:auditDate,
 };
+// New optional catalog suggestion, added once without altering any saved plans.
+const aoDaiMuse = {
+  id:72, name:"Áo dài rental + DIY photo walk", city:sg, area:"65/27 Cách Mạng Tháng Tám · Bến Thành",
+  category:"Photos", tags:"Photos Culture Romantic", minutes:120,
+  notes:"Two basic outfits: women's 400,000 ₫ + men's 350,000 ₫ for 24 hours. Allow around 2 h for fitting and a DIY photo walk near the Central Post Office and Book Street; transport, styling and any deposit extra. For a professional two-hour couple shoot with outfits and makeup, the published package is 4,390,000 ₫ (not an additional charge to this rental). Confirm sizes, tax, return and deposit before booking.",
+  url:"https://aodaimuse.com/en/our-service", priceSource:"https://aodaimuse.com/en/our-service",
+  hours:"Daily 08:00–18:00. In-store fitting depends on stock.",
+  booking:"For booked services, published policy requires a 50% deposit, non-refundable on cancellation. Confirm rental-only terms.",
+  amount:toUSD(750000), vnd:750000, basis:"Group", observed:"2026-12-29",
+};
+export function applyPhotoIdea(t) {
+  if(t.template!=="city-dates-2027" || t.currency!=="USD" || t.aoDaiMuseIdea) return t;
+  if(!t.places.some(x=>x.id===aoDaiMuse.id || x.name===aoDaiMuse.name)) t.places.splice(5,0,{...aoDaiMuse});
+  t.aoDaiMuseIdea=true;
+  return t;
+}
 export function applySaigonActivityAudit(t) {
   if (t.template !== "city-dates-2027" || t.currency !== "USD" || t.saigonActivityAudit === auditDate) return t;
   for (const u of ticketUpdates) {
@@ -234,5 +250,5 @@ export function vietnamTrip(seed) {
     syncRoute(t,p);
     return p;
   });
-  return applySaigonActivityAudit(t);
+  return applyPhotoIdea(applySaigonActivityAudit(t));
 }
