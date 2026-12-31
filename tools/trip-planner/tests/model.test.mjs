@@ -505,3 +505,41 @@ test("saved idea copy adds one group price, exact position, and keeps route and 
   legacy.places=legacy.places.filter(y=>y.id!==72); migrateTrip(legacy,{});
   assert(!legacy.places.some(y=>y.id===72));
 });
+
+import {islandOption,addIslandOption} from "../vietnam.mjs";
+test("optional island alternative preserves saved plans, quotes and active selection",()=>{
+  const t=vietnam(), p=t.plans[1], seed=JSON.parse(readFileSync(new URL("../vietnam.json",import.meta.url)));
+  t.active=1;
+  p.flightsQuery={name:"BOS → SGN",start:"2027-02-23",end:"",people:2,cabin:"Economy",originMode:"custom"};
+  p.costs.push({name:"Old fare",amount:900,status:"Booked"});
+  t.places[0].star=true;
+  t.places.push({id:73,name:"My custom idea",city:"Saigon"});
+  const before=structuredClone(t);
+  assert.deepEqual(islandOption(t,p).map(s=>s.count),[3,4,5]);
+  assert.deepEqual(t,before);
+  const q=addIslandOption(t,p,seed);
+  assert.equal(t.active,1);
+  assert.deepEqual(t.plans.slice(0,2),before.plans);
+  assert.deepEqual(t.places.slice(0,before.places.length),before.places);
+  assert.equal(new Set(t.places.map(x=>x.id)).size,t.places.length);
+  assert.deepEqual(stays(q).map(s=>[s.city,s.start,s.count]),[
+    ["Saigon","2027-02-24",3],["Phú Quốc","2027-02-27",4],["Saigon","2027-03-03",5]]);
+  assert.deepEqual(q.items.map(x=>[x.name,x.start,x.routeTransfer]),[
+    ["SGN → PQC","2027-02-27",true],["PQC → SGN","2027-03-03",true]]);
+  assert.equal(q.flightsQuery.name,"ATL ↔ SGN");
+  assert.ok(q.costs.every(x=>x.amount===""));
+  assert.equal(summary(q).gaps,12);
+  assert.equal(summary(q).rows.filter(x=>x.computed && x.amount==="").length,3);
+  assert.ok(!summary(q).rows.some(x=>x.name==="Old fare"));
+  const idea=t.places.find(x=>x.name==="Dinh Cậu sunset & night market");
+  assert.throws(()=>addItineraryIdea(q,idea,"2027-03-04"),/This day is in Saigon/);
+  addItineraryIdea(q,idea,"2027-03-01");
+  assert.equal(q.items.filter(x=>x.place===idea.id).length,1);
+  assert.equal(islandOption(t,p),null);
+  assert.throws(()=>addIslandOption(t,p,seed),/not available/);
+  assert.deepEqual(validate(JSON.parse(JSON.stringify(t))),t);
+  const other=vietnam(), changed=other.plans[0]; changed.start="2027-02-25"; changed.segments[0].count=11;
+  assert.deepEqual(islandOption(other,changed).map(x=>x.count),[3,4,4]);
+  assert.equal(islandOption(other,{...changed,end:"2027-03-01"}),null);
+  assert.equal(islandOption({...other,template:"custom"},changed),null);
+});

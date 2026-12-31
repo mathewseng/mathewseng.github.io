@@ -359,4 +359,4 @@ export function addCheckedQuotes(t) {
     for (const x of rows) if ((!t.indoorFirst || (x.city !== "Phú Quốc" && !x.name.includes("PQC"))) && !t[kind].some(y=>y.snapshotId===x.snapshotId)) t[kind].push({...x});
   t.priceSnapshotVersion="2026-12-25-v2";
 }
-export { vietnamTrip, photos, photoIds, dong } from "./vietnam.mjs";
+export { vietnamTrip, photos, photoIds, dong, islandOption, addIslandOption } from "./vietnam.mjs";

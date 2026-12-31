@@ -1,4 +1,4 @@
-import { blank, day, syncRoute } from "./model.mjs";
+import { blank, day, nights, syncRoute } from "./model.mjs";
 
 export const photos = {
   "pho": [
@@ -251,4 +251,49 @@ export function vietnamTrip(seed) {
     return p;
   });
   return applyPhotoIdea(applySaigonActivityAudit(t));
+}
+
+// An explicit alternative, not a migration. Build it from the current
+// window and party size without cloning reservations, quotes or activities.
+const pq = "Phú Quốc";
+const islandIdeas = [
+  {name:"Dinh Cậu sunset & night market",area:"Dương Đông harbor",category:"Photos",tags:"Photos Romantic Food Culture",
+    minutes:120,notes:"Arrive before sunset for harbor photos outside the shrine, then walk about 600 m to the evening market. Dinner and rides extra; check sunset and opening times for your date.",
+    url:"https://www.vietnamairlines.com/us/en/plan-book/travel/travel-guide/duong-dong-night-market",hours:"Late afternoon • market stalls from around 17:00",observed:"2026-12-31"},
+  {name:"Long Beach sunset",area:"West coast",category:"Beach",tags:"Beach Photos Romantic",minutes:90,
+    notes:"Choose a west-facing spot near your hotel for golden-hour photos. Check weather and beach access; meals and rides extra.",
+    url:"https://vietnam.travel/things-to-do/sunset-in-phu-quoc/",observed:"2026-12-31"},
+  {name:"Ông Lang beach",area:"North of Dương Đông",category:"Beach",tags:"Beach Nature Romantic",minutes:180,
+    notes:"A quieter stretch of coastline. Allow time for a swim only if conditions are safe; check access and transport.",
+    url:"https://vietnam.travel/things-to-do/sunset-in-phu-quoc/",observed:"2026-12-31"},
+];
+export function islandOption(t,p) {
+  if(t.template!=="city-dates-2027" || t.currency!=="USD" || nights(p.start,p.end)<9 ||
+     t.plans.some(q=>q.islandVariant || q.segments?.some(s=>s.city===pq)) ||
+     t.dest.find(d=>d.name===sg)?.airport!=="SGN" ||
+     t.dest.some(d=>d.name===pq && d.airport!=="PQC")) return null;
+  return [{city:sg,count:3},{city:pq,count:4},{city:sg,count:nights(p.start,p.end)-7}];
+}
+export function addIslandOption(t,p,seed) {
+  const segments=islandOption(t,p);
+  if(!segments) throw Error("Island alternative is not available for this trip.");
+  const island=seed.dest.find(d=>d.name===pq && d.airport==="PQC");
+  if(!island) throw Error("Island destination missing.");
+  if(!t.dest.some(d=>d.name===pq)) t.dest.push(structuredClone(island));
+  for(const idea of islandIdeas) {
+    if(t.places.some(x=>x.city===pq && x.name===idea.name)) continue;
+    let id=Math.max(72,...t.places.map(x=>Number.isSafeInteger(x.id)?x.id:0))+1;
+    // Never reuse an existing catalog ID, including imported string IDs.
+    while(t.places.some(x=>String(x.id)===String(id))) id++;
+    t.places.push({...idea,id,city:pq});
+  }
+  const q=blank(t.name,p.start,p.end,p.people,t.currency,t.origin,t.cap).plans[0];
+  Object.assign(q,{name:"Saigon + Phú Quốc",islandVariant:true,scenarios:p.scenarios||"Balanced",segments,
+    notes:"Optional route. Keep the last stay on the mainland before the international return. Check both domestic flights, baggage and terminal transfers.",
+    flightsQuery:{name:"",start:day(p.start,-1),end:p.end,cabin:"Economy",people:p.people,autoRoute:true},
+    costs:[{name:"Visa fees",basis:"Person",amount:"",notes:"Confirm passport and entry requirements."},
+           {name:"Shopping & gifts",basis:"Group",amount:"",notes:"Set your allowance."}]});
+  syncRoute(t,q);
+  t.plans.push(q);
+  return q;
 }

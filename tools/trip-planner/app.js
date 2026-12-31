@@ -1,4 +1,4 @@
-import { vietnamTrip, photos, photoIds, dong, migrateTrip } from "./cities.mjs";
+import { vietnamTrip, photos, photoIds, dong, migrateTrip, islandOption, addIslandOption } from "./cities.mjs";
 import {
   stays, syncRoute, scenarios, blank,
   parseCSV,
@@ -348,7 +348,7 @@ function overview() {
   <p>${range(p)}, ${p.end.slice(0, 4)}<br>${n} night${n === 1 ? "" : "s"} · ${p.people} traveler${p.people === 1 ? "" : "s"}</p>
   ${btn(started ? "View itinerary →" : "Plan my days →", "nav:2", "primary")}
   </div></section>
-  <div class="homeSections"><section><div class="heading"><h2>Your route</h2>${btn(t.template==="city-dates-2027" ? "Compare Hanoi" : "Compare routes", "nav:5", "plain")}</div>
+  <div class="homeSections"><section><div class="heading"><h2>Your route</h2>${btn("Compare routes", "nav:5", "plain")}</div>
   <article class="journey">
   ${stops.map((x) => `<button data-act="showDay:${x.start}"><span><b>${esc(x.city === "Open" ? "Choose a city" : x.city==="Saigon" ? "Ho Chi Minh City" : x.city)}</b><span>${date(x.start)} – ${date(day(x.start, x.count))}</span></span><span>${x.count} night${x.count === 1 ? "" : "s"}</span></button>`).join("") || "Day trip"}
   ${row(btn("Edit plan", "plan", "plain"),btn("Edit route","segments","plain"))}
@@ -373,10 +373,15 @@ function planCard(q, i) {
  ${row(btn("Duplicate", "clone:" + i), t.plans.length > 1 ? btn("Delete", "drop:" + i) : "")}</details>`;
 }
 function compare() {
+  const island=islandOption(t,p);
+  const option=island ? '<article class="islandOption"><b>Try an island break</b><div class="facts">'+
+    island.map(s=>fact("🌙",(s.city==="Saigon"?"HCMC":s.city)+" · "+s.count+" nights")).join("")+
+    '</div><p>'+date(day(p.start,3))+' – '+date(day(p.start,7))+' on Phú Quốc. Create a separate draft with these dates and travelers. No quotes or activities copied.</p>'+
+    btn("Add island option","islandOption","primary")+'</article>' : "";
   return (
     '<div class="heading"><h2>Compare plans</h2>' +
     "</div>" + btn("Edit route","segments") + (p.segments ? "<p>Each bar shows overnight stays. Select a route to use it.</p>" : "<p>Nights follow the first city each day until you set a route.</p>") +
-    routes() +
+    routes() + option +
     (p.scenarios? '<div class="compareGrid">'+t.plans.map((plan,i)=>{
       const s=summary(plan);
       const counts = {};
@@ -1617,6 +1622,8 @@ document.addEventListener("click", (e) => {
         change(()=>index<0 ? addTrip(vietnamTrip(seed)) : state.current=index);
         return nav(0);
       }
+      case "islandOption":
+        return change(()=>addIslandOption(t,p,seed));
       case "early":
         change(()=>{ t.active=t.plans.push(variantPlan(t,p,{end:"2027-03-07",name:"Return Mar 7"}))-1; });
         return nav(5);
