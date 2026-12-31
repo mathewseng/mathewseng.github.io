@@ -1660,6 +1660,18 @@ Start: 9:15 PM. Duration: 105 minutes.
 
 Overhand grip and per-dumbbell loads follow prior conventions. Leg raise position unspecified.
 
+# 43. Legs Workout — December 30, 2026
+
+Start: 10:45 PM. Duration: 70 minutes.
+
+- Squat: 115 lb × 10, 10, 10
+- Hip Thrust: 65 lb × 10, 10, 10
+- Romanian Deadlift: 65 lb × 10, 10, 10
+- Calf Raise: 50 lb × 20, 20, 20
+- Reverse Crunch: 20, 20, 20
+
+Reported readiness for 75 lb or more on hip thrusts and Romanian deadlifts next time. Smith squat, barbell hip thrust and bench reverse crunch setups inferred from the plan and prior logs.
+
 # Current Benchmarks
 
 ## Smith-Machine Flat Bench

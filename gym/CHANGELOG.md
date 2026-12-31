@@ -2,6 +2,10 @@
 
 All notable changes to the `/gym` project are recorded here.
 
+## 2026-12-30 — Legs Workout
+
+- Logged 15 sets and recorded a next-session target of 75 lb or more for hip thrusts and Romanian deadlifts.
+
 ## 2026-12-27 — Pull Workout
 
 - Logged 17 pull-ups across four sets in a 105-minute session.

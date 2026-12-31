@@ -1,0 +1,141 @@
+{
+  "id": "legs-2026-12-30",
+  "date": "2026-12-30",
+  "startTime": "22:45",
+  "durationMinutes": 70,
+  "type": "legs",
+  "title": "December 30 Legs Workout",
+  "chronologyIndex": 43,
+  "dataQuality": "partial",
+  "exercises": [
+    {
+      "exerciseId": "smith-squat",
+      "name": "Squat",
+      "dataQuality": "partial",
+      "sets": [
+        {
+          "id": "2026-12-30-smith-squat-1",
+          "weightLb": 115,
+          "reps": 10,
+          "completed": true
+        },
+        {
+          "id": "2026-12-30-smith-squat-2",
+          "weightLb": 115,
+          "reps": 10,
+          "completed": true
+        },
+        {
+          "id": "2026-12-30-smith-squat-3",
+          "weightLb": 115,
+          "reps": 10,
+          "completed": true
+        }
+      ],
+      "notes": "Mapped to the existing Smith squat history. Equipment and bar inclusion not reconfirmed."
+    },
+    {
+      "exerciseId": "hip-thrust",
+      "name": "Barbell Hip Thrust",
+      "equipment": "Barbell",
+      "dataQuality": "partial",
+      "sets": [
+        {
+          "id": "2026-12-30-hip-thrust-1",
+          "weightLb": 65,
+          "reps": 10,
+          "completed": true
+        },
+        {
+          "id": "2026-12-30-hip-thrust-2",
+          "weightLb": 65,
+          "reps": 10,
+          "completed": true
+        },
+        {
+          "id": "2026-12-30-hip-thrust-3",
+          "weightLb": 65,
+          "reps": 10,
+          "completed": true
+        }
+      ],
+      "notes": "Barbell inferred from prior session and plan. Bar inclusion unspecified. Reported readiness for 75 lb or more next time."
+    },
+    {
+      "exerciseId": "romanian-deadlift",
+      "name": "Romanian Deadlift",
+      "dataQuality": "partial",
+      "sets": [
+        {
+          "id": "2026-12-30-romanian-deadlift-1",
+          "weightLb": 65,
+          "reps": 10,
+          "completed": true
+        },
+        {
+          "id": "2026-12-30-romanian-deadlift-2",
+          "weightLb": 65,
+          "reps": 10,
+          "completed": true
+        },
+        {
+          "id": "2026-12-30-romanian-deadlift-3",
+          "weightLb": 65,
+          "reps": 10,
+          "completed": true
+        }
+      ],
+      "notes": "Equipment not reconfirmed. Reported readiness for 75 lb or more next time."
+    },
+    {
+      "exerciseId": "calf-raise",
+      "name": "Calf Raise",
+      "dataQuality": "partial",
+      "sets": [
+        {
+          "id": "2026-12-30-calf-raise-1",
+          "weightLb": 50,
+          "reps": 20,
+          "completed": true
+        },
+        {
+          "id": "2026-12-30-calf-raise-2",
+          "weightLb": 50,
+          "reps": 20,
+          "completed": true
+        },
+        {
+          "id": "2026-12-30-calf-raise-3",
+          "weightLb": 50,
+          "reps": 20,
+          "completed": true
+        }
+      ],
+      "notes": "Equipment, stance, and total versus per-hand loading were not reconfirmed."
+    },
+    {
+      "exerciseId": "reverse-crunch",
+      "name": "Bench Reverse Crunch",
+      "equipment": "Bench",
+      "dataQuality": "partial",
+      "sets": [
+        {
+          "id": "2026-12-30-reverse-crunch-1",
+          "reps": 20,
+          "completed": true
+        },
+        {
+          "id": "2026-12-30-reverse-crunch-2",
+          "reps": 20,
+          "completed": true
+        },
+        {
+          "id": "2026-12-30-reverse-crunch-3",
+          "reps": 20,
+          "completed": true
+        }
+      ],
+      "notes": "Bench setup inferred from plan."
+    }
+  ]
+}
