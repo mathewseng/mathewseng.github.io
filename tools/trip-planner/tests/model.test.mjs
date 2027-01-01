@@ -543,3 +543,44 @@ test("optional island alternative preserves saved plans, quotes and active selec
   assert.equal(islandOption(other,{...changed,end:"2027-03-01"}),null);
   assert.equal(islandOption({...other,template:"custom"},changed),null);
 });
+
+import {coastOption,addCoastOption,lanternNight} from "../vietnam.mjs";
+test("optional Hội An route is date-aware, preserves originals, and prices catalog per traveler",()=>{
+  const t=vietnam(), p=t.plans[0], seed=JSON.parse(readFileSync(new URL("../vietnam.json",import.meta.url)));
+  // generic sample and a public festival-aligned travel window
+  assert.deepEqual(coastOption(t,p).map(s=>s.count),[3,4,5]);
+  p.start="2027-05-10";p.end="2027-05-22";p.people=3;
+  p.segments=[{city:"Saigon",count:12}];p.items=[];p.flightsQuery={name:"ATL ↔ SGN",start:"2027-05-09",end:p.end,people:3,cabin:"Economy",autoRoute:true};p.costs.push({name:"Old fare",amount:900,status:"Booked"});
+  t.places.push({id:73,name:"My own idea",city:"Saigon"});
+  const before=structuredClone(t);
+  assert.deepEqual(coastOption(t,p).map(s=>s.count),[6,4,2]);
+  assert.deepEqual(coastOption(t,{...p,end:"2027-05-21"}).map(s=>s.count),[6,4,1]);
+  assert.deepEqual(coastOption(t,{...p,end:"2027-05-20"}).map(s=>s.count),[3,4,3]);
+  assert.equal(coastOption(t,{...p,end:"2027-05-18"}),null);
+  assert.equal(coastOption({...t,template:"custom"},p),null);
+  assert.deepEqual(t,before);
+  const q=addCoastOption(t,p,seed);
+  assert.equal(t.active,before.active);
+  assert.deepEqual(t.plans.slice(0,2),before.plans);
+  assert.deepEqual(t.places.slice(0,before.places.length),before.places);
+  assert.equal(new Set(t.places.map(x=>String(x.id))).size,t.places.length);
+  assert.deepEqual(stays(q).map(s=>[s.city,s.start,s.count]),[
+    ["Saigon","2027-05-10",6],["Hội An","2027-05-16",4],["Saigon","2027-05-20",2]]);
+  assert.deepEqual(q.items.map(x=>[x.name,x.start,x.routeTransfer]),[
+    ["SGN → DAD","2027-05-16",true],["DAD → SGN","2027-05-20",true]]);
+  assert.equal(q.flightsQuery.name,"ATL ↔ SGN");
+  assert.equal(q.people,3);
+  assert.equal(summary(q).gaps,12);
+  assert.ok(q.costs.every(x=>x.amount===""));
+  assert.ok(!summary(q).rows.some(x=>x.name==="Old fare"));
+  const idea=t.places.find(x=>x.name==="Workshop With Lynn · silk lanterns");
+  assert.equal(idea.vnd,250000);
+  assert.equal(idea.basis,"Person");
+  assert.throws(()=>addItineraryIdea(q,idea,"2027-05-20"),/This day is in Saigon/);
+  const item=addItineraryIdea(q,idea,lanternNight);
+  assert.ok(Math.abs(price(item,q)-idea.amount*3)<0.001);
+  assert.equal(coastOption(t,p),null);
+  assert.throws(()=>addCoastOption(t,p,seed),/not available/);
+  assert.ok(islandOption(t,p)); // independent alternatives remain available
+  assert.deepEqual(validate(JSON.parse(JSON.stringify(t))),t);
+});

@@ -297,3 +297,59 @@ export function addIslandOption(t,p,seed) {
   t.plans.push(q);
   return q;
 }
+
+
+// A separate mainland alternative, never a default or a modification to an
+ // existing island route. The known lunar-calendar evening is provisional.
+const ha = "Hội An";
+export const lanternNight = "2027-05-19";
+const coastIdeas = [
+  {name:"Workshop With Lynn · silk lanterns",area:"57 Đào Duy Từ",category:"Culture",tags:"Culture Indoor Romantic Photos",
+    minutes:60,notes:"Decorate a prepared bamboo frame with silk; 250,000 ₫ per person includes materials and a fold-flat lantern to take home. Full 90-minute build-your-frame option is 350,000 ₫ each. Air-conditioned studio; confirm session and price before travel.",
+    url:"https://lanternmakingclasswithlynn.com/",priceSource:"https://lanternmakingclasswithlynn.com/",
+    hours:"Daily 09:00–22:30; session availability varies.",booking:"Advance enquiry recommended; walk-ins subject to space.",
+    vnd:250000,amount:toUSD(250000),basis:"Person",observed:"2027-01-01"},
+  {name:"Hội An Old Town · heritage visits",area:"Ancient Town",category:"Culture",tags:"Culture History Photos",
+    minutes:120,notes:"Published sightseeing tiers are 80,000 and 120,000 ₫ per person with different included heritage sites. Budget the higher tier; this is not a universal street-walking fee. Confirm ticket category, prices and access. The updated cultural performance venue is Hoài River Square, 1 Cao Hồng Lãnh, second floor; published late slot 16:15.",
+    url:"https://hoianworldheritage.org.vn/vi/news/Du-lich-Hoi-An/cap-nhat-ve-tham-quan-khu-pho-co-hoi-an-hanh-trinh-cham-ve-nguyen-ban-giua-long-di-san-3033.hwh",
+    vnd:120000,amount:toUSD(120000),basis:"Person",observed:"2027-01-01"},
+  {name:"Old Town lantern evening & photo walk",area:"Hoài River · Ancient Town",category:"Photos",tags:"Photos Culture Romantic",
+    minutes:120,notes:"Explore lantern-lit lanes at dusk. The monthly lantern evening is held on lunar day 14; May 19, 2027 is a provisional calendar date, not a confirmed municipal program. Ordinary lantern streets are an alternative. Heritage tickets, souvenirs, food and boat rides, if chosen, have separate costs.",
+    url:"https://hoianworldheritage.org.vn/en/news/New-notice/hoi-an-legendary-night-preserving-and-spreading-traditional-values-880.hwh",
+    hours:"Around dusk; confirm event hours and weather.",observed:"2027-01-01"}
+];
+export function coastOption(t,p) {
+  const n=nights(p.start,p.end);
+  if(t.template!=="city-dates-2027" || t.currency!=="USD" || !Number.isInteger(n) || n<9 ||
+     t.plans.some(q=>q.coastVariant || q.segments?.some(s=>s.city===ha || s.city==="Đà Nẵng")) ||
+     t.dest.find(d=>d.name===sg)?.airport!=="SGN" ||
+     t.dest.some(d=>d.name===ha && d.airport!=="DAD")) return null;
+  // A four-night coast stay can align with the provisional festival only
+  // when the trip leaves enough time on both sides, including mainland buffer.
+  const before=nights(p.start,day(lanternNight,-3));
+  const after=nights(day(lanternNight,1),p.end);
+  const first=before>=3 && after>=1 ? before : 3;
+  return [{city:sg,count:first},{city:ha,count:4},{city:sg,count:n-first-4}];
+}
+export function addCoastOption(t,p,seed) {
+  const segments=coastOption(t,p);
+  if(!segments) throw Error("Coast alternative is not available for this trip.");
+  const dest=seed.dest.find(d=>d.name===ha && d.airport==="DAD");
+  if(!dest) throw Error("Coast destination missing.");
+  if(!t.dest.some(d=>d.name===ha)) t.dest.push(structuredClone(dest));
+  for(const idea of coastIdeas) {
+    if(t.places.some(x=>x.city===ha && x.name===idea.name)) continue;
+    let id=Math.max(72,...t.places.map(x=>Number.isSafeInteger(x.id)?x.id:0))+1;
+    while(t.places.some(x=>String(x.id)===String(id))) id++;
+    t.places.push({...idea,id,city:ha});
+  }
+  const q=blank(t.name,p.start,p.end,p.people,t.currency,t.origin,t.cap).plans[0];
+  Object.assign(q,{name:"Saigon + Hội An",coastVariant:true,scenarios:p.scenarios||"Balanced",segments,
+    notes:"Optional mainland route instead of an island stay. Fly via Đà Nẵng (DAD) and allow for the ride to Hội An. Keep at least one night in Saigon before the long-haul departure, preferably two. Verify actual departure dates and baggage before buying separate flights.",
+    flightsQuery:{name:"",start:day(p.start,-1),end:p.end,cabin:"Economy",people:p.people,autoRoute:true},
+    costs:[{name:"Visa fees",basis:"Person",amount:"",notes:"Confirm passport and entry requirements."},
+           {name:"Shopping & gifts",basis:"Group",amount:"",notes:"Set your allowance."}]});
+  syncRoute(t,q);
+  t.plans.push(q);
+  return q;
+}

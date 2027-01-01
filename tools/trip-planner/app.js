@@ -1,4 +1,4 @@
-import { vietnamTrip, photos, photoIds, dong, migrateTrip, islandOption, addIslandOption } from "./cities.mjs";
+import { vietnamTrip, photos, photoIds, dong, migrateTrip, islandOption, addIslandOption, coastOption, addCoastOption, lanternNight } from "./cities.mjs";
 import {
   stays, syncRoute, scenarios, blank,
   parseCSV,
@@ -378,10 +378,20 @@ function compare() {
     island.map(s=>fact("🌙",(s.city==="Saigon"?"HCMC":s.city)+" · "+s.count+" nights")).join("")+
     '</div><p>'+date(day(p.start,3))+' – '+date(day(p.start,7))+' on Phú Quốc. Create a separate draft with these dates and travelers. No quotes or activities copied.</p>'+
     btn("Add island option","islandOption","primary")+'</article>' : "";
+  const coast=coastOption(t,p);
+  const coastStart=coast?day(p.start,coast[0].count):"";
+  const coastEnd=coast?day(coastStart,coast[1].count):"";
+  const lantern=coast && coastStart<=lanternNight && lanternNight<coastEnd;
+  const coastCard=coast ? '<article class="coastOption"><b>Try the central coast instead</b><div class="facts">'+
+    coast.map(s=>fact("🌙",(s.city==="Saigon"?"HCMC":s.city)+" · "+s.count+" nights")).join("")+
+    '</div><p>'+date(coastStart)+' – '+date(coastEnd)+' in Hội An, via Đà Nẵng airport. February–May is generally a favorable central-coast season; Phú Quốc is wetter from May. '+link("https://vietnam.travel/things-to-do/da-nang-travel-guides/","Đà Nẵng climate")+' · '+link("https://vietnam.travel/place-to-go/mekong-delta/phu-quoc/","Island climate")+'</p>'+
+    (lantern?'<p><b>Provisional lantern night: '+date(lanternNight)+'</b> · lunar day 14. Confirm the local program. '+link("https://hoian.vn/en/hoi-an-lantern-festival-schedule","Calendar")+'</p>':"")+
+    '<p>'+coast[2].count+' mainland '+(coast[2].count===1?"night":"nights")+' before the planned departure. Verify the actual long-haul date; allow at least one overnight, preferably two. Separate draft; no reservations or activities copied.</p>'+
+    btn("Add coast option","coastOption","primary")+'</article>' : "";
   return (
     '<div class="heading"><h2>Compare plans</h2>' +
     "</div>" + btn("Edit route","segments") + (p.segments ? "<p>Each bar shows overnight stays. Select a route to use it.</p>" : "<p>Nights follow the first city each day until you set a route.</p>") +
-    routes() + option +
+    routes() + option + coastCard +
     (p.scenarios? '<div class="compareGrid">'+t.plans.map((plan,i)=>{
       const s=summary(plan);
       const counts = {};
@@ -1624,6 +1634,8 @@ document.addEventListener("click", (e) => {
       }
       case "islandOption":
         return change(()=>addIslandOption(t,p,seed));
+      case "coastOption":
+        return change(()=>addCoastOption(t,p,seed));
       case "early":
         change(()=>{ t.active=t.plans.push(variantPlan(t,p,{end:"2027-03-07",name:"Return Mar 7"}))-1; });
         return nav(5);
@@ -1877,7 +1889,7 @@ function fx() {
 }
 function practical() {
   return `<details class="guides"><summary>Before you go · Vietnam</summary>
-  <p>February and March are typically hot and drier in the south. Plan indoor afternoons and use short rides between shops. Hanoi can be cooler and drizzly. ${link("https://vietnam.travel/things-to-do/weather-and-climate-vietnam/","Climate")}</p>
+  <p>In the south, February–March is generally drier and May begins the rainy season. Plan indoor afternoons and use short rides between shops. Hanoi can be cooler in winter; the central coast is generally favorable February–May. Check local conditions. ${link("https://vietnam.travel/things-to-do/weather-and-climate-vietnam/","Climate")}</p>
   <p>Check each traveler’s nationality and passport type separately. For a US tourist passport, allow at least six months’ validity from entry and obtain a visa in advance. The listed single-entry e-visa fee is $25 per applicant. No nationality assumed. ${link("https://mofa.gov.vn/vi/tin-chi-tiet/chi-tiet/viet-nam-39-s-visa-exemption-list-57163-596.html","Exemptions")} ${link("https://evisa.gov.vn/","Immigration")} ${link("https://vn.usembassy.gov/vietnamese-visas-and-entry-exit/","US Embassy")} ${link("https://travel.state.gov/en/international-travel/travel-advisories/vietnam.html","Passport guidance")}</p>
   <p>Check that your phone is unlocked for a local SIM or eSIM. Install Grab before landing and follow pickup signs for your terminal. Carry small đồng notes for markets and ask about card fees at hotels. ${link("https://www.grab.com/vn/blog/huong-dan-don-tra-grabcar-tai-ga-quoc-noi-nha-ga-t3-san-bay-tan-son-nhat/","SGN T3 pickup")} ${link("https://vietnam.travel/things-to-do/currency-and-payments-vietnam/","Payments")}</p>
   <small>Checked Dec 27, 2026 · confirm before travel. ${fx()}</small></details>`;

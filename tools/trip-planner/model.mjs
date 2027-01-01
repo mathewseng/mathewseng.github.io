@@ -684,11 +684,13 @@ export function syncRoute(t,p) {
     const flight = !!(p.scenarios && from && to && from!==to && [from,to].every(v=>["SGN","DAD","PQC","HAN"].includes(v)));
     const hanoi = flight && [from,to].sort().join() === "HAN,SGN";
     const island = flight && [from,to].sort().join() === "PQC,SGN";
+    const coast = flight && [from,to].sort().join() === "DAD,SGN";
     p.items.push({name:flight ? from+" → "+to : legs[i-1].city+" → "+s.city,
       city:s.city, start:s.start, type:"Transfer", status:"Idea", routeTransfer:true,
-      included:flight, minutes:hanoi ? 360 : island ? 300 : "", notes:hanoi ?
+      included:flight, minutes:hanoi ? 360 : island || coast ? 300 : "", notes:hanoi ?
       "Set aside about 6 hours door to door for rides, airport time and the flight. Keep the rest of the day open." : island ?
-      "Allow 4–6 h hotel to hotel including rides, bag drop, security and baggage claim. Confirm terminal and check-in deadline." :
+      "Allow 4–6 h hotel to hotel including rides, bag drop, security and baggage claim. Confirm terminal and check-in deadline." : coast ?
+      "Allow around 4–6 h door to door, including ground rides (Hội An is outside Đà Nẵng), airport time and baggage. Verify terminals and the actual flight." :
       "Confirm travel time, transport and luggage."});
   }
   p.items.sort((a,b)=>a.start.localeCompare(b.start)||Number(!!b.routeTransfer)-Number(!!a.routeTransfer));

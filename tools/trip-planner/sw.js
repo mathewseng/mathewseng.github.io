@@ -1,4 +1,4 @@
-const cacheName = "trip-explorer-12";
+const cacheName = "trip-explorer-13";
 const files = [
   "./",
   "index.html",
