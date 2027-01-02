@@ -584,3 +584,51 @@ test("optional Hội An route is date-aware, preserves originals, and prices cat
   assert.ok(islandOption(t,p)); // independent alternatives remain available
   assert.deepEqual(validate(JSON.parse(JSON.stringify(t))),t);
 });
+
+import {applyCreativeIdeas} from "../vietnam.mjs";
+test("optional creative Saigon ideas retain existing plans and estimate per traveler",()=>{
+  const t=vietnam(), p=t.plans[1];
+  const perfume="9base / NOTE · make your own perfume", ceramics="Ceramic4You · paint ceramics";
+  const fresh=t.places.filter(x=>[perfume,ceramics].includes(x.name));
+  assert.equal(fresh.length,2);
+  const [a,b]=[t.places.find(x=>x.name===perfume),t.places.find(x=>x.name===ceramics)];
+  assert.equal(a.minutes,120); assert.equal(b.minutes,150);
+  for (const x of [a,b]) {
+    assert.equal(x.city,"Saigon"); assert.equal(x.basis,"Person");
+    assert.equal(x.observed,"2027-01-02");
+    assert(!t.plans.some(q=>q.items.some(y=>y.place===x.id)));
+  }
+  assert.equal(price(a,p),51.84);
+  assert.equal(price(b,p),33.62);
+  assert.equal(price(b,p,true),39.92);
+  assert.match(b.notes,/72 h/);
+  const before=structuredClone(t), baseline=summary(p);
+  assert.throws(()=>addItineraryIdea(p,a,"2027-03-01"),/Hanoi/);
+  assert.deepEqual(t,before);
+  const date="2027-03-04";
+  addItineraryIdea(p,a,date); addItineraryIdea(p,b,date);
+  assert.equal(Math.round((summary(p).low-baseline.low)*100),8546);
+  assert.equal(Math.round((summary(p).high-baseline.high)*100),9176);
+  assert.throws(()=>addItineraryIdea(p,b,date),/Already planned/);
+  assert.deepEqual(t.plans[0],before.plans[0]);
+  assert.deepEqual(validate(JSON.parse(JSON.stringify(t))),t);
+
+  // Older templates with custom and alternative catalog IDs get the ideas once.
+  const legacy=vietnam(); delete legacy.saigonCreativeIdeas;
+  legacy.places=legacy.places.filter(x=>![perfume,ceramics].includes(x.name));
+  legacy.places.push({id:79,name:"My own workshop",city:"Saigon",custom:true},{id:"80",name:"My custom idea",city:"Hanoi",custom:true});
+  legacy.active=1;
+  const original=structuredClone(legacy), sums=legacy.plans.map(summary);
+  migrateTrip(legacy,{});
+  assert.equal(legacy.places.length,original.places.length+2);
+  assert.deepEqual(legacy.places.slice(0,original.places.length),original.places);
+  assert.equal(new Set(legacy.places.map(x=>String(x.id))).size,legacy.places.length);
+  assert.deepEqual(legacy.plans,original.plans); assert.deepEqual(legacy.plans.map(summary),sums);
+  assert.deepEqual(legacy.flights,original.flights); assert.equal(legacy.active,1);
+  const migrated=structuredClone(legacy); migrateTrip(legacy,{});
+  assert.deepEqual(legacy,migrated);
+  legacy.places=legacy.places.filter(x=>x.name!==perfume); migrateTrip(legacy,{});
+  assert(!legacy.places.some(x=>x.name===perfume));
+  const custom=structuredClone(original); custom.template="custom";
+  const unchanged=structuredClone(custom); applyCreativeIdeas(custom); assert.deepEqual(custom,unchanged);
+});

@@ -177,6 +177,38 @@ export function applyPhotoIdea(t) {
   t.aoDaiMuseIdea=true;
   return t;
 }
+// Optional indoor activities; the catalog estimates are not reservations.
+const creativeIdeas = [
+  {name:"9base / NOTE · make your own perfume",area:"26 Lý Tự Trọng · third floor",
+    category:"Culture",tags:"Culture Indoor Romantic Shopping",minutes:120,
+    notes:"Create a personal fragrance together and take the bottles home the same day. Published 10 ml price is $25.92 per person including VAT ($51.84 for two); larger 20/30/50 ml bottles cost $47.52/$58.32/$69.12 each. LIBÉ is on the first floor of the same building. Shop first, allow time for check-in, then have dinner nearby. English sessions are offered; confirm language, opening times and price before travel.",
+    url:"https://workshop.thescentnote.com/perfume-workshop-at-saigon-scent-lab/",
+    priceSource:"https://workshop.thescentnote.com/pricing/",
+    hours:"Published sessions 10:00, 14:00, 16:30 and 19:00; arrive 15 min early.",
+    booking:"Advance full payment; published refund is 80% if cancelled at least 48 h before, otherwise no refund. Reconfirm terms.",
+    amount:25.92,basis:"Person",observed:"2027-01-02"},
+  {name:"Ceramic4You · paint ceramics",area:"4 Lê Văn Miến · Thảo Điền",
+    category:"Culture",tags:"Culture Indoor Romantic Photos",minutes:150,
+    notes:"Paint matching keepsakes. Small pieces are 400,000–475,000 ₫ each before listed 8% VAT, or 432,000–513,000 ₫ each including VAT (864,000–1,026,000 ₫ for two). Firing and pickup take 72 h: choose an early day and leave time to collect the finished pieces. A limited Thursday promotion may apply to a second matching S+ piece; budget without the discount and reconfirm availability.",
+    url:"https://www.ceramic4you.art/en",priceSource:"https://www.ceramic4you.art/en/pricing",
+    hours:"Tue–Thu 12:00–20:00; Fri–Sun 09:00–20:00; Mon closed.",
+    booking:"Check session and pickup dates before committing; confirm current VAT and prices.",
+    vnd:432000,amount:toUSD(432000),high:toUSD(513000),basis:"Person",priceQualifier:"From",observed:"2027-01-02"},
+];
+export function applyCreativeIdeas(t) {
+  if(t.template!=="city-dates-2027" || t.currency!=="USD" || t.saigonCreativeIdeas ||
+      !t.dest.some(d=>d.name===sg && d.airport==="SGN")) return t;
+  for(const idea of creativeIdeas) {
+    if(t.places.some(x=>x.city===sg && x.name===idea.name)) continue;
+    // Earlier island/coast alternatives and custom imports may already use
+    // catalog IDs. Allocate a new one without altering any existing records.
+    let id=Math.max(78,...t.places.map(x=>Number.isSafeInteger(x.id)?x.id:0))+1;
+    while(t.places.some(x=>String(x.id)===String(id))) id++;
+    t.places.push({...idea,id,city:sg});
+  }
+  t.saigonCreativeIdeas=true;
+  return t;
+}
 export function applySaigonActivityAudit(t) {
   if (t.template !== "city-dates-2027" || t.currency !== "USD" || t.saigonActivityAudit === auditDate) return t;
   for (const u of ticketUpdates) {
@@ -250,7 +282,7 @@ export function vietnamTrip(seed) {
     syncRoute(t,p);
     return p;
   });
-  return applyPhotoIdea(applySaigonActivityAudit(t));
+  return applyCreativeIdeas(applyPhotoIdea(applySaigonActivityAudit(t)));
 }
 
 // An explicit alternative, not a migration. Build it from the current
