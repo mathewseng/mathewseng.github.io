@@ -2,6 +2,10 @@
 
 All notable changes to the `/gym` project are recorded here.
 
+## 2027-01-01 — Push Workout
+
+- Logged 16 sets including three sets of six at 105 lb on flat bench.
+
 ## 2026-12-30 — Legs Workout
 
 - Logged 15 sets and recorded a next-session target of 75 lb or more for hip thrusts and Romanian deadlifts.

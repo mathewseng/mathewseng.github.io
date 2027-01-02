@@ -1672,6 +1672,18 @@ Start: 10:45 PM. Duration: 70 minutes.
 
 Reported readiness for 75 lb or more on hip thrusts and Romanian deadlifts next time. Smith squat, barbell hip thrust and bench reverse crunch setups inferred from the plan and prior logs.
 
+# 44. Push Workout — January 1, 2027
+
+Start: 10:50 PM. Duration: 75 minutes. Reported feeling very tired after five hours of sleep.
+
+- Smith Flat Bench: 105 lb × 6, 6, 6
+- Smith Incline Bench: 75 lb × 6, 6, 6
+- Cable Overhead Triceps Extension: 20 lb × 8, 8, 8
+- Cable Lateral Raise: 15 lb × 10, 10, 10
+- Cable Ab Crunch: 80 lb × 10, 10, 10, 10
+
+Smith setup inferred from the plan and prior sessions.
+
 # Current Benchmarks
 
 ## Smith-Machine Flat Bench

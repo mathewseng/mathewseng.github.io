@@ -1,0 +1,154 @@
+{
+  "id": "push-2027-01-01",
+  "date": "2027-01-01",
+  "startTime": "22:50",
+  "durationMinutes": 75,
+  "type": "push",
+  "title": "January 1 Push Workout",
+  "chronologyIndex": 44,
+  "dataQuality": "partial",
+  "exercises": [
+    {
+      "exerciseId": "smith-flat-bench",
+      "name": "Flat Bench",
+      "equipment": "Smith machine",
+      "dataQuality": "partial",
+      "sets": [
+        {
+          "id": "2027-01-01-smith-flat-bench-1",
+          "weightLb": 105,
+          "reps": 6,
+          "completed": true
+        },
+        {
+          "id": "2027-01-01-smith-flat-bench-2",
+          "weightLb": 105,
+          "reps": 6,
+          "completed": true
+        },
+        {
+          "id": "2027-01-01-smith-flat-bench-3",
+          "weightLb": 105,
+          "reps": 6,
+          "completed": true
+        }
+      ],
+      "notes": "Smith setup inferred from the workout plan and prior history."
+    },
+    {
+      "exerciseId": "smith-incline-bench",
+      "name": "Incline Bench",
+      "equipment": "Smith machine",
+      "dataQuality": "partial",
+      "sets": [
+        {
+          "id": "2027-01-01-smith-incline-bench-1",
+          "weightLb": 75,
+          "reps": 6,
+          "completed": true
+        },
+        {
+          "id": "2027-01-01-smith-incline-bench-2",
+          "weightLb": 75,
+          "reps": 6,
+          "completed": true
+        },
+        {
+          "id": "2027-01-01-smith-incline-bench-3",
+          "weightLb": 75,
+          "reps": 6,
+          "completed": true
+        }
+      ],
+      "notes": "Smith setup inferred from the workout plan and prior history."
+    },
+    {
+      "exerciseId": "overhead-triceps-extension",
+      "name": "Overhead Cable Triceps Extension",
+      "equipment": "Cable machine",
+      "dataQuality": "partial",
+      "sets": [
+        {
+          "id": "2027-01-01-overhead-triceps-extension-1",
+          "weightLb": 20,
+          "reps": 8,
+          "completed": true
+        },
+        {
+          "id": "2027-01-01-overhead-triceps-extension-2",
+          "weightLb": 20,
+          "reps": 8,
+          "completed": true
+        },
+        {
+          "id": "2027-01-01-overhead-triceps-extension-3",
+          "weightLb": 20,
+          "reps": 8,
+          "completed": true
+        }
+      ],
+      "notes": "Cable setup and load convention unspecified."
+    },
+    {
+      "exerciseId": "cable-lateral-raise",
+      "name": "Cable Lateral Raise",
+      "equipment": "Cable machine",
+      "dataQuality": "partial",
+      "sets": [
+        {
+          "id": "2027-01-01-cable-lateral-raise-1",
+          "weightLb": 15,
+          "reps": 10,
+          "completed": true
+        },
+        {
+          "id": "2027-01-01-cable-lateral-raise-2",
+          "weightLb": 15,
+          "reps": 10,
+          "completed": true
+        },
+        {
+          "id": "2027-01-01-cable-lateral-raise-3",
+          "weightLb": 15,
+          "reps": 10,
+          "completed": true
+        }
+      ],
+      "notes": "Cable setup and load convention unspecified."
+    },
+    {
+      "exerciseId": "cable-ab-crunch",
+      "name": "Cable Ab Crunch",
+      "equipment": "Cable machine",
+      "dataQuality": "partial",
+      "sets": [
+        {
+          "id": "2027-01-01-cable-ab-crunch-1",
+          "weightLb": 80,
+          "reps": 10,
+          "completed": true
+        },
+        {
+          "id": "2027-01-01-cable-ab-crunch-2",
+          "weightLb": 80,
+          "reps": 10,
+          "completed": true
+        },
+        {
+          "id": "2027-01-01-cable-ab-crunch-3",
+          "weightLb": 80,
+          "reps": 10,
+          "completed": true
+        },
+        {
+          "id": "2027-01-01-cable-ab-crunch-4",
+          "weightLb": 80,
+          "reps": 10,
+          "completed": true
+        }
+      ],
+      "notes": "Cable setup and load convention unspecified."
+    }
+  ],
+  "notes": "Reported feeling very tired after five hours of sleep."
+}
